@@ -1,5 +1,5 @@
 ## Agenda: Catchup on progress and discuss details on implementations.
----
+
 * Decided on major roles to rotate round for each iteration
   * Figma UI Design + UI Implementation
   * Overall Engineering + QA
