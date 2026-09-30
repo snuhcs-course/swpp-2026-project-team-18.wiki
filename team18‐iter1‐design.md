@@ -199,14 +199,3 @@ P(on time) = cdf(q + 10) only when prep and travel both have variance, else null
   checks have not started (AT-24)
 
 ---
-
-## 8. Next Iteration (Iteration 2, due 10/23)
-
-| # | Work | Why |
-| --- | --- | --- |
-| 1 | Record the wake time at dismissal (AT-25) and add event editing (AT-26) | Iteration 1 tasks still open. Today a wrong event has to be deleted and re-created |
-| 2 | Physical-device run: locked screen, power saving, reboot, network loss | The emulator can't answer One UI power saving (AT-24, N1, N2) |
-| 3 | Fix the five review bugs, after deciding whether "fastest route" means across all modes | Arrival state lost, live route lost on tracking restart, two map-gesture bugs |
-| 4 | Per-mode route tabs (⑬) and a decision on ⑬-d's slope and bike-lane figures | The board is ahead of the app; Kakao has no slope data |
-| 5 | Get the on-time probability to appear: schedule `train_models`, store a fixed-buffer baseline with each plan | The value needs travel variance; AT-21 needs a control arm |
-| 6 | Testing documentation (user stories ↔ tests) and updates to this document | Iteration 2 deliverables |
