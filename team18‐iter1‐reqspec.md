@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | 1.0 | 2026-09-30 | Iteration 1. Based on the revised proposal (09/25) and the app as of 0.9.0 |
 | 1.1 | 2026-10-07 | Updated to 0.10.0 (`main` `0682182`): sign-up checks, per-event alarm switch, per-mode route tabs, address search. Added US-26 and AT-27 |
+| 1.2 | 2026-10-07 | Add details for Customer and Competitive Landscape section |
 
 Status: ✅ done · 🚧 partial · ❌ not started
 
@@ -34,12 +35,13 @@ in a plausible number.
 | U2 | Chronically late commuters | Underestimate the time they need |
 | U3 | Over-bufferers | Wake an hour early "just in case" and lose sleep every day |
 | U4 | Friends meeting at one place | One late member breaks the plan (Iteration 4) |
+| U5 | Anyone who want to automatize their morning alarms | Feels frustration calculating when to set an alarm every day |
 
 Primary: U1 and U3.
 
 ## 3. Competitive Landscape
 
-| | Arrive-type apps | Alarmy | Google Calendar "time to leave" | **JustInTime** |
+| | Arrive-type apps(e.g. Arrive) | Alarmy | Google Calendar "time to leave" | **JustInTime** |
 | --- | --- | --- | --- | --- |
 | User decides | destination, prep, buffer | wake time | — | **lateness risk τ** |
 | Travel time | live traffic | — | live traffic | Kakao route × personal correction |
@@ -67,7 +69,7 @@ reused; new stories take the next free number.
 
 | ID | User story | Iter | Status |
 | --- | --- | --- | --- |
-| US-1 | As a user, I want to sign in with email and password, so that my alarm data stays mine | 1 | ✅ email only; the server checks the password rules and requires terms consent |
+| US-1 | As a user, I want to sign in with email and password, so that my alarm data stays mine | 1 | 🚧 email only; the server checks the password rules and requires terms consent |
 | US-2 | As a new user, I want to set my home and usual prep time once, so that I don't enter them per event | 1 | ✅ |
 | US-3 | As a student, I want to add an event with time, category, destination and route, so that I get an alarm right away | 1 | 🚧 a saved event can't be edited |
 | US-4 | As an over-bufferer, I want the alarm broken into prep, travel and buffer, so that I can trust it and sleep longer | 1 | ✅ |
