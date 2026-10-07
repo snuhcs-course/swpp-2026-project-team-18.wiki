@@ -3,6 +3,7 @@
 | Version | Date | Changes |
 | --- | --- | --- |
 | 1.0 | 2026-09-30 | Iteration 1. Based on the revised proposal (09/25) and the app as of 0.9.0 |
+| 1.1 | 2026-10-07 | Updated to 0.10.0 (`main` `0682182`): sign-up checks, per-event alarm switch, per-mode route tabs, address search. Added US-26 and AT-27 |
 
 Status: ✅ done · 🚧 partial · ❌ not started
 
@@ -56,16 +57,17 @@ learned, and (3) predictions are checked after the fact and shown to the user.
 ## 4. Functional Requirements
 
 **Iteration 1 goal** — one flow end to end: sign in → add an event → the server computes
-the alarm → the alarm fires → departure and arrival land in the server DB. Done in 0.9.0
-on the emulator.
+the alarm → the alarm fires → departure and arrival land in the server DB. Done on the
+emulator as of 0.10.0, including an automated run through the real UI (`qa/demo/run.py`).
 
 ### 4.1 User stories
 
-*Iter* is the planned iteration. The code is ahead of the plan in places.
+*Iter* is the planned iteration. The code is ahead of the plan in places. IDs are never
+reused; new stories take the next free number.
 
 | ID | User story | Iter | Status |
 | --- | --- | --- | --- |
-| US-1 | As a user, I want to sign in with email and password, so that my alarm data stays mine | 1 | ✅ email only, no social login |
+| US-1 | As a user, I want to sign in with email and password, so that my alarm data stays mine | 1 | ✅ email only; the server checks the password rules and requires terms consent |
 | US-2 | As a new user, I want to set my home and usual prep time once, so that I don't enter them per event | 1 | ✅ |
 | US-3 | As a student, I want to add an event with time, category, destination and route, so that I get an alarm right away | 1 | 🚧 a saved event can't be edited |
 | US-4 | As an over-bufferer, I want the alarm broken into prep, travel and buffer, so that I can trust it and sleep longer | 1 | ✅ |
@@ -73,7 +75,7 @@ on the emulator.
 | US-6 | As a user, I want departure and arrival recorded automatically, so that predictions improve without daily input | 1 | ✅ |
 | US-7 | As a user, I want my preparation split into blocks with time ranges, so that I can pick only today's | 2 | ✅ |
 | US-8 | As a user, I want to uncheck "wash hair" and get a later alarm, so that I don't wake up for something I skip | 2 | ✅ |
-| US-9 | As a commuter, I want to choose among transit, walk, bicycle and car routes, so that I decide whether avoiding a transfer is worth 4 minutes | 2 | 🚧 one list, no per-mode tabs |
+| US-9 | As a commuter, I want to choose among transit, walk, bicycle and car routes, so that I decide whether avoiding a transfer is worth 4 minutes | 2 | ✅ per-mode tabs; one car route for now |
 | US-10 | As a user, I want one tap per finished prep block, so that the app learns my pace | 2 | ✅ |
 | US-11 | As a user, I want tomorrow's alarm to fire even if the server or network is down, so that an outage can't make me late | 2 | ✅ |
 | US-12 | As a student, I want to import events from my device calendar, so that I don't type them twice | 2 | ✅ |
@@ -82,7 +84,7 @@ on the emulator.
 | US-15 | As a user deciding whether to trust the app, I want to see whether its promised on-time rate held, so that I know if I can sleep longer | 3 | ✅ |
 | US-16 | As a chronically late user, I want my lateness broken into causes (woke late, prep ran over, left late), so that I know what to change | 3 | 🚧 wake time not recorded |
 | US-17 | As a student, I want the fastest route from where I am and a warning when I fall behind, so that I still make the attendance call | 3 | 🚧 live route and ETA only |
-| US-18 | As a student, I want a few wake-up options with their on-time probability (7:20 97% / 7:40 90%), so that I choose the trade-off instead of guessing | 3 | ❌ explanation screen only |
+| US-18 | As a student, I want a few wake-up options with their on-time probability (7:20 97% / 7:40 90%), so that I choose the trade-off instead of guessing | 3 | 🚧 option cards built; waits for the server options API |
 | US-19 | As a user who dislikes forms, I want to type "presentation at 9 tomorrow", so that one line creates the event | 3 | ❌ |
 | US-20 | As a friend in a group, I want each member to get their own alarm from one appointment, so that people farther away wake earlier | 4 | ❌ |
 | US-21 | As a group member, I want to know who should wake earlier, so that we don't all lose sleep | 4 | ❌ |
@@ -90,6 +92,7 @@ on the emulator.
 | US-23 | As a user, I want the alarm to fire every day for a week on my own phone, so that one miss doesn't end my trust | 4 | ❌ |
 | US-24 | As the team, we want on-time rate and sleep change from real use, so that our claim rests on data | 5 | ❌ |
 | US-25 | As a beta tester, I want to use this as my real alarm for a week, so that I can judge whether to trust it | 5 | ❌ |
+| US-26 | As a student with several events a day, I want only the first one to wake me unless I turn others on, so that later events don't wake me again | 1 | ✅ |
 
 ### 4.2 Acceptance tests
 
@@ -97,13 +100,13 @@ on the emulator.
 
 | AT | US | Given | When | Then | Status |
 | --- | --- | --- | --- | --- | --- |
-| AT-1 | 1 | an unused email | signing up | 201 with a JWT pair and a profile; the same email again → 400 | ✅ |
+| AT-1 | 1 | an unused email | signing up | 201 with a JWT pair and a profile, and the consent time is stored; a reused email, no terms consent, or a password that fails the rules (8+ characters, letters and digits) → 400 | ✅ |
 | AT-2 `[CORE]` | 1 | user A's event | user B requests it by id | **404, not 403** — 403 would reveal that the id exists | ✅ |
 | AT-3 | 2 | an account with no home | opening Home | a banner asks for a home and plans stay `no_home`; saving a home recomputes them | ✅ |
 | AT-4 | 3 | a home is set | creating an event with a place | the response carries its `alarm_plan`; without a place the status is `no_place` and no time is invented | ✅ |
 | AT-5 `[CORE]` | 4 | prep 30 + travel 27 + buffer 10 for a 14:30 event | opening the alarm screen | the alarm is 13:23, prep + travel + buffer = start − alarm exactly, and each item is labeled measured or fixed | ✅ |
 | AT-6 `[CORE]` | 5 | a registered alarm and a locked screen | the time comes, also after a reboot without opening the app | the full-screen alarm shows at the same absolute time | ✅ emulator |
-| AT-7 `[CORE]` | 6 | tracking started at dismissal | 2 fixes in a row are ≥ 150 m from home (or the user keeps moving), then the user stays within 50 m of the destination for 2 min | departure and arrival are uploaded and tracking stops | ✅ emulator |
+| AT-7 `[CORE]` | 6 | tracking started at dismissal | 2 fixes in a row are ≥ 150 m from home (or the user keeps moving), then the user stays within 50 m of the destination for 2 min | departure and arrival are uploaded, tracking stops, and the arrival stays on screen | ✅ emulator |
 | AT-8 | 6 | an upload that was cut off | it is resent with the same `client_uuid` | `{accepted: 0, duplicated: 1}`, no new row | ✅ |
 | AT-9 | 7 | prep is a single value | declaring "shower 12–18 min" | prep sd = (18 − 12) / 4 = 1.5 | ✅ |
 | AT-10 `[CORE]` | 8 | an event with shower, hair and clothes blocks | unchecking hair | the alarm moves later by that block and its line disappears | ✅ (N10 not met) |
@@ -123,6 +126,7 @@ on the emulator.
 | AT-24 `[CORE]` | 23 | the app on a physical Galaxy phone | 7 mornings in a row, covering locked screen, power saving, reboot and network loss | it fires every morning within 5 s | ❌ |
 | AT-25 | 16 | a ringing alarm | the user dismisses it | a `wake` observation with the dismissal time is queued and uploaded | ❌ |
 | AT-26 | 3 | a saved event | changing its time, place or route in the app | the server recomputes and the new alarm replaces the old one | ❌ server `PATCH` ready |
+| AT-27 | 26 | two events on the same day, both with computed alarms | no switch has been touched, then the earlier one is switched off | only the earlier alarm is on and marked first; once it is off, the later one becomes first. The phone registers only alarms that are on | ✅ |
 
 ---
 
@@ -165,17 +169,17 @@ frames below a screen are its children.
 
 | # | Screen | Status |
 | --- | --- | --- |
-| ① ② | Login · Sign up | 🚧 email only; no social login or terms consent |
-| ③ | Home — upcoming events and their alarms | ✅ |
+| ① ② | Login · Sign up | 🚧 email only; live password check and terms consent; the social buttons show a notice |
+| ③ | Home — upcoming events, their alarms and an alarm switch for each | ✅ |
 | ④ | Alarm decision — reasoning, progress bar (④-b), route map (④-a) | ✅ |
-| ⑤ | Risk choice — wake-up options with probabilities | 🚧 explanation only |
+| ⑤ | Risk choice — wake-up options with probabilities | 🚧 option cards built; shows a notice until the server sends options |
 | ⑥ | Replan before departure | ❌ |
 | ⑦ | Replan in transit | 🚧 live route, ETA and lateness colors only |
 | ⑧ ⑨ | Weekly report · Detail report | 🚧 ⑨ merged into ⑧ |
 | ⑩ ⑪ | Group room · Member detail | ❌ |
-| ⑫ | Add event (⑫-a input states) | ✅ |
-| ⑬ | Route choice by mode (⑬-a car · ⑬-b all · ⑬-c walk · ⑬-d bicycle) | 🚧 one list, no tabs |
-| ⑭ ⑮ | Home address · Prep time — onboarding, also reachable from ⑯ | ✅ |
+| ⑫ | Add event (⑫-a input states) | ✅ date and time pickers; repeat and custom categories show "coming soon" |
+| ⑬ | Route choice by mode (⑬-a car · ⑬-b all · ⑬-c walk · ⑬-d bicycle) | 🚧 mode tabs work; car alternatives, badges and route guides wait for the server |
+| ⑭ ⑮ | Home address · Prep time — onboarding, also reachable from ⑯ | ✅ home accepts road-name and lot-number addresses |
 | ⑯ | Settings | ✅ |
 | ⑰ | Map pick · search results (⑰-a) | ✅ |
 
@@ -209,9 +213,10 @@ flowchart LR
 
 ### 6.3 Key flows
 
-- **First run** — sign up → ⑭ home → ⑮ prep time → ③ → ⑫ add event → ⑬ pick a route →
-  ④ the alarm and its reasoning
-- **Morning** — full-screen alarm → dismiss → one tap per prep block and GPS tracking →
-  departure → fastest route from the current position every minute → arrival (50 m for
-  2 min) → result notification
+- **First run** — sign up (live password check, terms consent) → ⑭ home → ⑮ prep time →
+  ③ → ⑫ add event → ⑬ pick a route → ④ the alarm and its reasoning
+- **Morning** — full-screen alarm (only the day's first alarm unless others are switched
+  on) → dismiss → one tap per prep block and GPS tracking → departure → fastest route
+  from the current position every minute → arrival (50 m for 2 min) → the result stays
+  on screen
 - **Trust check** — ③ → ⑧ on-time rate, slack, lateness causes, calibration verdict
