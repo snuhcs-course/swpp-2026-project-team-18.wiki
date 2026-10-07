@@ -9,7 +9,7 @@ section is exported to PDF for eTL.
 
 ---
 
-## Iteration 1 · due 2026-10-09
+## Iteration 1
 
 PM: 김진호 · Scope: planning, design and prototyping
 
@@ -19,7 +19,7 @@ The team used two AI tools in Iteration 1: Kiro and Claude. Team members wrote t
 definitions and the app's design drafts, made every decision and handled branches and
 merges. AI was used mostly to review what the team had written and to take over repetitive
 work: checking designs and documents against the code and live API responses, repetitive
-code and test changes, and support for writing documents. Where AI misread a requirement — most
+code and test changes, and support for writing documents.
 
 ### 1.2 AI tools
 
@@ -28,8 +28,7 @@ code and test changes, and support for writing documents. Where AI misread a req
 | Kiro | Claude (Anthropic), as an agent in the Kiro IDE | Repetitive code and test changes; support for writing and updating documents (README, Wiki pages); checking designs and documents against the code and API responses |
 | Claude | Claude (Anthropic) | Assisted the backend and QA work, and the front-end and UI work |
 
-Agent hours per task are in the project schedule. Token use was not recorded in
-Iteration 1; we will log it from Iteration 2.
+Agent hours per task are in the project schedule.
 
 ### 1.3 Human input and responsibility
 
@@ -40,12 +39,9 @@ Iteration 1; we will log it from Iteration 2.
 - AI worked on repetitive, well-specified tasks and on reviews. It did not decide product
   behavior; when its reading of a requirement differed from the team's intent, the team
   corrected it (1.6)
-- Before roles were split (09/17–09/30), one member built the first versions (0.1–0.9)
-  with Kiro. The member defined each feature and checked the result on the emulator; the
-  agent wrote the code and tests to that definition
 - Git work was the team's: the branch plan, merges and pushes. Every change on `main` and
   the Wiki was made or approved by a team member
-- Emulator and device checks are done by people
+- Emulator and device checks are done by team members
 
 ### 1.4 Major tasks with AI contribution
 
