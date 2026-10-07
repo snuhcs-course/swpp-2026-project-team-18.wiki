@@ -15,20 +15,18 @@ PM: 김진호 · Scope: planning, design and prototyping
 
 ### 1.1 Summary
 
-The team used three AI tools in Iteration 1: Kiro, Claude and Codex. Team members wrote
-the feature definitions and the app's design drafts, and made every decision. AI was used
-mostly to review what the team had written and to take over repetitive work: checking
-designs and documents against the code and live API responses, repetitive code, test and
-document changes, and routine Git operations. Where AI misread a requirement — most
-visibly, which "fastest route" to show once the user is on the way — the team corrected it.
+The team used two AI tools in Iteration 1: Kiro and Claude. Team members wrote the feature
+definitions and the app's design drafts, made every decision and handled branches and
+merges. AI was used mostly to review what the team had written and to take over repetitive
+work: checking designs and documents against the code and live API responses, repetitive
+code and test changes, and support for writing documents. Where AI misread a requirement — most
 
 ### 1.2 AI tools
 
 | Tool | Model | Used for |
 | --- | --- | --- |
-| Kiro | Claude (Anthropic), as an agent in the Kiro IDE | Work inside the repository: repetitive code and test changes, keeping documents in sync with the code, Git and Wiki operations, checking designs and documents against the code and API responses |
-| Claude | Claude (Anthropic) | Reviewing team-written documents and code; repetitive code |
-| Codex | OpenAI Codex | Code review and repetitive code changes |
+| Kiro | Claude (Anthropic), as an agent in the Kiro IDE | Repetitive code and test changes; support for writing and updating documents (README, Wiki pages); checking designs and documents against the code and API responses |
+| Claude | Claude (Anthropic) | Assisted the backend and QA work, and the front-end and UI work |
 
 Agent hours per task are in the project schedule. Token use was not recorded in
 Iteration 1; we will log it from Iteration 2.
@@ -45,8 +43,9 @@ Iteration 1; we will log it from Iteration 2.
 - Before roles were split (09/17–09/30), one member built the first versions (0.1–0.9)
   with Kiro. The member defined each feature and checked the result on the emulator; the
   agent wrote the code and tests to that definition
-- Every push to `main` and every Wiki update was made or approved by a team member.
-  Emulator and device checks are done by people
+- Git work was the team's: the branch plan, merges and pushes. Every change on `main` and
+  the Wiki was made or approved by a team member
+- Emulator and device checks are done by people
 
 ### 1.4 Major tasks with AI contribution
 
@@ -55,10 +54,10 @@ Iteration 1; we will log it from Iteration 2.
 | Product and planning | Feature definitions, user stories, Iteration 1 task breakdown, roles and PM rotation | — |
 | UI design | Figma drafts for every screen and state | Read the 39 Figma comments and listed the open threads; checked mockup values against what the APIs return (1.5, example 1) |
 | Requirements and design documents | Supplied the content (proposal, user stories, decisions) and reviewed each page before publishing | Condensed the team's material into the Wiki format, checked each status against the code, updated the pages to 0.10.0 |
-| Implementation | Specified each behavior, reviewed results on the emulator, decided what to merge | Code changes to the team's specifications, mostly repetitive parts: API wiring, field mapping, unit tests and fixtures |
+| Implementation and QA | Specified each behavior, chose the test scenarios, reviewed results on the emulator, decided what to merge | Code and test changes to the team's specifications, mostly repetitive parts: API wiring, field mapping, unit tests, fixtures and QA scripts |
 | Code review | Kept only findings confirmed in the code, set priorities and owners | Reviewed 0.9.0 and listed issues; 5 were confirmed as bugs and 4 deferred |
 | API checks | Decided what the app may show | Called the Kakao APIs to see what the responses actually contain (e.g., no slope data) |
-| Repository | Chose the branch plan: `main` plus a demo snapshot per iteration | Routine Git operations on request: demo branch, merges, README updates |
+| Repository and README | Branch plan (`main` plus a demo snapshot per iteration), merges and pushes | Helped write the README and the demo branch README |
 
 ### 1.5 Representative prompts and outputs
 
@@ -77,9 +76,9 @@ Iteration 1; we will log it from Iteration 2.
 
 - Prompt: "깃허브에 보이는 README.md를 최신화해서 다시 올려줘"
   ("Bring the README on GitHub up to date and upload it again")
-- Output: a README for 0.9.0 with measured figures (test counts, the health response) and
-  the current Figma board, pushed to a branch for review
-- How the team used it: reviewed and merged as pull request #1 (09/30)
+- Output: a README draft for 0.9.0 with measured figures (test counts, the health
+  response) and the current Figma board
+- How the team used it: reviewed it and merged it as pull request #1 (09/30)
 
 **Example 3 — Wiki documents**
 
