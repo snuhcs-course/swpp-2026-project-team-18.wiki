@@ -11,7 +11,7 @@ section is exported to PDF for eTL.
 
 ## Iteration 1
 
-PM: 김진호 · Scope: planning, design and prototyping
+PM: Kim Jinho · Scope: planning, design and prototyping
 
 ### 1.1 Summary
 
