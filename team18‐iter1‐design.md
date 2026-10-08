@@ -1,22 +1,36 @@
 # JustInTime — Design Documentation
 
+## 1. Document Revision History
+
 | Version | Date | Changes |
 | --- | --- | --- |
 | 1.0 | 2026-09-30 | Iteration 1. The system as of 0.9.0 |
 | 1.1 | 2026-10-07 | Updated to 0.10.0 (`main` `0682182`): sign-up checks, per-event alarm switch, address search, UI-driven QA run |
+| 1.2 | 2026-10-08 | Reorganized along the course template: external libraries and where each is used, architectural decisions compared with alternatives, app and server class diagrams, database schema with constraints, learning, caching, offline sync and concurrency rules. The verification section was removed; testing belongs in the Testing Documentation |
 
 ---
 
-## 1. System Architecture
+## 2. System Design
+
+### 2.1 System Architecture
+
+#### 2.1.1 Overview
+
+JustInTime is a client–server system. The Android app follows MVVM: Compose screens
+observe `StateFlow` state from ViewModels, ViewModels call repositories, and repositories
+talk to the server and to local storage. The server is a Django REST API that computes
+every alarm, stores all data and is the only part that calls external services.
 
 ```mermaid
 flowchart LR
   subgraph phone [Android app]
-    ui["Compose screens"] --> vm["ViewModel"] --> repo["Repository"]
+    ui["Compose screens<br/>(View)"] -->|"user actions"| vm["ViewModel"]
+    vm -->|"StateFlow"| ui
+    vm --> repo["Repository<br/>(Model)"]
     repo --> local["Room cache · SharedPreferences"]
-    platform["Alarm · trip tracking · workers"] --> repo
+    platform["AlarmManager · trip-tracking service · WorkManager"] --> repo
   end
-  repo -->|"HTTPS + JWT"| api["Django + DRF<br/>Render (Docker)"]
+  repo -->|"HTTPS · JSON · JWT"| api["Django + DRF<br/>Render (Docker)"]
   api --> db[("Neon Postgres")]
   api --> kakao["Kakao<br/>routes · places · reverse geocoding · static maps"]
   api --> seoul["Seoul subway · bus<br/>real-time arrivals"]
@@ -24,12 +38,11 @@ flowchart LR
 
 | Part | Stack |
 | --- | --- |
-| App | Kotlin, Jetpack Compose, minSdk 34 / targetSdk 37, Retrofit + Gson, Room, WorkManager |
+| App | Kotlin, Jetpack Compose, minSdk 34 / targetSdk 37 |
 | Server | Python, Django 5.2, Django REST Framework, SimpleJWT, gunicorn |
 | Database | Neon Postgres — one database for development and deployment; tests use in-memory SQLite |
 | Hosting | Render free plan, Docker, Singapore. Sleeps after 15 min idle |
 | CI | GitHub Actions: backend tests · app–server contract check · app tests + lint + build |
-| QA | `qa/demo/run.py` drives the real UI on an emulator with UI Automator, using a separate `e2e` build (JustInTime QA) |
 
 **Principles**
 
@@ -41,11 +54,74 @@ flowchart LR
   The server does not keep the live route or the positions sent while moving.
 - **No invented numbers.** Without evidence a value stays blank and the screen says why.
 
+#### 2.1.2 External libraries and services
+
+**App**
+
+| Library | Used for | Where |
+| --- | --- | --- |
+| Jetpack Compose (BOM) + Material 3 | Every screen | `ui/` |
+| AndroidX Lifecycle (ViewModel) + Kotlin coroutines and Flow | Screen state as `StateFlow`; network and disk work off the main thread | `HomeViewModel`, `AuthViewModel` |
+| Retrofit + Gson converter | REST client; JSON to Kotlin data classes | `data/remote/*Api.kt`, `ApiClient` |
+| OkHttp logging interceptor | HTTP log in debug builds, with password fields masked | `ApiClient` |
+| Room (+ KSP) | Read-only offline cache of events, profile and routine blocks | `JitDatabase`, `CacheDao`, `OfflineCache` |
+| WorkManager | Observation upload, plan sync every 6 h, route refresh every 15 min | `background/` (`JitWork`, three workers) |
+| Google Play services Location (fused provider) | Location fixes for trip tracking and "use current location" | `TripTrackingService`, `CurrentLocation` |
+| Firebase Cloud Messaging | Declared only; no messaging service yet (push is planned for group rooms) | `build.gradle.kts` |
+| JUnit 4, kotlinx-coroutines-test | JVM unit tests | `src/test` |
+| AndroidX Test, UI Automator | Instrumented end-to-end flows on the `e2e` build (`com.swpp.wakeup.qa`) | `src/androidTest` |
+
+Android platform APIs are used directly, without a wrapper library: `AlarmManager.setAlarmClock`,
+full-screen-intent notifications, a foreground service of type location, broadcast
+receivers for boot, app update and clock changes, and the calendar provider for import.
+
+**Server**
+
+| Library | Used for | Where |
+| --- | --- | --- |
+| Django 5.2 | ORM, migrations, admin, settings | all apps |
+| Django REST Framework 3.18 | Views and serializers, per-scope throttling, pagination (20 per page), one error format | `apps/*/views.py`, `apps/common/errors.py` |
+| SimpleJWT 5.3 | Access tokens (30 min) and refresh tokens (14 days) | `accounts/views.py` (`LoginView`), settings |
+| django-cors-headers | CORS headers | settings |
+| dj-database-url + psycopg 3 | `DATABASE_URL` parsing; Postgres driver with persistent connections (600 s) and health checks | settings |
+| python-dotenv | Loads `backend/.env` in development | settings |
+| gunicorn | WSGI server in the Docker image (2 workers, 60 s timeout; migrations run at start) | `Dockerfile` |
+| whitenoise | Static files (admin) in production | prod settings |
+| pytest + pytest-django | Backend tests | `apps/*/tests` |
+
+HTTP calls to Kakao and the Seoul APIs use the standard library (`urllib`) in
+`routing/clients.py` and `routing/realtime.py`. Distributions are our own code
+(`planning/distributions.py`), not numpy.
+
+**External services**
+
+| Service | Used for | Called from |
+| --- | --- | --- |
+| Kakao APIs | Route candidates (transit, walk, bicycle, car), place and address search, reverse geocoding, static map images | `routing/clients.py` |
+| Seoul Open Data | Real-time subway and bus arrivals shown on route candidates | `routing/realtime.py` |
+| Neon | Postgres database | Django ORM |
+| Render | Hosting (Docker, free plan) | `render.yaml` |
+| GitHub Actions | CI | `.github/workflows` |
+
+#### 2.1.3 Architectural decisions
+
+| Decision | Alternatives considered | Why |
+| --- | --- | --- |
+| Native Android (Kotlin, Compose) | Flutter, React Native | Exact alarms, full-screen intents and re-registration after boot need direct platform access; a plugin layer makes them hard to debug |
+| Client–server, with every alarm computed on the server | Computing on the phone | One formula in one place. The phone would need the same estimators, route data and learned values, and two copies drift. Cost: unchecking a block needs a round trip (N10) |
+| The server proxies every external API | The app calls Kakao directly | A key in an APK can be extracted, and only the server can throttle and budget the shared free quota |
+| REST with JSON over HTTPS | GraphQL, WebSocket | Every interaction is a request and a response on a few resources. The only live data, the position while moving, is sent once a minute, so polling is enough. The free server sleeps when idle, which suits short requests rather than held connections. Push, when needed, is planned through FCM |
+| JWT access and refresh tokens | Server sessions with cookies | Stateless for a mobile client, and background workers can call the API with the stored token. A network failure during refresh keeps the user signed in (AT-14) |
+| One shared Neon Postgres for development and deployment | A local SQLite per developer; Render Postgres | Separate databases drifted apart. Render's free database expires after 30 days, and when declared in `render.yaml` it attached itself and broke sign-in. Tests still use in-memory SQLite |
+| Store only the chosen route's key | Store the chosen route's minutes | Minutes go stale when timetables change and could be forged; the key is resolved again on every computation |
+| Read-only offline cache | Offline editing with later sync | The server is the source of truth for alarms, so offline edits would need conflict rules. What matters offline is reading: the event list and why each alarm is set, and the alarms already registered keep ringing |
+| Background work on the phone (WorkManager) and a foreground service for trips | Server cron jobs; background location permission | Render's free plan has no cron. A foreground service started at dismissal needs no background-location permission |
+
 ---
 
-## 2. Components
+### 2.2 Design Details
 
-### 2.1 App
+#### 2.2.1 App components
 
 ```
 ui/              Compose screens
@@ -61,10 +137,204 @@ background/      workers — observation upload, plan sync (6 h), route refresh 
 
 - Dependencies point one way: ui → ViewModel → repository → remote/local. The platform
   packages use repositories directly because they must run without a screen.
-- Navigation is a small stack held by the ViewModel, not Navigation Compose. There is no
-  DI framework yet.
+- `LoginActivity` holds sign-in and sign-up; `MainActivity` holds every other screen;
+  `AlarmActivity` is separate so it can open over the lock screen even when the app
+  isn't running.
+- Navigation is a small stack (`AppRoute`) held by `HomeViewModel`, not Navigation Compose.
+  There is no DI framework yet: `ApiClient` is an object and constructor defaults are the
+  test seam.
 
-### 2.2 Server
+**Screens, state and data**
+
+```mermaid
+classDiagram
+  class LoginActivity
+  class MainActivity
+  class AuthViewModel {
+    +state: StateFlow~UiState~
+    +login()
+    +signup()
+    +onPasswordChange(value)
+  }
+  class HomeViewModel {
+    +nav: StateFlow~NavState~
+    +state: StateFlow~UiState~
+    +plan: StateFlow~AlarmPlanView~
+    +refresh()
+    +setAlarmEnabled(id, enabled)
+    +submitAdd()
+    +recomputePlan(eventId)
+    +markBlockDone(blockId)
+    +logout()
+  }
+  class AuthRepository {
+    +register()
+    +login()
+    +checkPassword()
+    +logout()
+  }
+  class EventRepository {
+    +loadHome()
+    +createEvent()
+    +setAlarmEnabled()
+    +loadPlan()
+    +recomputePlan()
+    +routeCandidates()
+    +liveRoute()
+    +importCalendar()
+  }
+  class RoutineRepository {
+    +blocks()
+    +createBlock()
+    +updateBlock()
+    +eventBlocks()
+    +setEventBlocks()
+  }
+  class ReportRepository {
+    +weekly()
+    +calibration()
+  }
+  class ApiClient {
+    <<object>>
+    +auth: AuthApi
+    +events: EventsApi
+    +profile: ProfileApi
+    +routines: RoutinesApi
+    +observations: ObservationsApi
+    +reports: ReportsApi
+    +health: HealthApi
+  }
+  class TokenStore {
+    +save()
+    +updateAccess()
+    +clear()
+  }
+  class OfflineCache {
+    +saveEvents()
+    +events()
+    +event()
+    +saveProfile()
+    +saveBlocks()
+    +wipe()
+  }
+  class JitDatabase {
+    <<Room>>
+  }
+  class CacheDao {
+    <<DAO>>
+  }
+  LoginActivity --> AuthViewModel
+  MainActivity --> HomeViewModel : renders nav and state
+  AuthViewModel --> AuthRepository
+  HomeViewModel --> EventRepository
+  HomeViewModel --> RoutineRepository
+  HomeViewModel --> ReportRepository
+  AuthRepository --> ApiClient
+  AuthRepository --> TokenStore
+  EventRepository --> ApiClient
+  EventRepository --> OfflineCache
+  RoutineRepository --> ApiClient
+  RoutineRepository --> OfflineCache
+  ReportRepository --> ApiClient
+  ApiClient --> TokenStore : interceptor and authenticator
+  OfflineCache --> JitDatabase
+  JitDatabase --> CacheDao
+```
+
+**Alarm, trip tracking and background work**
+
+```mermaid
+classDiagram
+  class AlarmScheduler {
+    +sync(schedules)
+    +snooze(schedule, minutes)
+    +restoreAll()
+    +cancelAll()
+    +registered()
+  }
+  class ScheduledAlarmStore {
+    +all()
+    +replaceAll(schedules)
+    +find(eventId)
+  }
+  class AlarmReceiver {
+    <<BroadcastReceiver>>
+  }
+  class BootReceiver {
+    <<BroadcastReceiver>>
+  }
+  class AlarmActivity {
+    -dismiss()
+    -snooze()
+  }
+  class TripTrackingService {
+    <<foreground Service>>
+  }
+  class TripGeofence {
+    +offer(fix)
+    +finalizeArrival()
+  }
+  class TripLiveState {
+    <<object>>
+    +snapshot: StateFlow
+    +arrival: StateFlow
+    +liveRoute: StateFlow
+  }
+  class TripObservationQueue {
+    +enqueue()
+    +flush()
+  }
+  class BlockObservationQueue {
+    +enqueue()
+    +flush()
+  }
+  class LiveRouteStore
+  class MorningSessionStore
+  class JitWork {
+    <<object>>
+    +requestObservationUpload()
+    +ensurePeriodicSync()
+    +cancelAll()
+  }
+  class ObservationUploadWorker {
+    <<Worker>>
+  }
+  class PlanSyncWorker {
+    <<Worker, 6 h>>
+  }
+  class RouteRefreshWorker {
+    <<Worker, 15 min>>
+  }
+  class EventRepository
+  class HomeViewModel
+  AlarmScheduler --> ScheduledAlarmStore
+  AlarmScheduler ..> AlarmReceiver : PendingIntent
+  AlarmReceiver --> AlarmActivity : full-screen intent
+  BootReceiver --> AlarmScheduler : restoreAll
+  AlarmActivity --> AlarmScheduler : snooze
+  AlarmActivity --> TripTrackingService : start on dismiss
+  AlarmActivity --> MorningSessionStore : start session
+  TripTrackingService --> TripGeofence
+  TripTrackingService --> TripLiveState : publish
+  TripTrackingService --> TripObservationQueue
+  TripTrackingService --> LiveRouteStore
+  TripTrackingService --> EventRepository : live route every minute
+  JitWork --> ObservationUploadWorker
+  JitWork --> PlanSyncWorker
+  JitWork --> RouteRefreshWorker
+  ObservationUploadWorker --> TripObservationQueue
+  ObservationUploadWorker --> BlockObservationQueue
+  PlanSyncWorker --> EventRepository
+  PlanSyncWorker --> AlarmScheduler
+  RouteRefreshWorker --> EventRepository
+  RouteRefreshWorker --> AlarmScheduler
+  RouteRefreshWorker ..> TripLiveState : skips the tracked event
+  HomeViewModel ..> TripLiveState : observes
+  HomeViewModel --> AlarmScheduler : sync after a fresh load
+  HomeViewModel --> BlockObservationQueue : one tap per block
+```
+
+#### 2.2.2 Server components
 
 | Django app | Responsibility |
 | --- | --- |
@@ -74,12 +344,119 @@ background/      workers — observation upload, plan sync (6 h), route refresh 
 | `routing` | Kakao client, Seoul real-time arrivals, RouteCorrection |
 | `routines` | Routine blocks, per-event selection, block observations |
 | `observations` | Departure and arrival observations |
-| `prediction` | Learning from observations (`manage.py train_models`) |
+| `prediction` | Learning from observations (`manage.py train_models`), ModelArtifact |
 | `reports` | Weekly report and calibration, derived from observations |
 
-Calls go `events` → `planning` → `routing`. Every view is scoped to the requesting user.
+Every view is scoped to the requesting user. Boxes below are modules; their members are the
+view classes or the main functions.
 
-### 2.3 Data flow
+```mermaid
+classDiagram
+  class accounts_views {
+    <<views>>
+    RegisterView
+    LoginView
+    PasswordCheckView
+    MeView
+    ProfileView
+  }
+  class events_views {
+    <<views>>
+    EventListCreateView
+    EventDetailView
+    EventRecomputeView
+    EventCalendarImportView
+    EventTagListView
+    PlaceSearchView
+    PlaceStaticMapView
+    PlaceReverseView
+    RouteCandidateView
+    RouteLiveView
+  }
+  class routines_views {
+    <<views>>
+    RoutineBlockListCreateView
+    RoutineBlockDetailView
+    EventBlockSelectionView
+    BlockObservationBatchView
+  }
+  class observations_views {
+    <<views>>
+    ObservationBatchView
+    ObservationListView
+  }
+  class reports_views {
+    <<views>>
+    WeeklyReportView
+    CalibrationView
+  }
+  class events_alarms {
+    <<module>>
+    +alarm_states(user)
+  }
+  class planning_services {
+    <<module>>
+    +compute_and_store(event)
+    +recompute_for_user(user)
+  }
+  class planning_estimators {
+    <<module>>
+    +estimate_prep()
+    +estimate_travel()
+    +compute_alarm_math()
+  }
+  class planning_distributions {
+    <<module>>
+    Normal
+    Empirical
+    Mixture
+    +convolve()
+    +blend()
+  }
+  class routing_clients {
+    <<module>>
+    +route_candidates()
+    +resolve_route()
+    +best_route()
+    +search_places()
+    +static_map()
+    +coord_to_address()
+  }
+  class routing_realtime {
+    <<module>>
+    +enrich_candidates()
+    +subway_arrivals()
+    +bus_arrivals()
+  }
+  class reports_services {
+    <<module>>
+    +weekly()
+    +calibration()
+    +lateness_causes()
+  }
+  class prediction_learning {
+    <<module>>
+    +update_route_corrections()
+    +build_artifact()
+    +save_artifact()
+  }
+  class train_models {
+    <<command>>
+  }
+  accounts_views --> planning_services : home or prep change recomputes up to 50 events
+  events_views --> planning_services : create, patch, recompute, import
+  routines_views --> planning_services : PUT event blocks
+  events_views --> events_alarms : alarm_on, is_first_alarm
+  events_views --> routing_clients : search, static map, reverse, candidates, live route
+  planning_services --> routing_clients : resolve_route or best_route
+  planning_services --> planning_estimators
+  planning_estimators --> planning_distributions
+  routing_clients --> routing_realtime : real-time arrivals on candidates
+  reports_views --> reports_services
+  train_models --> prediction_learning
+```
+
+#### 2.2.3 Data flow
 
 1. The app creates or edits an event. The server stores it and runs `compute_and_store`:
    route from Kakao → prep and travel distributions → τ-quantile → `AlarmPlan`, returned
@@ -90,16 +467,14 @@ Calls go `events` → `planning` → `routing`. Every view is scoped to the requ
    alarm comes first that day; the app reloads the list and re-registers.
 4. Dismissing the alarm starts the morning session (one tap per block) and trip tracking:
    30 s low-power fixes while at home, 10 s high-accuracy fixes in transit.
-5. While moving, the app posts its position every minute and draws the fastest route from
-   there. The server answers without storing either. The arrival stays on screen after
-   tracking ends.
+5. While moving, the app posts its position every minute and draws the fastest route for
+   the chosen mode from there. The server answers without storing either. The arrival
+   stays on screen after tracking ends.
 6. Departure, arrival and block durations are queued on disk and uploaded in batches.
 7. Block observations feed the next computation directly. Route corrections update when
    `train_models` runs.
 
----
-
-## 3. Data Model
+#### 2.2.4 Data model
 
 ```mermaid
 erDiagram
@@ -109,29 +484,205 @@ erDiagram
   EventTag |o--o{ Event : "sets tau of"
   Event ||--o| AlarmPlan : "computed into"
   User ||--o{ RoutineBlock : defines
+  RoutineBlock |o--o{ RoutineBlock : "precondition of"
   Event ||--o{ EventBlockSelection : uses
   RoutineBlock ||--o{ EventBlockSelection : "chosen in"
   RoutineBlock ||--o{ BlockObservation : "timed by"
+  Event |o--o{ BlockObservation : "morning of"
   Event ||--o{ TripObservation : "depart or arrive"
+  User |o--o{ ModelArtifact : "personal (none = global)"
+
+  User {
+    bigint id PK
+    string email UK
+    string password "hash"
+    string nickname
+    datetime terms_agreed_at
+    bool is_active
+    datetime date_joined
+  }
+  Profile {
+    bigint id PK
+    bigint user_id FK "one per user"
+    float home_lat "pair with home_lng"
+    float home_lng
+    string home_label
+    float default_tau "0.90"
+    int onboarding_prep_min
+    datetime shadow_started_at
+    string timezone
+  }
+  Place {
+    bigint id PK
+    string name
+    float lat
+    float lng
+    string address
+    string kakao_place_id UK "null for plain addresses"
+    datetime created_at
+  }
+  EventTag {
+    bigint id PK
+    string key UK
+    string label
+    float default_tau
+    string penalty_shape
+    int order
+  }
+  Event {
+    bigint id PK
+    bigint user_id FK
+    bigint place_id FK
+    bigint tag_id FK
+    string source
+    string external_id "calendar id"
+    string title
+    datetime start_at
+    bool alarm_enabled "null = first-alarm rule"
+    float tau_override
+    string route_key
+    float origin_lat "null = home"
+    float origin_lng
+    string origin_label
+    datetime created_at
+    datetime updated_at
+  }
+  AlarmPlan {
+    bigint id PK
+    bigint user_id FK
+    bigint event_id FK "one per event"
+    string status "ok no_home no_place route_failed"
+    datetime alarm_at
+    datetime depart_by
+    datetime arrive_at
+    int prep_minutes
+    int travel_minutes
+    int buffer_minutes
+    float tau_used
+    int on_time_probability "null = learning"
+    string confidence_basis
+    string prep_source
+    json prep_breakdown
+    float total_quantile_minutes
+    string travel_mode
+    string travel_source
+    string route_summary
+    string route_key
+    string route_detail
+    json route_path
+    int route_distance_m
+    string alt_route_key
+    string alt_route_label
+    int alt_faster_minutes
+    json alt_route_path
+    datetime computed_at
+  }
+  RoutineBlock {
+    bigint id PK
+    bigint user_id FK
+    bigint precondition_id FK
+    string name
+    int default_min_minutes
+    int default_max_minutes
+    string drop_cost
+    bool parallelizable
+    bool included_by_default
+    int order
+    datetime created_at
+    datetime updated_at
+  }
+  EventBlockSelection {
+    bigint id PK
+    bigint event_id FK
+    bigint block_id FK
+    bool checked
+    datetime updated_at
+  }
+  BlockObservation {
+    bigint id PK
+    bigint user_id FK
+    bigint block_id FK
+    bigint event_id FK
+    date observed_on
+    float duration_minutes
+    float slack_minutes "slack at block start"
+    bool was_parallel
+    string client_uuid
+    datetime client_recorded_at
+    datetime server_received_at
+  }
+  TripObservation {
+    bigint id PK
+    bigint user_id FK
+    bigint event_id FK
+    string kind "depart or arrive"
+    string detector
+    datetime observed_at
+    float lat
+    float lng
+    float accuracy_m
+    float distance_m
+    int dwell_seconds
+    string client_uuid
+    datetime created_at
+  }
+  RouteCorrection {
+    bigint id PK
+    string route_signature "empty = global"
+    string mode
+    int hour_bucket "-1 = all hours"
+    string weekday_type
+    float factor
+    float sd_minutes
+    int sample_count
+    datetime updated_at
+  }
+  ModelArtifact {
+    bigint id PK
+    bigint user_id FK "null = global"
+    string version
+    json payload
+    int sample_count
+    bool is_active
+    datetime created_at
+  }
 ```
 
-| Entity | Key fields | Rules |
+`User` also owns `AlarmPlan`, `BlockObservation` and `TripObservation` rows directly
+(`user_id`), so every query can be scoped to the requesting user; those edges are left out
+of the diagram. `RouteCorrection` has no owner: corrections are per route and shared.
+
+**Rules beyond the columns**
+
+| Table | Constraints and rules |
+| --- | --- |
+| Profile | Home coordinates both set or both empty, inside Korea (validated on save); τ 0.5–0.999. A new home or prep time recomputes up to 50 future events |
+| Place | Shared across users; latitude and longitude in range; `kakao_place_id` unique when set |
+| EventTag | `key` unique; τ 0.5–0.999. class 0.90 · exam 0.99 · presentation 0.98 · train/flight 0.99 · part-time 0.95 · meetup 0.85 |
+| Event | (user, external_id) unique when imported from a calendar; τ override empty or 0.5–0.999; origin coordinates both or neither; index (user, start_at). τ = override → tag → profile. Only the chosen route key is stored, never its minutes. `alarm_on` and `is_first_alarm` are computed per response, not stored |
+| AlarmPlan | One per event. Status `ok` requires the times and minutes; index (user, alarm_at) |
+| RoutineBlock | (user, name) unique; min ≤ max ≤ 480; a block can't be its own precondition, and precondition cycles are rejected |
+| EventBlockSelection | (event, block) unique |
+| BlockObservation | (user, client_uuid) unique, so resends add no rows; duration 0–480 |
+| TripObservation | (user, client_uuid) unique; accuracy and distance ≥ 0. One fix per decision, no trace |
+| RouteCorrection | (route_signature, mode, hour_bucket, weekday_type) unique; factor 0.25–4.0; sd ≥ 0. Written by `train_models` |
+| ModelArtifact | (user, version) unique; at most one active artifact per user and one active global artifact. Written by `train_models`; no endpoint serves it yet |
+
+**On the phone**
+
+| Store | Kind | Contents |
 | --- | --- | --- |
-| User | email, nickname, terms consent time | Sign-up needs consent and a password of 8+ characters with letters and digits that isn't a common one |
-| Profile | home lat/lng, prep minutes from onboarding, default τ 0.90 | Home coordinates both or neither; outside Korea rejected. A new home or prep time recomputes up to 50 future events |
-| Event | title, start, place, tag, τ override, route key, origin (optional), alarm switch | τ = override → tag → profile. Only the chosen **route key** is stored, never its minutes. The switch is null (follow the first-alarm rule), on or off; `alarm_on` and `is_first_alarm` are computed per response, not stored |
-| EventTag | key, default τ | class 0.90 · exam 0.99 · presentation 0.98 · train/flight 0.99 · part-time 0.95 · meetup 0.85 |
-| Place | name, lat/lng, Kakao place id | Shared across users |
-| AlarmPlan | status, alarm/depart/arrive times, prep/travel/buffer minutes, τ used, on-time probability + basis, route path, faster alternative | One per event. Status `ok` · `no_home` · `no_place` · `route_failed`; times required when `ok` |
-| RoutineBlock | name, min/max minutes, precondition, drop cost, parallelizable, included by default | Name unique per user; precondition cycles rejected |
-| EventBlockSelection | event, block, checked | Which blocks this event needs |
-| BlockObservation | block, event, duration, slack at block start, `client_uuid` | Unique on (user, `client_uuid`), so resends add no rows |
-| TripObservation | kind (depart/arrive), time, lat/lng, accuracy, distance, dwell, `client_uuid` | Same uniqueness. One fix per decision, no trace |
-| RouteCorrection | route signature, mode, hour, weekday type, factor, sd, sample count | Shared across users; an empty signature is the global correction. Written by `train_models` |
+| `cached_event` | Room (`jit_cache.db`) | id, ownerEmail, startAtEpochSecond, payload (the server's event JSON), cachedAt; index (ownerEmail, startAtEpochSecond) |
+| `cached_profile` | Room | ownerEmail, payload, cachedAt |
+| `cached_block` | Room | id, ownerEmail, sortOrder, payload, cachedAt; index (ownerEmail, sortOrder) |
+| `TokenStore` | SharedPreferences `jit_auth` | Access and refresh tokens, email, nickname. Plain text for now (N23) |
+| `ScheduledAlarmStore` | SharedPreferences | The alarms registered with AlarmManager, read again after a reboot |
+| `TripObservationQueue` | SharedPreferences | Departure and arrival records waiting for upload, at most 100 |
+| `BlockObservationQueue` | SharedPreferences | Block records waiting for upload, at most 200 |
+| `MorningSessionStore` | SharedPreferences | The morning session in progress; stale after 6 h |
+| `LiveRouteStore` | SharedPreferences | The latest live route while moving; ignored once older than 5 min, excluded from backups |
 
----
-
-## 4. API
+#### 2.2.5 API
 
 Everything is under `/api/`, with `Authorization: Bearer <access>` except health,
 password check, sign-up and token endpoints.
@@ -160,9 +711,7 @@ records queued while offline.
 - `places/search` returns complete road-name or lot-number address matches first (with a
   null `kakao_place_id`), then falls back to place names
 
----
-
-## 5. Alarm Computation
+#### 2.2.6 Alarm computation and learning
 
 ```
 τ         = event override → event type → profile (0.90)
@@ -184,9 +733,125 @@ P(on time) = cdf(q + 10) only when prep and travel both have variance, else null
   time zone), the earliest alarm is on unless switched off; later ones ring only when
   switched on. Switching the first one off hands the role to the next.
 
----
+```mermaid
+classDiagram
+  class Distribution {
+    <<abstract>>
+    +mean
+    +quantile(tau)
+    +cdf(minutes)
+    +sample(rng)
+  }
+  class Normal
+  class Empirical
+  class Mixture
+  class PrepEstimate {
+    +distribution: Distribution
+    +block_count
+  }
+  class TravelEstimate {
+    +distribution: Distribution
+    +raw_minutes
+    +factor
+  }
+  class AlarmMath {
+    +prep_minutes
+    +travel_minutes
+    +buffer_minutes
+    +total_minutes
+  }
+  Distribution <|-- Normal
+  Distribution <|-- Empirical
+  Distribution <|-- Mixture
+  PrepEstimate --> Distribution
+  TravelEstimate --> Distribution
+  PrepEstimate ..> AlarmMath : compute_alarm_math
+  TravelEstimate ..> AlarmMath : compute_alarm_math
+```
 
-## 6. What We Tried
+**Learning**
+
+- **Preparation** is learned per user. Each block observation (duration, and slack at the
+  block's start) is used by the next computation directly: the block's declared range is
+  the prior, and observations take weight n / (n + 5).
+- **Travel** is learned per route, not per user: a line's morning delay is the same for
+  everyone. `manage.py train_models` pairs each event's first departure and first arrival,
+  drops pairs with poor accuracy, no prediction or an implausible ratio, and writes
+  `RouteCorrection` rows: factor = mean of actual ÷ predicted, sd = spread left after the
+  correction. Rows are kept per route, mode, hour and weekday type; per route, mode and
+  weekday type; per mode across all routes; and one overall row. Route rows need a minimum
+  number of samples. The estimator takes the most specific row that exists and blends a
+  route's row with the global one by n / (n + 5). Training runs by hand for now, since the
+  free plan has no cron.
+- **ModelArtifact** is a parameters-only JSON snapshot (global and per user) written by
+  `train_models`. It is meant to let the app recompute locally when a block is toggled
+  (N10) and while offline, without shipping a model file. No endpoint serves it yet.
+
+#### 2.2.7 Implementation decisions
+
+**Caching**
+
+| Where | What | Rule |
+| --- | --- | --- |
+| App, Room | Events, profile, routine blocks | Only successful responses are cached, per account (email trimmed and lowercased); failures never are. The cache is never the source of truth: a deleted event leaves it, logout wipes it. Home and ④ fall back to it with its age ("12분 전 정보", saved 12 min ago) |
+| App, disk | Latest live route | Lets ④ show the route at once when it comes back while the service keeps tracking; ignored after 5 min |
+| Server, cache | Static map images | 1 h |
+| Server, cache | Seoul real-time arrivals | Subway 20 s, bus 15 s, station lookups 24 h, failed lookups 60 s |
+| Server, cache | Static-map daily budget | Counts upstream calls, at most 900 a day (N12) |
+
+In production the server cache is Django's file-based cache in `/tmp`, shared by the two
+gunicorn workers of one instance and reset on redeploy (N42). There is no route cache yet
+(N8, N9).
+
+**Offline, sync and uploads**
+
+- **Alarm registration replaces the whole set.** `AlarmScheduler.sync` cancels what is
+  registered and registers the given alarms (future, within 7 days, at most 20). It runs
+  only after a successful network load, never from cached data
+  (`networkSucceeded && !fromCache`), because an empty or stale list would cancel alarms.
+  Only events with `alarm_on` are registered.
+- **Alarm switch**: `PATCH events/{id}` with `alarm_enabled` → reload the list →
+  re-register. Switches can't be changed while offline.
+- **Background**: `PlanSyncWorker` (6 h) reloads plans and re-registers, so the 7-day
+  window keeps moving even if the app isn't opened. `RouteRefreshWorker` (15 min) checks
+  the registered alarms on the device first and recomputes only events whose alarm is
+  within 3 h, at most 2 per run, skipping the event being tracked. Both need a network
+  connection and back off exponentially from 30 s; periodic work is enqueued with `KEEP`,
+  so opening the app doesn't reset the schedule.
+- **Uploads**: each record gets its `client_uuid` when it is created (block records:
+  `blk-<eventId>-<blockId>-<startedAtMillis>`), so a resend is recognized. The two queues
+  are sent separately. Permanent failures (bad format, deleted event) are dropped;
+  temporary ones are retried up to 5 times, then on the next run or app launch. One
+  unique upload job drains both queues.
+- **Account isolation**: local stores are stamped with the owner and discard another
+  owner's data on read. Logout wipes in order: stop tracking → cancel alarms → trip queue
+  → block queue → morning session → live route → in-memory trip state, then tokens and
+  the Room cache, then cancels the workers.
+
+**Concurrency**
+
+| Side | Situation | Handling |
+| --- | --- | --- |
+| App | Service and screens both need the trip | The foreground service owns location fixes and the once-a-minute live-route call; screens only observe `TripLiveState` (in memory) and read `LiveRouteStore` |
+| App | Several requests get 401 at once | `TokenRefreshAuthenticator` is synchronized, so one refresh serves them all. 400/401/403 on refresh signs out; 5xx, 404, 429 or a network error keeps the tokens |
+| App | The server is waking up | `ServerWarmup` holds a mutex so concurrent callers share one wake-up (waits up to 70 s; skipped if a request succeeded in the last 60 s). `ColdStartRetryInterceptor` retries GET only, on 502/503/504 or a network error, up to 3 tries 1 s then 2 s apart; writes are never retried |
+| Server | Two computations for one event | `compute_and_store` runs in a transaction and writes the single `AlarmPlan` with `update_or_create` |
+| Server | Duplicate or concurrent uploads | Batches run in a transaction with `get_or_create` on (user, client_uuid); the first record wins and the reply is `{accepted, duplicated}`. Calendar import and the block-selection PUT are transactions too |
+| Server | Bursts and quota | Per-user throttles: routes 120/h (also on creating events), static maps 120/h, live route 80/h, observation uploads 600/h; password check 600/min per IP |
+| Server | Two workers share the static-map budget | The file cache is shared but its increments aren't atomic, so the count is approximate (N42) |
+
+**In-house versus third-party**
+
+| Need | Chosen | Instead of | Why |
+| --- | --- | --- | --- |
+| Maps | Server-rendered Kakao static map images with our own pan and zoom | Kakao Map SDK | No app key or signing-key hash in the APK; the server caches images and budgets calls |
+| Distributions | `planning/distributions.py` (Normal, Empirical, Mixture) | numpy | A small amount of code; no extra dependency or image size |
+| Learned parameters | JSON artifact | A TensorFlow Lite model | Only a few parameters per route and block; the same formulas can run anywhere and stay unit-testable |
+| Navigation | Own stack (`AppRoute`) | Navigation Compose | Few screens with a near-linear stack; no routes, argument serialization or deep links needed yet. To be revisited when tabs arrive |
+| Dependency injection | Manual (`ApiClient` object, constructor defaults) | Hilt | Kept small for Iteration 1; Hilt or an app container is to be decided with the design-pattern refactoring |
+| Password rules | Server validators, checked while typing | Rules in the app | One set of rules; the app's copy had drifted |
+
+#### 2.2.8 What we tried
 
 | Tried | Result | Now |
 | --- | --- | --- |
@@ -211,14 +876,11 @@ P(on time) = cdf(q + 10) only when prep and travel both have variance, else null
 
 ---
 
-## 7. Verification
+### 2.3 Design Patterns
 
-- Backend: 795 pytest tests (in-memory SQLite, no external calls) and 8 HTTP suites
-  against a live local server
-- App: 528 JVM unit tests in 57 files, lint, build
-- CI runs all three on every push and pull request, with no secrets
-- End to end: `qa/demo/run.py` signs up, sets home and routines, adds an event, flips the
-  alarm switch, waits for the real alarm, taps the prep blocks, simulates the GPS trip
-  and checks the weekly report — against a throwaway local server or the shared one
-- Alarm, reboot and trip tracking checked on the emulator only. Physical-device checks
-  have not started (AT-24)
+To be documented in Iteration 5, as the course schedules. Already visible in the code:
+Repository (`data/repository`), Observer through `StateFlow` (ViewModels and
+`TripLiveState` to screens), and polymorphic distributions (`Distribution` → `Normal`,
+`Empirical`, `Mixture`). Planned in the full specification: Strategy for swapping the prep
+estimator, Chain of Responsibility for the alarm decision pipeline, and Factory for replan
+alternatives.
