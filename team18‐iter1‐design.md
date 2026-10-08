@@ -863,7 +863,7 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 | Local SQLite for development | Two databases drifted apart | One Neon DB; tests use in-memory SQLite |
 | Storing the chosen route's minutes | Forgeable, stale when timetables change | Store the route key, re-resolve on every computation |
 | Computing block toggles on the phone | Two formulas, unclear which is right | Server round trip — costs N10 |
-| Departure = leaving a 150 m radius | Missed on campuses and large apartment complexes | Also "kept moving" — 80 m within 60 s |
+| Departure = leaving a 150 m radius | Missed on campuses and large apartment complexes | Also "kept moving": 80 m of movement spread over at least 60 s |
 | Arrival = entering 50 m | Passing by counted as arriving; a 10 m radius never opened with urban GPS error | 50 m for 2 minutes |
 | Server cron for retraining and route refresh | None on Render's free plan | Route refresh runs as an on-device worker; `train_models` still runs by hand |
 | Gson with Kotlin default values | Missing JSON keys became null and crashed alarm dismissal after an upgrade | Disk JSON is normalized; CI checks app field names against real server responses |
