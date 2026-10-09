@@ -115,9 +115,9 @@ retried on 503).
   `a21861d`
 - In Iteration 1 most changes went to `main` directly, with CI on every push; one went through
   a pull request (#1). The team plans to merge through pull requests with CI and review from
-  Iteration 2 (AI Collaboration Report 1.8)
+  Iteration 2 ([AI Collaboration Report](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-1), section 7)
 - Team members specified the behavior and chose the test scenarios; AI wrote parts of the test
-  code and QA scripts to those specifications (AI Collaboration Report 1.4)
+  code and QA scripts to those specifications ([AI Collaboration Report](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-1), section 1)
 
 ---
 
