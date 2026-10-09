@@ -1,0 +1,20 @@
+**JustInTime · Team 18**
+
+[Home](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki)
+
+**Proposal**
+- [Initial Proposal](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Initial-Proposal)
+- [Revised Proposal](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Revised-Proposal)
+
+**Iteration 1**
+- [Requirements & Specifications](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter1%E2%80%90reqspec)
+- [Design Documentation](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter1%E2%80%90design)
+- [Testing Documentation](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter1%E2%80%90testing)
+
+**AI Collaboration Reports**
+1. [Iteration 1](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-1) · [prompt log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-1-%E2%80%94-Prompt-Log)
+
+**Meeting Logs**
+- [Sep 23](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Sep-23-Meeting-Log)
+- [Sep 28](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Sep-28-Meeting-Log)
+- [Oct 6](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Oct-6-Meeting-Log)
