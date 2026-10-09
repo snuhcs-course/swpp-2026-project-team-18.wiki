@@ -1,7 +1,8 @@
 # AI Collaboration Report — Iteration 1 — Prompt Log
 
 Prompts for [AI Collaboration Report — Iteration 1](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-1),
-quoted verbatim as Kim Jinho sent them to Kiro, with an English gloss. The main page shows versions
+quoted verbatim as Kim Jinho sent them to Kiro (sections 1–4) and as 김수연 sent them to Claude
+(sections 5–10), with an English gloss. The main page shows versions
 the PM edited to spell out what the team decided and what it handed to AI; where the wording
 differs, this page is the record. Outputs are summarized with their commits.
 
@@ -27,7 +28,7 @@ then implement.)
 - **Output:** segment bars on the route cards and the box removed (`804bb43`), with four new test
   files: `RouteSegmentsTest`, `SegmentPaletteTest`, `NetworkDtoNullSafetyTest`, `test_segments.py`
 - **Next decision:** at 15:48 the PM reviewed the result and set city-correct line colors (Busan
-  vs Seoul line 1) and a navy border for the chosen route (section 5, "Arrival times", before)
+  vs Seoul line 1) and a navy border for the chosen route (section 11, "Arrival times", before)
 
 ## 2. [09-24 20:00] Arrival rule
 
@@ -88,9 +89,80 @@ Attached: the Figma frame "13-d. 경로 선택 · 자전거".
 - **Decided by the team:** slope dropped from the design; the bike-lane cell stays empty
   (Design 2.2.8)
 
+## 5. [09-30 20:17] task.md, from Figma
+
+The message began with the change list per Figma screen (1 login, 2 sign-up, 3 home alarms,
+4 alarm decision, 5 risk choice, 12 add event, 12-a, 13-a~13-d route choice, 14 home address,
+15 prep time), about 30 lines, not reproduced here. It closed with:
+
+> 프론트엔드 개발자로서 위 내용들로 코드를 수정할 거야.<br>
+> Figma(…)와 비교하면서 기본적으로 Figma를 구현하는 것에 집중해. 내가 언급하지 못했더라고 Figma 내용과 코드 구현 간의 괴리가 있다면 Figma 내용대로 수정이 필요할 거야. <br>
+> 위 명세에서 적은 번호는 figma에서 구성한 화면 번호와 일치해. <br>
+> <br>
+> 각 화면별로 구현되어야 하는 내용 구체적으로 하나하나 작성해서 총체적인 task.md 작성해줘. 나는 프론트엔드 개발자이므로 백엔드에서 수정되어야 하는 내용인데 내가 적어놨다면 따로 빼놓고 언급해줘. 기타로 내가 알아야 할 내용이 있다면 추가로 언급해줘도 좋아.
+
+(Figma link shortened.) (As the frontend developer I'll change the code along these lines. Compare
+with Figma and focus on implementing Figma; where Figma and the code differ, even if I didn't
+mention it, follow Figma. The numbers match the Figma screen numbers. Write one overall task.md
+listing, screen by screen, what has to be built. Anything I listed that is really backend work,
+set apart and call out. Add anything else I should know.)
+
+- **Decided by the team:** the change list for each screen, Figma as the source of truth
+- **Handed to AI:** comparing each Figma frame with the code on `main`, checking which Kakao fields
+  the server reads, writing task.md
+- **Output:** task.md with a checklist per screen and `file:line` references. Backend items were set
+  apart (repeat events, custom tags, risk options, car route details). It also flagged that the
+  sign-up rule "letters and numbers" was not checked by the server, and that removing "browse"
+  would remove the only way in without logging in. Kakao's raw response was not checked (no key in
+  that environment); see 8. task.md went into the repository with the first code commit
+  (`d72c176`)
+- **Next decision:** the next day the split between frontend and backend was redrawn (section 11,
+  "task.md")
+
+## 6. [10-03 21:07] First code from task.md: sign-up
+
+Pasted from task.md:
+
+> \- [ ] 조건 카드(`PasswordRuleCard`)를 비밀번호 확인 **위**로 옮긴다. 지금은 확인칸 아래(`SignupScreen.kt:148`)에 있다.<br>
+> \- [ ] 조건별 점 색을 바꾼다. 통과 = 초록(`JitColor.Green`), 미통과 = 빨강(`JitColor.Red`). 지금은 두 줄 모두 항상 초록이다(`RuleRow`).<br>
+> <br>
+> task.md의 이 파트 코드 구현 진행하자. 코드 구현 완료되면 간단한 verify 후 task.md 완료된 부분 체크 표시 진행해.
+
+(Implement this part of task.md. When done, verify briefly and check off what's finished.)
+
+- **Decided by the team:** the items, and a rule set on 09-30 17:58: "git commit 관련한 건 내가 조정할
+  거야. 절대 commit하지마" (I'll handle git commits. Never commit.) Claude worked only on
+  `front-iter1` and never committed
+- **Handed to AI:** the code, a compile check, the task.md checkboxes
+- **Output:** the card moved above the confirm field; each dot takes its color from a pass/fail
+  result. Claude did not write the password rules in the app, because task.md gives them to the
+  server, so the dots stayed gray until the server check existed, and it checked only the first
+  line. In the same session: the keyboard covering the form (fixed in `LoginActivity.kt` by adding
+  the keyboard inset), a ✓ on matching passwords, the terms checkbox. Committed as `d72c176`
+- **Next decision:** within 40 minutes 김수연 set the details: gray when empty, recolor on every
+  keystroke instead of after a pause ("이거 비밀번호 입력이 멈추면이 아니고 바로바로 색깔 반영되게
+  했으면 좋겠어"), drop the "not similar to email" rule, and hold the server error under the card.
+  Park Junha shipped the check API (`2819c76`); on 10-06 김수연 had the extra error sentences under
+  the card removed (`0ab39af`)
+
+## 7. [10-09 11:48] Hide past events
+
+> UI 상 지나간 일정은 아예 보이지 않도록 삭제해줘야 할 것 같아. 반복 일정일 경우 향후 며칠 뒤 일정까지 보여줄지도 결정해야 할 것 같고
+
+(Past events should not show in the UI at all. For repeating events we also need to decide how many
+days ahead to show.)
+
+- **Handed to AI:** the home list filter and the open question
+- **Output:** past events are left out of the home list only (`EventRepository.buildHome`); server
+  data is kept because the weekly report and learning use it. For repeat events it offered 7 days
+  (the phone alarm window, least Kakao quota) or 14 (calendar import)
+- **Decided by the team:** "7일 (추천: 알람 등록 범위와 같고 쿼터 부담이 가장 적음) 이걸로 반복 일정
+  표시 범위 지정하자." (11:52: use 7 days), recorded for the backend's BE-20. Committed as `ac02657`
+  (on `front-iter1`)
+
 ---
 
-## 5. Prompt revisions, full text
+## 8. Prompt revisions, full text
 
 ### Live route: 09-25 14:18 → 19:35
 
@@ -148,3 +220,51 @@ arrival time of the next train or bus, and the one after, at each station or sto
 in 8 min 56 s. Fix Figma for this first, then the code.)
 
 Output: arrival times of the next two vehicles at each stop (`b655552`).
+
+### Time picker: 10-04 20:40 → 20:42
+
+Before, quoting task.md:
+
+> \- ✅ 결정: 시각은 지금처럼 눌러서 직접 입력한다.<br>
+> <br>
+> 이거 시각도 시각 칸 누르면 롤업, 롤다운 해서 시간 세팅할 수 있게 되면 좋겠는데.
+
+(I wish the time field also open a roll-up/roll-down picker.)
+
+Claude answered that Android's built-in picker is a clock dial and a wheel would have to be built
+from scratch. After:
+
+> 아 그럼 시계 다이얼 모양으로 해도 좋다. 그렇게 task.md 바꿔줘
+
+(Then a clock dial is fine. Change task.md to that.)
+
+Output: the clock dial and a calendar date picker in app colors, past dates blocked, steppers
+removed, with `TwelveHourDisplayTest` (`8b0e954`).
+
+### Transit card: 10-05 17:38 → 17:50
+
+Before, after pasting the 13-b line from task.md:
+
+> 이것도 구현 진행하자. 이때 구간 색 막대는 지하철 호선 색깔이나 버스 색깔과 일치해서 직관적으로 이해할 수 있어야 한다. <br>
+> 구현 진행하자. verify하고 체크 표시. 다만, 대중교통 탭에서 지금 구현된 거 기준으로 봤을 때 bar가 하나 박스 안에 두 개가 표시되거든? 타는 것 기준으로 n분이랑 타는 대중교통 색깔 표시된 것 위에 있는 바는 거슬리니까 제거하고, 각 탭에 있는 저 그림들? figma 보면 직관적으로 자동차, 대중교통, 도보, 자전거 그림이 표시되어 있잖아. 그것도 포함되면 좋겠다.
+
+(Implement this too. The segment bar colors must match the subway line and bus colors. Each transit
+card now shows two bars; remove the one above the per-ride minutes and colors. Add the car, transit,
+walk and bike icons on the tabs, as in Figma.)
+
+Output: the upper bar removed, segment bars in line and bus-type colors, tab icons drawn from the
+Material shapes.
+
+After, 12 minutes later:
+
+> 좋긴 한데 몇 분 뒤 도착 이런 거 뜨는 게 불필요해 보이고(다음 버스, 그 다음 버스 표시 안 해줘도 될 듯), 버스+도보+지하철 이런 말 안 넣어도 될 것 같아. 그리고 bar 보이는 부분에서 출발에 해당하는 칸은 없어도 될 것 같고 도보, 버스, 지하철에 해당하는 애들만 표시되어도 될 것 같고 모든 bar 내의 칸들에 n분 내용이 들어갔으면 좋겠어. 표시를 위한 간격 조정이 필요할 수 있겠지?(완벽히 비율이 맞을 필요 없다는 뜻이다)
+
+(Good, but "arrives in N min" looks unnecessary (no need for the next bus and the one after), and
+the "bus+walk+subway" label can go. The bar doesn't need the departure cell; show only walk, bus and
+subway cells, each with its minutes. Spacing may need adjusting; the proportions don't have to be
+exact.)
+
+Output: the arrival rows and mode label removed, the waiting cell dropped, every cell labeled
+"N분" with a minimum width (`SegmentBarWeightsTest`). Committed with the route screens (`409e327`).
+Note that Kim Jinho had asked for those next-vehicle arrival times on 09-23 (section 11,
+"Arrival times at stops", above); this revision removed them from the card.
