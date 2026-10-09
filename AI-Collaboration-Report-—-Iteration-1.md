@@ -28,15 +28,6 @@ the code yet (section 7).
 
 ## 2. Prompt History (excerpt)
 
-1. [Kim Jinho → Kiro, 09-30, with a screenshot of ⑬-d] "'경사도'가 현재 우리 API에서 제공되는
-   정보야?" (Does our API provide "slope"?)
-2. [Kim Jinho → Kiro, 09-30] "requirements & specifications .md랑 design documentations .md도
-   만들어줘. 너무 verbose하게 두지 말고, 각 파일별로 딱 필요한 정보만 담아줘" (Write the
-   requirements and design documents. Not verbose; only what each needs.)
-3. [Kim Jinho → Kiro, 10-08] "추가로 SWPP LectureNotes에 requirements & Specifications랑
-   Design Document 템플릿 비슷하게 있는데, 가능하면 이걸 따라서 작성해주면 좋겠어." (The lecture
-   notes have templates; follow them if possible.)
-
 Full log with outputs: the sub-page above. Other members' notes: sections 4–5.
 
 ## 3. What AI Did Well
