@@ -30,7 +30,7 @@ _  * Splitting preparation into blocks on screen, and entering the segmented rou
 
 * Real-time updates
   * Real-time updates while traveling need careful checking, especially without mobile data. It is unclear whether failures come from GPS or from the lack of data; the feature should work without data too.
-  * Arrival is not exactly 반영됨 bug found, closer code and usability check about the reason of this bug needed.
+  * Found a bug where arrival is not always recorded correctly. The cause needs a closer look, through both a code review and hands-on usability testing.
 
 * Report feature (LLM integration)
   * Check if the available APIs were given by the TAs.
