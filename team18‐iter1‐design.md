@@ -7,6 +7,7 @@
 | 1.0 | 2026-09-30 | Iteration 1. The system as of 0.9.0 |
 | 1.1 | 2026-10-07 | Updated to 0.10.0 (`main` `0682182`): sign-up checks, per-event alarm switch, address search, UI-driven QA run |
 | 1.2 | 2026-10-08 | Reorganized along the course template: external libraries and where each is used, architectural decisions compared with alternatives, app and server class diagrams, database schema with constraints, learning, caching, offline sync and concurrency rules. The verification section was removed; testing belongs in the Testing Documentation |
+| 2.0 | 2026-10-18 | Iteration 2 (app 0.11.0, `main` `8148108`). Added the OpenAI-compatible LLM (through OpenRouter) as an external service for the weekly summary, with the decisions around it. New server modules: risk options, plan history, weekly summary and LLM client, request log middleware. New tables `PlanRevision`, `AlarmLog`, `ApiRequestLog`, `WeeklySummary`, `LlmCall` and new columns `Event.destination_is_home`, `TripObservation.entered_at`, `AlarmPlan.travel_sample_count`. New endpoints `GET events/{id}/risk-options` and `POST alarm-logs/batch`; route candidates grouped by mode. Arrival on the first fix within 100 m; same-day switch reset on manual creation. New app screens (⑤ options, ⑬-e route map, ⑨ day detail) and the alarm log queue. Logging and retention rules |
 
 ---
 
@@ -34,6 +35,7 @@ flowchart LR
   api --> db[("Neon Postgres")]
   api --> kakao["Kakao<br/>routes · places · reverse geocoding · static maps"]
   api --> seoul["Seoul subway · bus<br/>real-time arrivals"]
+  api -.->|"weekly figures only"| llm["OpenAI-compatible LLM<br/>(OpenRouter)<br/>weekly summary"]
 ```
 
 | Part | Stack |
@@ -53,6 +55,9 @@ flowchart LR
 - **No movement traces.** Only the fix that decided a departure or arrival is stored.
   The server does not keep the live route or the positions sent while moving.
 - **No invented numbers.** Without evidence a value stays blank and the screen says why.
+- **The LLM only words what was computed.** It receives the week's aggregate figures, and
+  a sentence that states any other number is thrown away for a fixed template. Every
+  figure on screen still comes from our own code.
 
 #### 2.1.2 External libraries and services
 
@@ -64,8 +69,9 @@ flowchart LR
 | AndroidX Lifecycle (ViewModel) + Kotlin coroutines and Flow | Screen state as `StateFlow`; network and disk work off the main thread | `HomeViewModel`, `AuthViewModel` |
 | Retrofit + Gson converter | REST client; JSON to Kotlin data classes | `data/remote/*Api.kt`, `ApiClient` |
 | OkHttp logging interceptor | HTTP log in debug builds, with password fields masked | `ApiClient` |
+| OkHttp interceptor (own) | Sends `X-App-Version` on every request so the server log can tell app versions apart | `AppVersionInterceptor` |
 | Room (+ KSP) | Read-only offline cache of events, profile and routine blocks | `JitDatabase`, `CacheDao`, `OfflineCache` |
-| WorkManager | Observation upload, plan sync every 6 h, route refresh every 15 min | `background/` (`JitWork`, three workers) |
+| WorkManager | Observation and alarm-log upload, plan sync every 6 h, route refresh every 15 min | `background/` (`JitWork`, three workers) |
 | Google Play services Location (fused provider) | Location fixes for trip tracking and "use current location" | `TripTrackingService`, `CurrentLocation` |
 | Firebase Cloud Messaging | Declared only; no messaging service yet (push is planned for group rooms) | `build.gradle.kts` |
 | JUnit 4, kotlinx-coroutines-test | JVM unit tests | `src/test` |
@@ -89,9 +95,9 @@ receivers for boot, app update and clock changes, and the calendar provider for 
 | whitenoise | Static files (admin) in production | prod settings |
 | pytest + pytest-django | Backend tests | `apps/*/tests` |
 
-HTTP calls to Kakao and the Seoul APIs use the standard library (`urllib`) in
-`routing/clients.py` and `routing/realtime.py`. Distributions are our own code
-(`planning/distributions.py`), not numpy.
+HTTP calls to Kakao, the Seoul APIs and the LLM use the standard library (`urllib`) in
+`routing/clients.py`, `routing/realtime.py` and `reports/llm.py`; there is no LLM SDK.
+Distributions are our own code (`planning/distributions.py`), not numpy.
 
 **External services**
 
@@ -99,6 +105,7 @@ HTTP calls to Kakao and the Seoul APIs use the standard library (`urllib`) in
 | --- | --- | --- |
 | Kakao APIs | Route candidates (transit, walk, bicycle, car), place and address search, reverse geocoding, static map images | `routing/clients.py` |
 | Seoul Open Data | Real-time subway and bus arrivals shown on route candidates | `routing/realtime.py` |
+| OpenAI-compatible chat completions (OpenRouter, `openai/gpt-4.1-mini`) | The weekly report's plain-language summary. Any compatible endpoint works through `OPENAI_BASE_URL`, `OPENAI_MODEL` and `OPENAI_API_KEY`; with none set, the template is used | `reports/llm.py`, called from `reports/summary.py` |
 | Neon | Postgres database | Django ORM |
 | Render | Hosting (Docker, free plan) | `render.yaml` |
 | GitHub Actions | CI | `.github/workflows` |
@@ -116,6 +123,11 @@ HTTP calls to Kakao and the Seoul APIs use the standard library (`urllib`) in
 | Store only the chosen route's key | Store the chosen route's minutes | Minutes go stale when timetables change and could be forged; the key is resolved again on every computation |
 | Read-only offline cache | Offline editing with later sync | The server is the source of truth for alarms, so offline edits would need conflict rules. What matters offline is reading: the event list and why each alarm is set, and the alarms already registered keep ringing |
 | Background work on the phone (WorkManager) and a foreground service for trips | Server cron jobs; background location permission | Render's free plan has no cron. A foreground service started at dismissal needs no background-location permission |
+| The LLM is called only by the server, sees only aggregate figures, and its sentence is checked; a template is the fallback (2.0) | The app calls the LLM; the LLM computes the report; no fallback | A key in the APK could be extracted and spent. Titles, places and coordinates are personal (N19, N47). An LLM can state a wrong number fluently, so the numbers come from our code and a sentence with any other number is dropped (N49). With the template, the report never depends on an outside service being up or paid for |
+| An OpenAI-compatible HTTP endpoint, configured by base URL, model and key | A provider SDK; a fixed provider | One small `urllib` client works with OpenAI, OpenRouter or a course-provided endpoint; the team key is an OpenRouter key. No new dependency in the image |
+| Arrival on the first valid fix within 100 m (2.0) | 50 m for 2 minutes | Indoors, accuracy often gets worse than 50 m, those fixes are dropped, and the 2-minute stay never completed, leaving "confirming arrival" on screen. Campuses and apartment complexes are larger than 50 m. Cost: passing within 100 m on the way counts as arriving again, which the 2-minute stay had prevented, and the arrival is recorded at the edge of the radius rather than at the door. The time the radius was entered is stored separately, so both can be measured later |
+| Risk choice stored in the existing `tau_override` (2.0) | A new "risk level" field | The plan already computes from τ, and the DB already constrains it to 0.5–0.999; a second field would need its own precedence rules |
+| A manual event resets that day's switches (2.0) | Keep every manual switch until the user changes it | Decided at the [Oct 12 meeting](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Oct-12-Meeting-Log): once an event is added, the day should follow the first-alarm rule again, since earlier manual choices were made for a different set of events. Calendar import is excluded because it runs in bulk and isn't a decision about that day |
 
 ---
 
@@ -132,8 +144,15 @@ data/repository  → data/remote (Retrofit) · data/local (Room cache, SharedPre
 domain/model     pure calculations — progress, ETA, lateness outlook, map camera — JVM-tested
 alarm/           setAlarmClock, full-screen alarm, re-registration after boot, update, clock change
 sensing/         TripTrackingService (foreground, location) and TripGeofence (departure/arrival)
-background/      workers — observation upload, plan sync (6 h), route refresh (15 min, events within 3 h)
+background/      workers — observation and alarm-log upload, plan sync (6 h), route refresh (15 min, events within 3 h)
 ```
+
+New in 2.0: `ui/alarm/RiskChoiceScreen` (⑤ options and distribution),
+`ui/events/RoutePreviewScreen` (⑬-e, opened inside ⑬), `ui/report/WeeklyReportScreen`
+(rebuilt) and `ReportDayScreen` (⑨), `ui/common/JitTimePickerDialog` (the dial shared by ⑮
+and ⑫), `data/repository/RiskOptionsMapping` and `ReportMapping` (DTO → screen state, so
+screens never format server values), `alarm/AlarmLogQueue` and
+`data/remote/AppVersionInterceptor`.
 
 - Dependencies point one way: ui → ViewModel → repository → remote/local. The platform
   packages use repositories directly because they must run without a screen.
@@ -164,6 +183,12 @@ classDiagram
     +setAlarmEnabled(id, enabled)
     +submitAdd()
     +recomputePlan(eventId)
+    +loadRiskOptions(eventId)
+    +saveRiskOption(eventId, key)
+    +onAddDestinationHome()
+    +openRoutePreview(key)
+    +loadReport(week)
+    +openReportDay(date, eventId)
     +markBlockDone(blockId)
     +logout()
   }
@@ -179,6 +204,8 @@ classDiagram
     +setAlarmEnabled()
     +loadPlan()
     +recomputePlan()
+    +loadRiskOptions()
+    +saveRiskOption(tau)
     +routeCandidates()
     +liveRoute()
     +importCalendar()
@@ -191,8 +218,16 @@ classDiagram
     +setEventBlocks()
   }
   class ReportRepository {
-    +weekly()
+    +weekly(week)
     +calibration()
+  }
+  class ReportMapping {
+    <<mapping>>
+    +toView(WeeklyReportDto)
+  }
+  class RiskOptionsMapping {
+    <<mapping>>
+    +toView(RiskOptionsDto)
   }
   class ApiClient {
     <<object>>
@@ -201,6 +236,7 @@ classDiagram
     +profile: ProfileApi
     +routines: RoutinesApi
     +observations: ObservationsApi
+    +alarmLogs: AlarmLogsApi
     +reports: ReportsApi
     +health: HealthApi
   }
@@ -236,6 +272,8 @@ classDiagram
   RoutineRepository --> ApiClient
   RoutineRepository --> OfflineCache
   ReportRepository --> ApiClient
+  ReportRepository ..> ReportMapping
+  EventRepository ..> RiskOptionsMapping
   ApiClient --> TokenStore : interceptor and authenticator
   OfflineCache --> JitDatabase
   JitDatabase --> CacheDao
@@ -288,6 +326,10 @@ classDiagram
     +enqueue()
     +flush()
   }
+  class AlarmLogQueue {
+    +record(kind, schedule)
+    +flush()
+  }
   class LiveRouteStore
   class MorningSessionStore
   class JitWork {
@@ -314,6 +356,10 @@ classDiagram
   AlarmActivity --> AlarmScheduler : snooze
   AlarmActivity --> TripTrackingService : start on dismiss
   AlarmActivity --> MorningSessionStore : start session
+  AlarmScheduler --> AlarmLogQueue : alarm time set or changed
+  AlarmReceiver --> AlarmLogQueue : fired
+  AlarmActivity --> AlarmLogQueue : dismissed, snoozed, silenced
+  ObservationUploadWorker --> AlarmLogQueue
   TripTrackingService --> TripGeofence
   TripTrackingService --> TripLiveState : publish
   TripTrackingService --> TripObservationQueue
@@ -339,13 +385,14 @@ classDiagram
 | Django app | Responsibility |
 | --- | --- |
 | `accounts` | User (email login, terms consent), Profile (home, prep time, default τ), sign-up, live password check, JWT |
-| `events` | Event, Place, EventTag, calendar import, alarm switch and the first-alarm-of-the-day rule; place search (addresses first, then place names), static maps, route candidates, live route |
-| `planning` | AlarmPlan and the alarm computation (`compute_and_store`), distributions, estimators |
+| `events` | Event, Place, EventTag, calendar import, alarm switch, the first-alarm-of-the-day rule and its same-day reset; home as destination; place search (addresses first, then place names), static maps, route candidates grouped by mode, live route, risk options |
+| `planning` | AlarmPlan and the alarm computation (`compute_and_store`), distributions, estimators, risk options, plan history (PlanRevision) |
 | `routing` | Kakao client, Seoul real-time arrivals, RouteCorrection |
 | `routines` | Routine blocks, per-event selection, block observations |
-| `observations` | Departure and arrival observations |
+| `observations` | Departure and arrival observations; alarm log (ring, snooze, dismiss, silence, switch changes) |
 | `prediction` | Learning from observations (`manage.py train_models`), ModelArtifact |
-| `reports` | Weekly report and calibration, derived from observations |
+| `reports` | Weekly report and calibration, derived from observations; weekly summary (LLM or template), LLM call records |
+| `common` | Error format, service-area checks, API request log middleware, log retention (`manage.py purge_logs`) |
 
 Every view is scoped to the requesting user. Boxes below are modules; their members are the
 view classes or the main functions.
@@ -365,6 +412,7 @@ classDiagram
     EventListCreateView
     EventDetailView
     EventRecomputeView
+    EventRiskOptionsView
     EventCalendarImportView
     EventTagListView
     PlaceSearchView
@@ -384,6 +432,7 @@ classDiagram
     <<views>>
     ObservationBatchView
     ObservationListView
+    AlarmLogBatchView
   }
   class reports_views {
     <<views>>
@@ -393,6 +442,30 @@ classDiagram
   class events_alarms {
     <<module>>
     +alarm_states(user)
+    +reset_alarm_overrides(event)
+  }
+  class planning_risk_options {
+    <<module>>
+    +build_risk_options(event)
+  }
+  class planning_history {
+    <<module>>
+    +record_revision()
+  }
+  class reports_summary {
+    <<module>>
+    +summary_for(user, report)
+    +build_facts()
+    +check_text()
+    +render_template()
+  }
+  class reports_llm {
+    <<module>>
+    +configured()
+    +chat()
+  }
+  class ApiRequestLogMiddleware {
+    <<middleware>>
   }
   class planning_services {
     <<module>>
@@ -453,26 +526,50 @@ classDiagram
   planning_estimators --> planning_distributions
   routing_clients --> routing_realtime : real-time arrivals on candidates
   reports_views --> reports_services
+  reports_views --> reports_summary : summary on top of the figures
+  reports_summary --> reports_llm : only when configured and under the limits
+  events_views --> planning_risk_options : GET risk-options
+  events_views --> events_alarms : reset on manual creation
+  planning_risk_options --> planning_estimators
+  planning_services --> planning_history : every computation
   train_models --> prediction_learning
 ```
+
+`ApiRequestLogMiddleware` wraps every `/api/` request rather than any one view, so it has
+no edge above. It writes one `ApiRequestLog` row after the view returns, and a failure to
+write never changes the response.
 
 #### 2.2.3 Data flow
 
 1. The app creates or edits an event. The server stores it and runs `compute_and_store`:
    route from Kakao → prep and travel distributions → τ-quantile → `AlarmPlan`, returned
-   with the event. Listing events never triggers a computation (Kakao quota).
+   with the event. Each computation also appends a `PlanRevision` when the decision or its
+   raw inputs changed. Listing events never triggers a computation (Kakao quota). A
+   manually created event resets that day's other switches to automatic in the same
+   transaction; calendar import doesn't.
 2. The app caches the response in Room and registers with `setAlarmClock` only the alarms
    the server marks on (`alarm_on`) for the next 7 days, up to 20.
 3. Flipping an alarm switch on Home sends `alarm_enabled`. The server re-decides which
-   alarm comes first that day; the app reloads the list and re-registers.
-4. Dismissing the alarm starts the morning session (one tap per block) and trip tracking:
+   alarm comes first that day; the app reloads the list and re-registers. The server logs
+   the switch change as an `AlarmLog` row.
+4. ⑤ reads `GET events/{id}/risk-options`, computed from the latest revision's raw route
+   minutes without calling Kakao again. Choosing an option `PATCH`es `tau_override`, which
+   recomputes the plan; the app re-registers the alarm.
+5. Ringing, snoozing, dismissing and auto-silencing are written to `AlarmLogQueue` on the
+   phone as they happen, then uploaded.
+6. Dismissing the alarm starts the morning session (one tap per block) and trip tracking:
    30 s low-power fixes while at home, 10 s high-accuracy fixes in transit.
-5. While moving, the app posts its position every minute and draws the fastest route for
-   the chosen mode from there. The server answers without storing either. The arrival
-   stays on screen after tracking ends.
-6. Departure, arrival and block durations are queued on disk and uploaded in batches.
-7. Block observations feed the next computation directly. Route corrections update when
+7. While moving, the app posts its position every minute and draws the fastest route for
+   the chosen mode from there. The server answers without storing either. The first
+   valid fix within 100 m of the destination is the arrival; it stays on screen after
+   tracking ends.
+8. Departure, arrival (with `entered_at`), block durations and alarm logs are queued on
+   disk and uploaded in batches.
+9. Block observations feed the next computation directly. Route corrections update when
    `train_models` runs.
+10. ⑧ asks `GET reports/weekly`. The server computes the figures from observations at
+    request time, then adds the summary: a stored LLM sentence for the same figures, a new
+    LLM call if allowed, or the template. ⑨ uses the same response.
 
 #### 2.2.4 Data model
 
@@ -491,6 +588,11 @@ erDiagram
   Event |o--o{ BlockObservation : "morning of"
   Event ||--o{ TripObservation : "depart or arrive"
   User |o--o{ ModelArtifact : "personal (none = global)"
+  Event ||--o{ PlanRevision : "history of its plan"
+  Event |o--o{ AlarmLog : "rang, snoozed, switched"
+  User ||--o{ WeeklySummary : "one per week"
+  User ||--o{ LlmCall : "counts toward limits"
+  User |o--o{ ApiRequestLog : "made (none = anonymous)"
 
   User {
     bigint id PK
@@ -541,6 +643,7 @@ erDiagram
     bool alarm_enabled "null = first-alarm rule"
     float tau_override
     string route_key
+    bool destination_is_home "resolved from the profile"
     float origin_lat "null = home"
     float origin_lng
     string origin_label
@@ -566,6 +669,7 @@ erDiagram
     float total_quantile_minutes
     string travel_mode
     string travel_source
+    int travel_sample_count "trips behind the correction"
     string route_summary
     string route_key
     string route_detail
@@ -622,9 +726,80 @@ erDiagram
     float lng
     float accuracy_m
     float distance_m
-    int dwell_seconds
+    int dwell_seconds "0 since 2.0"
+    datetime entered_at "radius entered"
     string client_uuid
     datetime created_at
+  }
+  PlanRevision {
+    bigint id PK
+    bigint user_id FK
+    bigint event_id FK
+    datetime computed_at
+    string trigger "create update recompute import profile blocks"
+    string status
+    datetime alarm_at
+    datetime depart_by
+    datetime arrive_at
+    int prep_minutes
+    int travel_minutes
+    int buffer_minutes
+    float tau_used
+    int on_time_probability
+    string travel_source
+    int travel_sample_count
+    string route_key
+    string requested_route_key
+    int route_minutes_raw "Kakao minutes before correction"
+    datetime event_start_at
+  }
+  AlarmLog {
+    bigint id PK
+    bigint user_id FK
+    bigint event_id FK "null once deleted"
+    string kind "scheduled fired snoozed dismissed silenced enabled disabled auto"
+    datetime occurred_at
+    datetime alarm_at
+    int snooze_minutes
+    string source "app or server"
+    string client_uuid
+    datetime created_at
+  }
+  WeeklySummary {
+    bigint id PK
+    bigint user_id FK
+    date week_start
+    string facts_hash
+    json facts "figures sent"
+    text text
+    string model
+    datetime updated_at
+  }
+  LlmCall {
+    bigint id PK
+    bigint user_id FK
+    date day
+    date week_start
+    string outcome "pending ok invalid or a failure"
+    string model
+    string facts_hash
+    int duration_ms
+    datetime created_at
+  }
+  ApiRequestLog {
+    bigint id PK
+    bigint user_id FK
+    datetime created_at
+    string method
+    string route "URL pattern"
+    bigint object_id
+    int status_code
+    int duration_ms
+    string app_version
+    json query "secrets and coordinates removed"
+    json request_body
+    json response_body
+    string error_code
   }
   RouteCorrection {
     bigint id PK
@@ -648,9 +823,12 @@ erDiagram
   }
 ```
 
-`User` also owns `AlarmPlan`, `BlockObservation` and `TripObservation` rows directly
-(`user_id`), so every query can be scoped to the requesting user; those edges are left out
-of the diagram. `RouteCorrection` has no owner: corrections are per route and shared.
+`User` also owns `AlarmPlan`, `BlockObservation`, `TripObservation`, `PlanRevision` and
+`AlarmLog` rows directly (`user_id`), so every query can be scoped to the requesting user;
+those edges are left out of the diagram. `RouteCorrection` has no owner: corrections are
+per route and shared. The five tables added in 2.0 and the three new columns are all new
+tables or columns with a database default, so older rows and older app versions keep
+working (N37).
 
 **Rules beyond the columns**
 
@@ -659,12 +837,17 @@ of the diagram. `RouteCorrection` has no owner: corrections are per route and sh
 | Profile | Home coordinates both set or both empty, inside Korea (validated on save); τ 0.5–0.999. A new home or prep time recomputes up to 50 future events |
 | Place | Shared across users; latitude and longitude in range; `kakao_place_id` unique when set |
 | EventTag | `key` unique; τ 0.5–0.999. class 0.90 · exam 0.99 · presentation 0.98 · train/flight 0.99 · part-time 0.95 · meetup 0.85 |
-| Event | (user, external_id) unique when imported from a calendar; τ override empty or 0.5–0.999; origin coordinates both or neither; index (user, start_at). τ = override → tag → profile. Only the chosen route key is stored, never its minutes. `alarm_on` and `is_first_alarm` are computed per response, not stored |
+| Event | (user, external_id) unique when imported from a calendar; τ override empty or 0.5–0.999; origin coordinates both or neither; index (user, start_at). τ = override → tag → profile. Only the chosen route key is stored, never its minutes. `alarm_on` and `is_first_alarm` are computed per response, not stored. `destination_is_home` requires an empty `place`; home is read from the profile at each computation, so no copy of it is stored. Origin and destination must be at least 50 m apart, both inside Korea. `lateness_sensitivity` (high ≥ 0.95, normal ≥ 0.85, else low) is derived from τ per response |
 | AlarmPlan | One per event. Status `ok` requires the times and minutes; index (user, alarm_at) |
 | RoutineBlock | (user, name) unique; min ≤ max ≤ 480; a block can't be its own precondition, and precondition cycles are rejected |
 | EventBlockSelection | (event, block) unique |
 | BlockObservation | (user, client_uuid) unique, so resends add no rows; duration 0–480 |
-| TripObservation | (user, client_uuid) unique; accuracy and distance ≥ 0. One fix per decision, no trace |
+| TripObservation | (user, client_uuid) unique; accuracy and distance ≥ 0. One fix per decision, no trace. Since 2.0 an arrival has `entered_at == observed_at` and `dwell_seconds == 0`; `dwell_confirmed` stays only to read older 2-minute rows |
+| PlanRevision | Appended by `compute_and_store` when the decision fields, the requested route key, the raw route minutes or the sample count changed; index (event, computed_at). Risk options read the latest revision's raw minutes and refuse when it no longer matches the plan. Learning and the report don't read it yet |
+| AlarmLog | (user, client_uuid) unique, so resends add no rows; index (user, occurred_at) and (event, kind). The event is set to null when it is deleted, and a deleted event in a batch doesn't reject the rest |
+| WeeklySummary | (user, week_start) unique. Stores only the LLM's sentence and the figures it was given; the report's figures are always recomputed |
+| LlmCall | One row per call, written as `pending` before calling and updated with the outcome; indexes (day) and (user, day). The daily limits count these rows. Kept 90 days |
+| ApiRequestLog | One row per `/api/` request that matched a URL pattern; anonymous requests at most 2,000 a day per process. Passwords, tokens and coordinates are removed, `routes/live` responses aren't kept. Kept 30 days |
 | RouteCorrection | (route_signature, mode, hour_bucket, weekday_type) unique; factor 0.25–4.0; sd ≥ 0. Written by `train_models` |
 | ModelArtifact | (user, version) unique; at most one active artifact per user and one active global artifact. Written by `train_models`; no endpoint serves it yet |
 
@@ -679,6 +862,7 @@ of the diagram. `RouteCorrection` has no owner: corrections are per route and sh
 | `ScheduledAlarmStore` | SharedPreferences | The alarms registered with AlarmManager, read again after a reboot |
 | `TripObservationQueue` | SharedPreferences | Departure and arrival records waiting for upload, at most 100 |
 | `BlockObservationQueue` | SharedPreferences | Block records waiting for upload, at most 200 |
+| `AlarmLogQueue` | SharedPreferences `jit_alarm_log_queue` | Alarm events (set, fired, snoozed, dismissed, silenced) waiting for upload, at most 100 |
 | `MorningSessionStore` | SharedPreferences | The morning session in progress; stale after 6 h |
 | `LiveRouteStore` | SharedPreferences | The latest live route while moving; ignored once older than 5 min, excluded from backups |
 
@@ -691,10 +875,10 @@ password check, sign-up and token endpoints.
 | --- | --- |
 | Auth | `POST auth/password/check` · `POST auth/register` · `POST auth/token` · `POST auth/token/refresh` · `GET auth/me` |
 | Profile | `GET` `PATCH` `PUT profile` |
-| Events | `GET` `POST events` · `GET` `PATCH` `DELETE events/{id}` · `POST events/{id}/recompute` · `POST events/import` · `GET events/tags` · `GET` `PUT events/{id}/blocks` |
+| Events | `GET` `POST events` · `GET` `PATCH` `DELETE events/{id}` · `POST events/{id}/recompute` · `GET events/{id}/risk-options` · `POST events/import` · `GET events/tags` · `GET` `PUT events/{id}/blocks` |
 | Places | `GET places/search` · `GET places/staticmap` · `GET places/reverse` |
 | Routes | `GET routes/candidates` · `POST routes/live` (current position, while moving) |
-| Observations | `POST observations/batch` · `GET observations` |
+| Observations | `POST observations/batch` · `GET observations` · `POST alarm-logs/batch` |
 | Routines | `GET` `POST routines/blocks` · `GET` `PATCH` `DELETE routines/blocks/{id}` · `POST routines/observations/batch` |
 | Reports | `GET reports/weekly` · `GET reports/calibration` |
 | Health | `GET health` — version and real-time availability |
@@ -710,6 +894,34 @@ records queued while offline.
   `alarm_enabled`
 - `places/search` returns complete road-name or lot-number address matches first (with a
   null `kakao_place_id`), then falls back to place names
+
+Added or changed in 2.0:
+
+- `auth/register` is limited to 10 attempts per hour per IP, successful or not; the 11th
+  gets 429 `throttled` with a Korean message and `Retry-After`
+- `PATCH profile` rejects `onboarding_prep_min` outside 5–240 with 400 and the reason in
+  `error.details.onboarding_prep_min`; nothing else in that request is saved
+- `POST events` and `PATCH events/{id}` accept `destination_is_home` (not together with a
+  `place`) and reject an origin and destination less than 50 m apart (400 in
+  `error.details.destination`). `alarm_enabled: null` restores the automatic rule.
+  Responses carry `lateness_sensitivity` and the plan's `travel_sample_count`
+- `routes/candidates` keeps `results` and adds per-mode lists `car` (up to 4; one for now),
+  `transit` (3), `walk` (1), `bicycle` (1), plus `fastest_key`. Each item has a `guide`
+  sentence; transit items carry `badges` and `alt_vehicles`, walking items `steps` and
+  `kcal`, walking and cycling items a `path` for the map preview
+- `events/{id}/risk-options` returns `options` (`safe` 0.97, `normal` 0.90, `gamble` 0.65,
+  each with `alarm_at` and `probability`), `selected_key`, `auto_adjusted` with its
+  reason, `distribution` (`bins` of modeled mass, `p50`, `p90`, `source: "model"`) and an
+  `unavailable_reason` when there is no spread. It never calls Kakao
+- `reports/weekly?week=YYYY-MM-DD` (last week by default) adds `by_weekday`,
+  `late_causes`, `target_rate` and `target_met`, `previous_week`, `deviation`, `learning`
+  (how many plans came from the user's own records), per-event `outcomes`, `summary` and
+  `summary_source` (`llm` or `template`)
+- `alarm-logs/batch` takes `{event, kind, occurred_at, alarm_at, snooze_minutes,
+  client_uuid}` records with the app's kinds (`scheduled`, `fired`, `snoozed`,
+  `dismissed`, `silenced`); the switch kinds are written by the server. Idempotent on
+  (user, client_uuid) like the other batches
+- Every request may send `X-App-Version`; it is stored in the request log
 
 #### 2.2.6 Alarm computation and learning
 
@@ -728,10 +940,65 @@ P(on time) = cdf(q + 10) only when prep and travel both have variance, else null
 - Normal + Normal is combined analytically; anything else uses Monte Carlo with 2,000
   samples and a fixed seed, so the same input always gives the same alarm.
 - Kakao returns one `totalTime` with no variance. Until route corrections carry a spread,
-  most plans show the probability as "learning".
+  most plans have no probability, and the screen says why instead of showing a number.
 - Which alarms ring is decided on the server too. For each day (start date in the user's
   time zone), the earliest alarm is on unless switched off; later ones ring only when
-  switched on. Switching the first one off hands the role to the next.
+  switched on. Switching the first one off hands the role to the next. Since 2.0,
+  manually adding an event sets that day's other switches back to automatic (null). Plans
+  are not recomputed for this; only the switches change, and each change is logged as
+  `auto`.
+- **Travel correction count (2.0).** The estimator already took a `sample_count` from the
+  `RouteCorrection` row it used; the plan now stores it as `travel_sample_count` and ④
+  shows "이동 기록 N회로 보정" (corrected by N trips). It is 0 with no correction or a
+  failed lookup.
+
+**Risk options (2.0).** `build_risk_options` reuses the alarm computation instead of a
+second formula:
+
+```
+plan must be ok, and the latest PlanRevision must match it (else: "recompute first")
+prep, travel = estimate_components(event, raw Kakao minutes from that revision)
+total = prep ⊕ travel
+if total.q99 ≤ total.q50: no spread → unavailable_reason, no options
+for τ in safe 0.97, normal 0.90, gamble 0.65:
+    alarm_at = start − (q_τ(total) + 10 min buffer),  probability as in compute_alarm_math
+distribution = total's CDF in about 10 equal bins from 0, plus p50 and p90
+```
+
+- The raw minutes come from the stored revision, so opening ⑤ never calls Kakao.
+- The distribution is a modeled proportion, labeled "모형 계산" (modeled), never a count of
+  trips. A τ outside the three presets (an exam's 0.99) is shown as in use with no option
+  selected until the user picks one.
+- Choosing an option is a `PATCH` of the existing `tau_override`; no new field was needed.
+
+**Weekly summary (2.0).** `reports/summary.py`, on top of the figures that
+`reports/services.py` computes:
+
+```
+facts = build_facts(report)            fixed keys, aggregate numbers only
+template = render_template(facts)      always built first
+if no LLM configured → template
+if WeeklySummary(user, week) has the same hash (prompt version, model, facts) → stored sentence
+if the week is still running, has fewer than 3 arrivals, or is older than 12 weeks → template
+if the LLM is backing off, or these facts already failed the check → template
+if user ≥ 30 calls today or server ≥ 100 calls today → template
+LlmCall(pending) → chat(system prompt, facts) within 8 s → check_text(text, facts)
+pass → store and return (llm);  fail → template, outcome recorded
+```
+
+- `check_text` requires 40–400 characters with Korean text, and rejects the word "학습"
+  (learning), URLs, numbers spelled out in words, dates and clock times. Every number in
+  the sentence must be one of the figures in `facts`. The template passes the same check
+  (tested).
+- A thin or unfinished week gets the template on purpose: an LLM writing "target met"
+  over a week the screen marks as too thin would contradict the screen.
+- Back-off after a failure: 10 min for a timeout, network error, 429 or 5xx; 60 min for a
+  bad base URL or another 4xx. A sentence that failed the check isn't requested again until
+  the figures change.
+- Changing the prompt bumps `PROMPT_VERSION`, which changes the hash and regenerates
+  stored sentences.
+- `manage.py probe_report_summary` sends one sample request and prints the model, host,
+  latency and whether the check passed, never the key.
 
 ```mermaid
 classDiagram
@@ -798,6 +1065,8 @@ classDiagram
 | Server, cache | Static map images | 1 h |
 | Server, cache | Seoul real-time arrivals | Subway 20 s, bus 15 s, station lookups 24 h, failed lookups 60 s |
 | Server, cache | Static-map daily budget | Counts upstream calls, at most 900 a day (N12) |
+| Server, database | Weekly summary sentence | One per user and week, reused while the facts hash (prompt version, model, figures) is the same; the figures themselves are never cached |
+| Server, cache | LLM back-off | After a failure the LLM isn't called for 10 or 60 min; a sentence that failed the check isn't requested again for 12 weeks unless the figures change |
 
 In production the server cache is Django's file-based cache in `/tmp`, shared by the two
 gunicorn workers of one instance and reset on redeploy (N42). There is no route cache yet
@@ -828,6 +1097,19 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
   → block queue → morning session → live route → in-memory trip state, then tokens and
   the Room cache, then cancels the workers.
 
+**Logging and retention (2.0)**
+
+- What is stored to study later: every plan change (`PlanRevision`), every alarm event
+  (`AlarmLog`), every API request (`ApiRequestLog`) and every LLM call (`LlmCall`). In
+  Django admin, an event's page shows its plan history, alarm log and trip observations
+  read-only.
+- The request log strips passwords, tokens, secrets and every coordinate field, keeps
+  only the count of point lists (`[coords:12]`), and keeps no `routes/live` response, so
+  it can't rebuild a movement trace (N19).
+- A failure to write any of these logs never changes the response or stops the alarm.
+- Retention: request logs 30 days, LLM calls 90 days. With no cron, each server process
+  purges once a day on its first request; `manage.py purge_logs` does the same by hand.
+
 **Concurrency**
 
 | Side | Situation | Handling |
@@ -837,7 +1119,9 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 | App | The server is waking up | `ServerWarmup` holds a mutex so concurrent callers share one wake-up (waits up to 70 s; skipped if a request succeeded in the last 60 s). `ColdStartRetryInterceptor` retries GET only, on 502/503/504 or a network error, up to 3 tries 1 s then 2 s apart; writes are never retried |
 | Server | Two computations for one event | `compute_and_store` runs in a transaction and writes the single `AlarmPlan` with `update_or_create` |
 | Server | Duplicate or concurrent uploads | Batches run in a transaction with `get_or_create` on (user, client_uuid); the first record wins and the reply is `{accepted, duplicated}`. Calendar import and the block-selection PUT are transactions too |
-| Server | Bursts and quota | Per-user throttles: routes 120/h (also on creating events), static maps 120/h, live route 80/h, observation uploads 600/h; password check 600/min per IP |
+| Server | Bursts and quota | Per-user throttles: routes 120/h (also on creating events), static maps 120/h, live route 80/h, observation uploads 600/h; per IP: password check 600/min, sign-up 10/h |
+| Server | A new event and the same day's switches | `reset_alarm_overrides` runs inside the creation transaction and locks that day's rows (`select_for_update`); if the plan computation fails, the event and the reset are both rolled back |
+| Server | LLM limits across workers and restarts | Each call first inserts an `LlmCall` row (`pending`), and the limits count today's rows, so they hold across both workers and survive a sleeping or redeployed server, which a `/tmp` counter wouldn't |
 | Server | Two workers share the static-map budget | The file cache is shared but its increments aren't atomic, so the count is approximate (N42) |
 
 **In-house versus third-party**
@@ -864,7 +1148,7 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 | Storing the chosen route's minutes | Forgeable, stale when timetables change | Store the route key, re-resolve on every computation |
 | Computing block toggles on the phone | Two formulas, unclear which is right | Server round trip — costs N10 |
 | Departure = leaving a 150 m radius | Missed on campuses and large apartment complexes | Also "kept moving": 80 m of movement spread over at least 60 s |
-| Arrival = entering 50 m | Passing by counted as arriving; a 10 m radius never opened with urban GPS error | 50 m for 2 minutes |
+| Arrival = entering 50 m | Passing by counted as arriving; a 10 m radius never opened with urban GPS error | 50 m for 2 minutes in Iteration 1, replaced in 2.0 (next rows) |
 | Server cron for retraining and route refresh | None on Render's free plan | Route refresh runs as an on-device worker; `train_models` still runs by hand |
 | Gson with Kotlin default values | Missing JSON keys became null and crashed alarm dismissal after an upgrade | Disk JSON is normalized; CI checks app field names against real server responses |
 | numpy for distributions | Extra dependency and image size | Own `distributions.py` (Normal, Empirical, Mixture) |
@@ -873,6 +1157,12 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 | Sending home's coordinates as the origin | The server read it as "not leaving from home" and dropped the prep routine | Send no origin when it is home |
 | Place-name search for a home address | Road-name and lot-number addresses weren't found | Complete addresses first, place names as the fallback |
 | Arrival state tied to the tracking service | The arrival vanished from the screen when the service stopped | Arrival kept apart from the live position; cleared on new tracking and logout |
+| Arrival = 50 m for 2 minutes (Iteration 1) | Indoors, fixes worse than 50 m were dropped and the stay never completed; users stayed on "confirming arrival" | First valid fix within 100 m, with `entered_at` stored (2.0) |
+| Prep time with ±5 buttons, a number field and preset chips | Too much on one screen for one number | A time dial read as hours:minutes, shared with the event start time (2.0) |
+| "Learning" in place of an unknown probability | Promised a number that waiting alone wouldn't produce; travel spread needs trip records | Say why it is unknown and what would change it (2.0) |
+| One list of route candidates capped at 6 in total | The modes shared one cap, and the screen had no per-mode limits to work with | Per-mode lists with their own limits and `fastest_key`; `results` kept for older apps (2.0) |
+| Counting LLM calls in the `/tmp` file cache | Found in review: the count resets whenever the free server sleeps or redeploys, so the daily limit wouldn't hold | Count `LlmCall` rows in the database (2.0) |
+| Rejecting a whole alarm-log batch when one of its events no longer exists | Found in review: the app would drop the other events' ring, snooze and dismiss records in that batch; the same rule is a suspected cause of lost trip records | Records of a missing event are stored with a null event; another user's event still makes the batch 404 (2.0) |
 
 ---
 
@@ -883,4 +1173,6 @@ Repository (`data/repository`), Observer through `StateFlow` (ViewModels and
 `TripLiveState` to screens), and polymorphic distributions (`Distribution` → `Normal`,
 `Empirical`, `Mixture`). Planned in the full specification: Strategy for swapping the prep
 estimator, Chain of Responsibility for the alarm decision pipeline, and Factory for replan
-alternatives.
+alternatives. Added in Iteration 2 and worth documenting then: the weekly summary's
+LLM-or-template choice behaves like a Strategy with a guaranteed fallback, and the
+DTO → screen-state mappings (`ReportMapping`, `RiskOptionsMapping`) act as Adapters.
