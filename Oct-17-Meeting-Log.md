@@ -67,7 +67,7 @@
     * A switch from STILL to WALKING or IN_VEHICLE in the Activity Recognition Transition API.
   * Arrival: a switch from WALKING or IN_VEHICLE to STILL near the destination, or the Geofencing API.
 
-* Follow-up research on departure and arrival detection (김진호; Iteration 2 P2, P3; target devices Galaxy S23/S24 base models)
+* Follow-up research on departure and arrival detection (김진호)
   * Conclusion
     * GPS and geofences can only tell "arrived near the building". Detecting arrival at the classroom needs several signals stacked in stages.
     * Usable now without extra hardware: activity recognition, barometer and Wi-Fi.
