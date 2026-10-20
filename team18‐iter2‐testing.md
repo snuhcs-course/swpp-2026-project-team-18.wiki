@@ -5,8 +5,9 @@
 | Version | Date | Changes |
 | --- | --- | --- |
 | 2.0 | 2026-10-18 | Iteration 2: Test Responsibility & Schedule; Unit & Integration Testing plan (frameworks, coverage targets by layer, exclusions, commands) and first results on `main` `11a8081` |
+| 2.1 | 2026-10-20 | App View layer measured on a device (14.2%, target 15%): device coverage turned on, `jacocoDebugAndroidTestReport` task, emulator CI job reports it |
 
-Status: ✅ met · ⚠️ below target · ⏳ not measured yet
+Status: ✅ met · ⚠️ below target
 
 ---
 
@@ -43,7 +44,7 @@ coverage gaps.
 
 | When | What runs | Must pass |
 | --- | --- | --- |
-| Every push to `main` and every pull request (GitHub Actions, [`ci.yml`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/.github/workflows/ci.yml)) | Four jobs in parallel: backend pytest with coverage; app–server contract (8 HTTP suites against a live local server); app unit tests with coverage, lint and debug build; app integration tests on an API 34 emulator | All four jobs. Lint blocks errors only |
+| Every push to `main` and every pull request (GitHub Actions, [`ci.yml`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/.github/workflows/ci.yml)) | Four jobs in parallel: backend pytest with coverage; app–server contract (8 HTTP suites against a live local server); app unit tests with coverage, lint and debug build; app integration tests with coverage on an API 34 emulator | All four jobs. Lint blocks errors only |
 | Before a feature branch is merged into `main` | The same four suites on the developer's machine (commands in 3.5) | All four |
 | Before each iteration demo, and after changes to alarms or trip tracking | End-to-end flows through `qa/demo/run.py` on an emulator | Every step |
 | End of each iteration | Coverage re-measured from the CI reports; Results on this page updated | — |
@@ -54,7 +55,7 @@ flowchart LR
   ci --> be["Backend pytest + coverage<br/>702 unit · 522 integration"]
   ci --> http["App–server contract<br/>8 HTTP suites, live local server"]
   ci --> app["App unit tests + coverage<br/>lint · debug build"]
-  ci --> emu["App integration tests<br/>API 34 emulator"]
+  ci --> emu["App integration tests + coverage<br/>API 34 emulator"]
   dev -->|"before demos"| e2e["qa/demo/run.py<br/>end-to-end on an emulator"]
 ```
 
@@ -87,7 +88,7 @@ The end-to-end flows are not in CI: they need the QA build and the route replay 
 | Component | Test framework | Mocking and isolation | Coverage |
 | --- | --- | --- | --- |
 | Android app, JVM | JUnit 4.13.2, kotlinx-coroutines-test | Hand-written fakes of the Retrofit API interfaces and `SharedPreferences` (`APP/app/src/sharedTest`, shared with the device tests); no mocking library. Rules that would need a device are kept in pure classes (`*Decision`, `TripGeofence`) and tested on the JVM | JaCoCo 0.8.14 through the `jacocoDebugUnitTestReport` task; `APP/scripts/coverage_summary.py` groups it by layer |
-| Android app, device | AndroidX Test, Compose UI Test (`ui-test-junit4`), Room; UI Automator for end-to-end | The same fakes; Room in memory or the app's own database | Not measured yet (see 4.4) |
+| Android app, device | AndroidX Test, Compose UI Test (`ui-test-junit4`), Room; UI Automator for end-to-end | The same fakes; Room in memory or the app's own database | JaCoCo 0.8.14: `enableAndroidTestCoverage` on the debug build and the `jacocoDebugAndroidTestReport` task, with the same exclusions as the JVM report |
 | Backend | pytest 8.3.4, pytest-django 4.9.0, DRF `APIClient` | `config/settings/test.py` forces an in-memory SQLite database and blanks every external key. The Kakao, Seoul and LLM clients are replaced at the HTTP layer with `monkeypatch` fakes | pytest-cov 6.0.0 (coverage.py 7.16); `backend/scripts/coverage_summary.py` groups it by component |
 | App–server contract | Python scripts over HTTP, `run_local_suite.py` | A live `runserver` on a throwaway SQLite file; no Kakao key, so route checks are skipped | — |
 
@@ -172,26 +173,30 @@ cd APP
 ./gradlew jacocoDebugUnitTestReport         # runs testDebugUnitTest first
 python3 scripts/coverage_summary.py         # coverage per layer
 
-# App integration tests on the running emulator
-./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=com.swpp.wakeup.integration
+# App integration tests on the running emulator, with coverage; HTML report in
+# APP/app/build/reports/jacoco/jacocoDebugAndroidTestReport/html/index.html
+./gradlew jacocoDebugAndroidTestReport -Pandroid.testInstrumentationRunnerArguments.package=com.swpp.wakeup.integration
+python3 scripts/coverage_summary.py app/build/reports/jacoco/jacocoDebugAndroidTestReport/jacocoDebugAndroidTestReport.xml
 ```
 
 On Windows use `.\gradlew.bat` and `python`. The package filter leaves out the end-to-end tests
 in the same source folder. CI runs the same commands, plus lint and the debug build; its
-per-layer tables are in each run's job summary, and the HTML reports are uploaded as the `backend-coverage` and `app-coverage`
-artifacts.
+per-layer tables are in each run's job summary, and the HTML reports are uploaded as the `backend-coverage`, `app-coverage` (JVM) and
+`app-device-coverage` (emulator) artifacts.
 
 ---
 
 ## 4. Unit & Integration Testing — Results (Iteration 2)
 
-- **Date:** 2026-10-18
+- **Date:** 2026-10-18; the View layer's device coverage on 2026-10-20
 - **Commit:** `main` [`11a8081`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/11a8081)
 - **Run:** CI [run 68](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/39092770534), all four jobs passed
 - **Where the numbers come from:** test counts from run 68. Backend coverage from run 68, and the
   same numbers again in a local run (Linux, Python 3.13). App coverage from the same command run on
   a Windows PC at `11a8081` (Android Studio's JDK); run 68 runs the same task and prints its table
-  in the job summary
+  in the job summary. View layer device coverage from `jacocoDebugAndroidTestReport` on the same
+  PC's emulator (Medium Phone, API 37) at `8148108`, which has the same app code as `11a8081`, with
+  `enableAndroidTestCoverage` turned on; the 33 device tests passed again
 - **Commands:** as in 3.5
 
 ### 4.1 Summary
@@ -201,7 +206,7 @@ artifacts.
 | App — Model: Domain | JUnit 4, JaCoCo | 80% | 95.6% ✅ | 10/18 | `./gradlew jacocoDebugUnitTestReport` → `app/build/reports/jacoco` |
 | App — Model: Data | JUnit 4, fakes, JaCoCo | 60% | 65.3% ✅ | 10/18 | same |
 | App — ViewModel | JUnit 4, JaCoCo | 30% | 8.9% ⚠️ | 10/18 | same |
-| App — View | Compose UI Test (device); JaCoCo (JVM) | 15% on a device | ⏳ device coverage not measured; 4.4% on the JVM | 10/18 | same; device: `connectedDebugAndroidTest` |
+| App — View | Compose UI Test, JaCoCo (device) | 15% on a device | 14.2% ⚠️ (4.4% on the JVM) | 10/20 | `./gradlew jacocoDebugAndroidTestReport` → `app/build/reports/jacoco` |
 | App — Platform | JUnit 4, JaCoCo | 30% | 11.9% ⚠️ | 10/18 | same |
 | Backend — Computation | pytest, pytest-django, pytest-cov | 90% | 93.3% ✅ | 10/18 | `python -m pytest --cov` → `backend/htmlcov` |
 | Backend — API | pytest, pytest-django, pytest-cov | 85% | 95.5% ✅ | 10/18 | `python -m pytest --cov` → `backend/htmlcov` |
@@ -234,7 +239,7 @@ Device test classes: `AuthFlowTest` (3), `SignupScreenTest` (8), `AlarmDecisionS
 | App — Model: Domain | 80% | 86.0% | 95.6% | ✅ |
 | App — Model: Data | 60% | 17.0% | 65.3% | ✅ |
 | App — ViewModel | 30% | 8.8% | 8.9% | ⚠️ |
-| App — View | 15% on a device | 4.0% (JVM) | 4.4% (JVM) | ⏳ |
+| App — View | 15% on a device | not measured (4.0% JVM) | 14.2% on a device, 10/20 (4.4% JVM) | ⚠️ |
 | App — Platform | 30% | 12.2% | 11.9% | ⚠️ |
 | App total (JVM) | | 13.3% | 23.2% | |
 | Backend — Computation | 90% | 84.9% | 93.3% | ✅ |
@@ -264,6 +269,12 @@ groups the *Lines* columns by layer; the *Cov.* columns are instruction and bran
 
 ![App JaCoCo report, 3,039 of 13,098 lines covered](https://raw.githubusercontent.com/snuhcs-course/swpp-2026-project-team-18/main/docs/images/iter2-app-coverage.png)
 
+**App device coverage report** (JaCoCo HTML, the 33 device integration tests, PC emulator,
+2026-10-20). Only the View layer has a device target; by layer the run covers View 14.2%,
+Data 22.4%, Domain 12.3%, Platform 2.5% and ViewModel 2.2% (1,661 of 13,098 lines, 12.7%):
+
+![App device coverage report, 1,661 of 13,098 lines covered](https://raw.githubusercontent.com/snuhcs-course/swpp-2026-project-team-18/main/docs/images/iter2-app-device-coverage.png)
+
 **App JVM test run** (Gradle test report of the same run):
 
 ![App unit tests: 677 tests, 0 failures, 0 skipped](https://raw.githubusercontent.com/snuhcs-course/swpp-2026-project-team-18/main/docs/images/iter2-app-unit-tests.png)
@@ -278,14 +289,18 @@ were written; CI run 68 repeated them on API 34 with the same result, 33 of 33):
 **App — ViewModel (8.9%, target 30%).** The layer is two files, and `HomeViewModel` alone is
 1,622 of its 1,713 executable lines. It creates its repositories itself instead of receiving them, so a JVM
 test can't give it fakes; only the rules already moved out of it into pure classes are tested.
-Iteration 2 went into the Data layer and device tests instead. `AuthFlowTest` drives the real
-`AuthViewModel` on the emulator, but device coverage isn't counted yet. Plan for Iteration 3:
-pass the repositories into `HomeViewModel` through its constructor so the fakes in
-`src/sharedTest` can drive it on the JVM, and count device coverage (next item).
+Iteration 2 went into the Data layer and device tests instead. On the emulator the layer reaches
+only 2.2%: `AuthFlowTest` drives the real `AuthViewModel`, and no device test opens the home
+screen. Plan for Iteration 3: pass the repositories into `HomeViewModel` through its constructor
+so the fakes in `src/sharedTest` can drive it on the JVM.
 
-**App — View (not measured on a device).** The target is defined on device coverage, and
-`enableAndroidTestCoverage` is not on yet, so we only have the JVM number (4.4%). Plan for
-Iteration 3: turn it on and have the emulator CI job publish the device report.
+**App — View (14.2% on a device, target 15%).** 930 of 6,564 lines; 55 more reach the target.
+The device tests open the sign-in and sign-up screens (`ui/auth` 82.1%) and the alarm decision
+screen (`ui/alarm` 35.1%). The home, weekly report, places and routines screens are never opened
+and stay at 0%. Plan for Iteration 3: add a device test that renders the weekly report screen
+(766 lines, 0%) from a fake report, which should cover more than the missing 55 lines on its own.
+The emulator CI job now reports device coverage on every push and pull request, so the number
+stays current.
 
 **App — Platform (11.9%, target 30%).** The tested parts are the pure rules (`TripGeofence`
 97.5%, `TripLiveState` 87.2%). Most of the rest runs inside Android components and is at 0%:
