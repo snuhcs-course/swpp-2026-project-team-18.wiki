@@ -8,7 +8,7 @@
 | 1.1 | 2026-10-07 | Updated to 0.10.0 (`main` `0682182`): sign-up checks, per-event alarm switch, per-mode route tabs, address search. Added US-26 and AT-27 |
 | 1.2 | 2026-10-07 | Add details for Customer and Competitive Landscape section |
 | 1.3 | 2026-10-08 | Reorganized along the course template. Each user story now carries its acceptance tests (AT-28 to AT-32 added for the five stories that had none). Non-functional requirements grouped by quality attribute, with availability and scalability items added. The UI section describes each screen's inputs, transitions and failure handling. Travel correction described as per route, not per user. Statuses re-checked against `main` `85ab870` |
-| 2.0 | 2026-10-18 | Iteration 2 (app 0.11.0, `main` `8148108`). Route candidates grouped by mode with the fastest preselected and a guide sentence; walking and cycling routes open a map preview. Risk choice works: three options with their alarm time and probability, a modeled duration distribution, and the choice saved as the event's τ. Home can be the destination. Arrival is confirmed on entering 100 m instead of a 2-minute stay. Adding an event resets that day's manual alarm switches. The server also checks the prep time range (5–240 min) and limits sign-ups per IP. Plans show how many trips corrected the travel time. Weekly report redesigned, with a day detail screen (⑨) and an LLM-written summary that falls back to a fixed sentence. "Learning" labels removed. Added US-27 to US-29, AT-33 to AT-39 and N46 to N49; statuses re-checked |
+| 2.0 | 2026-10-18 | Iteration 2 (app 0.11.0, `main` `8148108`). Route candidates grouped by mode with the fastest preselected and a guide sentence; walking and cycling routes open a map preview. Arrival is confirmed on entering 100 m instead of a 2-minute stay. Adding an event resets that day's manual alarm switches. Weekly report redesigned, with a day detail screen (⑨) and an LLM-written summary that falls back to a fixed sentence. Added US-27 to US-29, AT-33 to AT-39 and N46 to N49; statuses re-checked |
 
 Status: ✅ done · 🚧 partial · ❌ not started
 
@@ -27,8 +27,7 @@ reboot even when the server is down, and departure and arrival are recorded auto
 by GPS. The app shows how each alarm was derived, labels every figure as measured or
 fixed, and lets the user pick the risk they accept from a few wake-up options with their
 on-time probability. A weekly report says whether the promised on-time rate held and
-sums up the week in a few plain sentences. Without evidence it leaves a value blank
-instead of filling in a plausible number.
+sums up the week in a few sentences.
 
 ## 3. Customer
 
@@ -82,8 +81,7 @@ close the loop with a report: routes grouped by mode, risk options with their pr
 home as a destination, arrival that is detected reliably, and a weekly report with a
 plain-language summary. Done on the emulator as of 0.11.0 against a local server, with
 the same automated UI run (signing up, adding an event, alarm, routine, GPS departure and
-arrival, report). Still open: deploying this version to the shared server, live Kakao
-checks there, and a week on a physical phone (AT-24).
+arrival, report).
 
 ### 5.1 User Stories
 
