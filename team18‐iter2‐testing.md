@@ -1,10 +1,5 @@
 # JustInTime — Testing Documentation (Iteration 2)
 
-This page follows the course's *Testing Documentation Guidelines*: every testing activity has a
-**Plan** (what is tested, how, by whom, to what standard) and **Results** (what was measured
-against that plan). The Iteration 1 version used the earlier template and is kept as it was:
-[Testing Documentation, Iteration 1](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter1%E2%80%90testing).
-
 ## 1. Revision History
 
 | Version | Date | Changes |
@@ -24,7 +19,7 @@ Status: ✅ met · ⚠️ below target · ⏳ not measured yet
 | Android app: View, ViewModel, Model (domain, data), Platform | Jinho Kim (frontend, `front-iter2`) | JVM unit tests in `APP/app/src/test`; device integration tests in `APP/app/src/androidTest/.../integration` |
 | Backend: Computation (`planning`, `prediction`, `routing`) and API apps | Junha Park (backend, `back-iter2`) | pytest unit and API integration tests in `backend/apps/*/tests`; the HTTP contract suites in `backend/scripts/check_*.py` |
 | End-to-end flows | Junha Park | `PublicSetupTest`, `DemoFlowTest` and the `qa/demo/run.py` runner |
-| CI, coverage tooling, test infrastructure, this page | Sooyeon Kim (PM) | `.github/workflows/ci.yml`; coverage tasks and summary scripts; the integration-marker guard (`backend/conftest.py`); shared fakes (`APP/app/src/sharedTest`) |
+| CI, coverage tooling, test infrastructure, documentation | Sooyeon Kim (PM) | `.github/workflows/ci.yml`; coverage tasks and summary scripts; the integration-marker guard (`backend/conftest.py`); shared fakes (`APP/app/src/sharedTest`) |
 
 Sooyeon Kim also wrote the Iteration 2 repository tests and device integration tests to close
 coverage gaps.
@@ -67,8 +62,7 @@ In Iteration 2 the team works on `front-iter2` and `back-iter2`, and the PM merg
 `main`; pull-request reviews were not used. `main` has no branch protection yet, so the merge rule
 is kept by the team rather than enforced by GitHub: a push that turns `main` red is fixed before
 any other work. When the two branches were merged on 2026-10-17 (`26fd3a2`), the repository tests
-no longer compiled against the new API; `73859f8` fixed them the same day. Making the four jobs
-required status checks needs a repository admin.
+no longer compiled against the new API; `73859f8` fixed them the same day. 
 
 The end-to-end flows are not in CI: they need the QA build and the route replay server, and take
 5–7 minutes on top of the emulator start.
@@ -117,7 +111,7 @@ into computation and API. All targets are **line coverage**.
 | Backend — Computation | `planning`, `prediction`, `routing` | 90% | Distributions, learning and route arithmetic decide the alarm time |
 | Backend — API | `accounts`, `events`, `routines`, `observations`, `reports`, `common` | 85% | Permissions, serialization and validation. The test client reaches them cheaply |
 
-The targets were set on 2026-10-16 after measuring a baseline on `927cfd9`, before the Iteration 2
+The targets were set before the Iteration 2
 test work began. Layers are assigned per source file by the two `coverage_summary.py` scripts, so
 CI and this page use the same split; a file that fits no layer shows up as "Other".
 
