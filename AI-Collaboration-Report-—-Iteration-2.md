@@ -68,8 +68,8 @@ left on `.git` (GitHub Desktop lost the repo) and two overwritten images, which 
 
 ## 5. Prompt Revisions
 
-- **LLM summary** (prompt log 8). Before (10-18 17:47): "…백엔드 프론트엔드 모두 그 기능이
-  구현돼있어? 실제 화면에서는 어떤 페이지로 확인할 수 있어?" got an answer from reading the code:
+- **LLM summary** (prompt log 8). Before (10-18 17:47): "LLM summary 기능이 백엔드 프론트엔드
+  모두 구현돼있어? 실제 화면에서는 어떤 페이지로 확인할 수 있어?" got an answer from reading the code:
   the feature exists, and which screen shows it. After (17:51): "실제로 요약이 오는지 확인해봐." The
   AI ran `probe_report_summary` on the PC and showed the result: a summary written by the model in
   1.8 s, with the server's number check passed. Asking it to run the feature, not describe it,

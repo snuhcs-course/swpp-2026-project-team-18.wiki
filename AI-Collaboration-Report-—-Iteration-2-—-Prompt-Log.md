@@ -114,9 +114,9 @@ and what came of each (commit or document)._
 
 Before:
 
-> 아 그래? 백엔드 프론트엔드 모두 그 기능이 구현돼있어? 실제 화면에서는 어떤 페이지로 확인할 수 있어?
+> LLM summary 기능이 백엔드 프론트엔드 모두 구현돼있어? 실제 화면에서는 어떤 페이지로 확인할 수 있어?
 
-(So both the backend and the frontend have it? Which screen shows it?) Output: an answer from
+(Is the LLM summary implemented in both the backend and the frontend? Which screen shows it?) Output: an answer from
 reading the code: yes, the "주간 요약" card on the weekly report (⑧), with a fixed sentence when the
 server has no LLM key.
 
