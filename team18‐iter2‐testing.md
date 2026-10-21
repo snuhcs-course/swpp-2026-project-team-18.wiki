@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 2.0 | 2026-10-18 | Iteration 2: Test Responsibility & Schedule; Unit & Integration Testing plan (frameworks, coverage targets by layer, exclusions, commands) and first results on `main` `11a8081` |
 | 2.1 | 2026-10-20 | App View layer measured on a device (14.2%, target 15%): device coverage turned on, `jacocoDebugAndroidTestReport` task, emulator CI job reports it |
+| 2.2 | 2026-10-21 | Contract suites run once with a Kakao key (282 passed, 0 failed); end-to-end run on `main` `7080e51`: all 5 UI tests passed after three test fixes |
 
 Status: ✅ met · ⚠️ below target
 
@@ -90,7 +91,7 @@ The end-to-end flows are not in CI: they need the QA build and the route replay 
 | Android app, JVM | JUnit 4.13.2, kotlinx-coroutines-test | Hand-written fakes of the Retrofit API interfaces and `SharedPreferences` (`APP/app/src/sharedTest`, shared with the device tests); no mocking library. Rules that would need a device are kept in pure classes (`*Decision`, `TripGeofence`) and tested on the JVM | JaCoCo 0.8.14 through the `jacocoDebugUnitTestReport` task; `APP/scripts/coverage_summary.py` groups it by layer |
 | Android app, device | AndroidX Test, Compose UI Test (`ui-test-junit4`), Room; UI Automator for end-to-end | The same fakes; Room in memory or the app's own database | JaCoCo 0.8.14: `enableAndroidTestCoverage` on the debug build and the `jacocoDebugAndroidTestReport` task, with the same exclusions as the JVM report |
 | Backend | pytest 8.3.4, pytest-django 4.9.0, DRF `APIClient` | `config/settings/test.py` forces an in-memory SQLite database and blanks every external key. The Kakao, Seoul and LLM clients are replaced at the HTTP layer with `monkeypatch` fakes | pytest-cov 6.0.0 (coverage.py 7.16); `backend/scripts/coverage_summary.py` groups it by component |
-| App–server contract | Python scripts over HTTP, `run_local_suite.py` | A live `runserver` on a throwaway SQLite file; no Kakao key, so route checks are skipped | — |
+| App–server contract | Python scripts over HTTP, `run_local_suite.py` | A live `runserver` on a throwaway SQLite file. CI has no Kakao key, so route checks are skipped there | — |
 
 The app's UI is Jetpack Compose, so screen tests use Compose UI Test (`onNodeWithText`,
 `performClick`) instead of Espresso's `onView`. It uses Espresso's synchronization underneath.
@@ -177,6 +178,12 @@ python3 scripts/coverage_summary.py         # coverage per layer
 # APP/app/build/reports/jacoco/jacocoDebugAndroidTestReport/html/index.html
 ./gradlew jacocoDebugAndroidTestReport -Pandroid.testInstrumentationRunnerArguments.package=com.swpp.wakeup.integration
 python3 scripts/coverage_summary.py app/build/reports/jacoco/jacocoDebugAndroidTestReport/jacocoDebugAndroidTestReport.xml
+
+# End-to-end, from the repository root, on a running emulator set to Asia/Seoul. Needs a virtualenv
+# at backend/.venv with requirements/dev.txt. Replays recorded routes, so no external API is called;
+# results in .artifacts/demo-qa/<time>/result.json
+cd ..
+python3 qa/demo/run.py --replay-routing --no-video --device emulator-5554
 ```
 
 On Windows use `.\gradlew.bat` and `python`. The package filter leaves out the end-to-end tests
@@ -188,7 +195,8 @@ per-layer tables are in each run's job summary, and the HTML reports are uploade
 
 ## 4. Unit & Integration Testing — Results (Iteration 2)
 
-- **Date:** 2026-10-18; the View layer's device coverage on 2026-10-20
+- **Date:** 2026-10-18; the View layer's device coverage and the contract suites with a Kakao key on
+  2026-10-20; the end-to-end run on 2026-10-21
 - **Commit:** `main` [`11a8081`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/11a8081)
 - **Run:** CI [run 68](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/39092770534), all four jobs passed
 - **Where the numbers come from:** test counts from run 68. Backend coverage from run 68, and the
@@ -218,16 +226,33 @@ per-layer tables are in each run's job summary, and the HTML reports are uploade
 | Backend pytest | Unit 702 · integration 522 | 1,224 | 1,224 | 0 | 0 | 27 s |
 | App JVM tests | Unit | 677 | 677 | 0 | 0 | in a 4-minute job with lint and build |
 | App device tests (API 34 emulator) | Integration | 33 | 33 | 0 | 0 | 43 s |
-| App–server contract (8 suites) | Integration | 268 checks | 234 | 0 | 34 | 11 s |
-| End-to-end (2 flows) | End-to-end | — | not run on `11a8081` | | | |
+| App–server contract (8 suites), CI without a Kakao key | Integration | 268 checks | 234 | 0 | 34 | 11 s |
+| App–server contract (8 suites), once by hand with a Kakao key, `bd3e86c` (10/20) | Integration | 284 checks | 282 | 0 | 2 | — |
+| End-to-end (`run.py`, 5 UI tests), `7080e51` (10/21) | End-to-end | 5 | 5 | 0 | 0 | 523 s |
 
 - **App JVM tests:** 677 is the number of JUnit `@Test` methods; none is `@Ignore`d, and Gradle
   fails the job on any failing test.
-- **Skipped contract checks (34):** they look up real routes and need `KAKAO_REST_API_KEY`. CI has
-  no key so it never uses up the daily free quota. They run when the key is set in
-  `backend/.env`.
-- **End-to-end:** last run 2026-10-17 on `back-iter2` `d434097` (Junha Park): both flows passed
-  in 386 s against a local server with replayed routes.
+- **Skipped contract checks (34 in CI):** they look up real routes and need `KAKAO_REST_API_KEY`.
+  CI has no key so it never uses up the daily free quota. On 10/20 we ran the 8 suites once on a
+  PC with the key in `backend/.env` (Sooyeon Kim): 282 passed, 0 failed. There are 284 checks
+  instead of 268 because, once a real route comes back, the suites also check the route's and the
+  alarm plan's fields. The 2 skips left don't need a key: a new test account has no past events,
+  so the weekly report has no per-event rows and no previous week to compare
+  (`check_app_contract.py`).
+- **End-to-end:** `qa/demo/run.py --replay-routing` on a PC emulator (Medium Phone, API 37), against
+  a local server with replayed routes, so no external API is called. It runs `PublicSetupTest`,
+  `RouteDisplayTest`, `BackendFeaturesTest`, `DemoFlowTest` and `SignupThrottleTest`; all passed
+  in 523 s. The first tries on `main` failed, and we fixed three things in the tests and the QA build
+  before this run (they are in `7080e51`, and the run used that code):
+  - API 37 blocks the QA app from reaching the local server at `10.0.2.2` without
+    `ACCESS_LOCAL_NETWORK`. The runner granted it, but the e2e build never declared it.
+  - Since 10/18 the app shows a one-time calendar-link screen after sign-up. `PublicSetupTest` now
+    taps "나중에" (later) there.
+  - `BackendFeaturesTest` tapped the delete button while the screen was still scrolling, so the tap
+    only stopped the scroll. It now waits until the button stops moving.
+
+  The run before this was on 2026-10-17 on `back-iter2` `d434097` (Junha Park): both flows passed
+  in 386 s.
 
 Device test classes: `AuthFlowTest` (3), `SignupScreenTest` (8), `AlarmDecisionScreenTest` (5),
 `OfflineFallbackTest` (9), `CacheDaoTest` (8).
