@@ -127,9 +127,6 @@ left on `.git` (GitHub Desktop lost the repo) and two overwritten images, which 
   what the team claims is the team's call.
 - **Pushes.** The cloud session could not push (403) and the PC session's rules blocked commits, so
   she applied the AI's patches and pushed them herself, and opened and merged PR #4.
-- **The LLM key** (Kim Jinho). The server reads the key from `.env` and falls back to the fixed
-  sentence without it. He got the key and entered it himself (10-19); the agent's replies gave only
-  its length and prefix.
 
 ## 7. Takeaway for Iteration 3
 
