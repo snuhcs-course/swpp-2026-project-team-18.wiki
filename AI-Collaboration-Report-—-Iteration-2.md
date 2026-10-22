@@ -71,7 +71,7 @@ Kim Sooyeon → Claude (1–3) and Kim Jinho → Kiro (4–7), verbatim. Park Ju
 6. [10-18 20:41, after a survey of calendar sources] "수정할 수 있는건 일단 해놔. … 구글이랑 카카오만
    해두자" → a calendar list without calendars whose sync is off, and Google and Kakao guides
    (`aa0b9d1`); Everytime left out; prompt log 6.3
-7. [10-19 12:24] "집에서 벗어난 지 한참됐는데 계속 준비중이라고 떠서요ㅠ 라고 팀원이 말했는데, 처리해줘" →
+7. [10-19 12:24] "집에서 벗어난 지 한참됐는데 계속 준비중이라고 뜬다고 팀원이 말해줬는데, 에뮬레이터 연결해서 원인 파악 후 보고해줘" →
    three causes, two in how coarse location fixes were handled after leaving home and one in what the
    screen showed without tracking, fixed in `ef584bf` with 21 unit tests and an emulator test; the
    team kept the new rule after weighing it against BE-24; prompt log 6.4
