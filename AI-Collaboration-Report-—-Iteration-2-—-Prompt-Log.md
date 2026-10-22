@@ -178,10 +178,9 @@ Follow-up, 12 minutes later:
 
 ### 6.4 [10-19 12:24] A teammate's "still preparing" report
 
-> 집에서 벗어난 지 한참됐는데 계속 준비중이라고 떠서요ㅠ<br>
-> 라고 팀원이 말했는데, 처리해줘
+> 집에서 벗어난 지 한참됐는데 계속 준비중이라고 뜬다고 팀원이 말해줬는데, 에뮬레이터 연결해서 원인 파악 후 보고해줘<br>
 
-(A teammate said: "I left home a while ago, but it keeps saying 'preparing'." Handle it.)
+(A teammate said: "I left home a while ago, but it keeps saying 'preparing'." Connect to an emulator, then report on the reason)
 
 - **Handed to AI:** finding the cause, the fix and its tests
 - **Output:** three causes: before departure the app reads Wi-Fi and cell locations to save battery,
