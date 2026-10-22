@@ -3,7 +3,8 @@
 Prompts for [AI Collaboration Report — Iteration 2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-2),
 from Kim Sooyeon's work with Claude Code (sections 1–5, 13), Kim Jinho's with Kiro
 (sections 6–8, and "LLM key" in section 13), and Park Junha's with Codex (sections 9–12), with an
-English gloss; cuts are marked "…". Outputs are summarized with their commits.
+English gloss; cuts are marked "…", and a few of Kim Sooyeon's prompts are lightly reworded for
+readability. Outputs are summarized with their commits.
 
 ---
 
