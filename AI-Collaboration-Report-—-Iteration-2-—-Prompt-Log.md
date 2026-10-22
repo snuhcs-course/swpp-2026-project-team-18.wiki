@@ -1,8 +1,8 @@
 # AI Collaboration Report — Iteration 2 — Prompt Log
 
 Prompts for [AI Collaboration Report — Iteration 2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-2),
-quoted verbatim as Kim Sooyeon sent them to Claude Code (sections 1–5, 11) and as Kim Jinho sent
-them to Kiro (sections 6–9, and "LLM key" in section 11), with an English gloss; cuts are marked
+quoted verbatim as Kim Sooyeon sent them to Claude Code (sections 1–5, 10) and as Kim Jinho sent
+them to Kiro (sections 6–8, and "LLM key" in section 10), with an English gloss; cuts are marked
 "…". The main page shows versions the PM edited for readability; where the wording differs, this
 page is the record. Outputs are summarized with their commits.
 
@@ -171,45 +171,14 @@ Follow-up, 12 minutes later:
   and a note that TalkCalendar can't be imported (`aa0b9d1`); records and Figma F-16 (`5d485c6`).
   Kim Jinho then checked it on his phone
 
-## 9. [10-19 12:24] A teammate's "still preparing" report
+## 9. Park Junha
 
-> 집에서 벗어난 지 한참됐는데 계속 준비중이라고 뜬다고 팀원이 말해줬는데, 에뮬레이터 연결해서 원인 파악 후 보고해줘<br>
-
-(A teammate said: "I left home a while ago, but it keeps saying 'preparing'." Connect to an emulator, then report on the reason)
-
-- **Handed to AI:** finding the cause, the fix and its tests
-- **Output:** three causes: before departure the app reads Wi-Fi and cell locations to save battery,
-  and once home Wi-Fi dropped, every fix was over the 50 m limit and discarded; the stage stayed at
-  the last "home" state when fixes stopped; events without tracking showed "preparing" from the
-  alarm time alone. Fix (`ef584bf`): two coarse fixes more than 1 km from home, after subtracting
-  their error, count as on the way, with no departure time recorded; GPS after 2 minutes without a
-  usable fix; "preparing" only with a fix from the last 2 minutes; gray "알람 꺼짐" (alarm off) and
-  "출발 확인 안 됨" (departure not confirmed) states. 21 new unit tests and an emulator test with
-  mock locations (`TripCoarseFixTest`); records and Figma F-17 (`54acde8`)
-
-Follow-up, 14:06:
-
-> 와이파이를 안쓰는 유저는? 데이터만 쓰는 유저.<br>
-> 집에서 1km를 넘어야 이동중 판정이라고?
-
-(What about users who don't use Wi-Fi, only mobile data? Does it really take 1 km from home to
-count as on the way?)
-
-- **Output:** the normal rule is unchanged (150 m out twice, or 80 m in 60 s); 1 km applies only to
-  fixes that used to be discarded, and the agent had set it without measurement. Asked about the
-  change that afternoon, it also said the fallback departs from the BE-24 decision (10-17), which
-  keeps the departure rule, and left the change to the team
-- **Decided by the team:** keep the change. Kim Jinho checked it on his phone, and Kim Sooyeon
-  merged `front-iter2` into `main` on 10-20 (`4cdba2d`)
-
-## 10. Park Junha
-
-_To be added by Park Junha as sections 10 onward, like the entries above: tool and model, two to
+_To be added by Park Junha as sections 9 onward, like the entries above: tool and model, two to
 four prompts quoted verbatim with date and time, and what came of each (commit or document)._
 
 ---
 
-## 11. Prompt revisions, full text
+## 10. Prompt revisions, full text
 
 ### LLM summary: 10-18 17:47 → 17:51
 

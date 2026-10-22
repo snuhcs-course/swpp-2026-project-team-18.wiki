@@ -3,7 +3,7 @@
 | Version | Date | Changes |
 | --- | --- | --- |
 | 1.0 | 2026-10-21 | Iteration 2 |
-| 1.1 | 2026-10-22 | Kim Jinho's part: review method, sections 1–5 and 7; prompt log 6–9 and 11 |
+| 1.1 | 2026-10-22 | Kim Jinho's part: review method, sections 1–5 and 7; prompt log 6–8 and 10 |
 
 Written by: Kim Sooyeon (PM, QA) · Contributors: Kim Sooyeon, Kim Jinho, Park Junha<br>
 Tools used: Claude (Opus), Kiro (Opus, Fable)<br>
@@ -28,10 +28,10 @@ against the commits they named. _Park Junha: add how you reviewed yours._
 | Bug diagnosis: infinite loading, arrival flow, silent alarm | Kim Sooyeon · Claude | PR #4 (`4733124`); prompt log 1, 2, 5 |
 | Req & Spec and Design v2.0, Oct 12 and 17 meeting logs, Testing page | Kim Sooyeon · Claude | Wiki `9202f8e`, `cc386cb`, `e5a93c9`, `b5b868c`, `34a1c97` |
 | Screens, reports and data logging from the PM's frontend list: one-route map for walk and bike, a clock dial for prep time, wording fixes; weekly (⑧) and detail (⑨) reports with a server-written summary; plan history, alarm and API logs | Kim Jinho · Kiro workflow (design, review and gate steps in separate sessions) | `ac29183` … `6c3caad` (21 commits); `docs/iter2/`; prompt log 6 |
-| Map accuracy and previews for every mode, calendar link (⑱) and switches (⑯), Google and Kakao calendar notes, the "still preparing" fix | Kim Jinho · Kiro | `e8339ea`, `798d300`, `b844e80`, `aa0b9d1`, `ef584bf`; prompt log 7–9 |
+| Map accuracy and previews for every mode, calendar link (⑱) and switches (⑯), Google and Kakao calendar notes, the "still preparing" fix | Kim Jinho · Kiro | `e8339ea`, `798d300`, `b844e80`, `aa0b9d1`, `ef584bf`; prompt log 7, 8 |
 | Figma frames F-0~F-17 and the board layout | Kim Jinho · Kiro (Figma MCP) | `docs/iter2/figma-changes.md`; `a153148`, `d703f21` |
 | Sensor research on departure and arrival detection | Kim Jinho · Kiro | [Oct 17 log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Oct-17-Meeting-Log), "Follow-up research" |
-| LLM key check and summary model choice | Kim Jinho · Kiro | `.env` only; prompt log 11 |
+| LLM key check and summary model choice | Kim Jinho · Kiro | `.env` only; prompt log 10 |
 | Backend (`back-iter2`) | Park Junha · _tool_ | _to be filled in_ |
 
 **Not used, on purpose:** what to test and when it is done, the hands-on QA on a phone and its
@@ -47,7 +47,7 @@ PM's (`74fe59e`, `4cdba2d`).
 
 ## 2. Prompt History (excerpt)
 
-Kim Sooyeon → Claude (1–3) and Kim Jinho → Kiro (4–7), verbatim. Park Junha: prompt log, section 10.
+Kim Sooyeon → Claude (1–3) and Kim Jinho → Kiro (4–6), verbatim. Park Junha: prompt log, section 9.
 
 1. [10-14 19:07] "앱 사용해보니까 도착 관련 처리가 잘 안 되는 것 같아. 현재 도착 처리가 어떻게
    되어있는지 확인해줘. 프론트와 백 구분해서." → four suspects with `file:line`, which went into the
@@ -71,10 +71,6 @@ Kim Sooyeon → Claude (1–3) and Kim Jinho → Kiro (4–7), verbatim. Park Ju
 6. [10-18 20:41, after a survey of calendar sources] "수정할 수 있는건 일단 해놔. … 구글이랑 카카오만
    해두자" → a calendar list without calendars whose sync is off, and Google and Kakao guides
    (`aa0b9d1`); Everytime left out; prompt log 8
-7. [10-19 12:24] "집에서 벗어난 지 한참됐는데 계속 준비중이라고 뜬다고 팀원이 말해줬는데, 에뮬레이터 연결해서 원인 파악 후 보고해줘" →
-   three causes, two in how coarse location fixes were handled after leaving home and one in what the
-   screen showed without tracking, fixed in `ef584bf` with 21 unit tests and an emulator test; the
-   team kept the new rule after weighing it against BE-24; prompt log 9
 
 ## 3. What AI Did Well
 
@@ -90,7 +86,7 @@ Kim Sooyeon → Claude (1–3) and Kim Jinho → Kiro (4–7), verbatim. Park Ju
   transit lines; a flow change that would have broken two end-to-end QA tests) and two blocking
   code findings (the LLM key would follow redirects; no per-user cap on summary calls). All four
   were fixed before the code passed the gate (tests, lint, build).
-- **Fixes checked against an outside reference** (Kim Jinho; prompt log 7, 11). The new map
+- **Fixes checked against an outside reference** (Kim Jinho; prompt log 7, 10). The new map
   projection agreed with Kakao's coordinate conversion within 1 mm at 7 points. The summary model
   was chosen by sending 23 models from 13 vendors through the server's own summary checks: the
   previous `openai/gpt-4.1-mini` passed 24 of 30, `google/gemini-4-argon` 42 of 42 at a 4.6 s
@@ -104,7 +100,7 @@ Kim Sooyeon → Claude (1–3) and Kim Jinho → Kiro (4–7), verbatim. Park Ju
 | 10-18: the AI-reflection slide used the Phase A contrast rule as proof that code and tests share a misunderstanding | That case was caught in design review, before any test ran | Kim Sooyeon asked when and where it happened | It corrected itself and proposed `ebd9569` |
 | 10-21: three causes in turn for the silent alarm | The server plan was fine (09:18), and the app was used at 10:36 | Her facts, then a read-only account check | A real bug fixed (PR #4); the cause is still unconfirmed |
 | 10-17: repository tests from `b7b519c` broke once both iter2 branches merged | Written against the pre-merge API | `main` CI went red | Fixed the same day (`73859f8`) |
-| 10-19: the "still preparing" fix changed the departure rule without asking the team (prompt log 9) | The BE-24 decision (10-17) keeps the departure rule; the 1 km fallback was the agent's own, unmeasured value, and the causes were read from code without the teammate's logs | Kim Jinho's questions about the new rule that afternoon | Held for the team, which agreed to keep it |
+| 10-19: the "still preparing" fix changed the departure rule without asking the team (`ef584bf`) | The BE-24 decision (10-17) keeps the departure rule; the 1 km fallback was the agent's own, unmeasured value, and the causes were read from code without the teammate's logs | Kim Jinho's questions about the new rule that afternoon | Held for the team, which agreed to keep it |
 | 10-18: route lines drawn about twice as far from the map center as the roads (prompt log 7) | The static-map scale from Iteration 1 had been measured on a map with markers, which Kakao re-zooms to fit them, so the scale was half the real one | Kim Jinho's screenshot from Building 301 | Fixed the same day for every map screen (`e8339ea`) |
 | 10-13: the LLM client's code comment said a call stays within gunicorn's 60 s, with 8 s allowed per connection stage | OpenRouter keeps the connection alive while the model writes, so no stage times out; calls of 48 s and 65 s went through | Response times in the 10-19 model comparison | Open: a 15 s overall limit is proposed; past 60 s, gunicorn drops the report request |
 | 10-19: the summary check (written 10-13) rejected "세분화" as a number word | It read "세분" as "세 분" (three minutes) | Repeated summaries on one week's data | Open: a fix for number words is proposed |
@@ -114,13 +110,13 @@ left on `.git` (GitHub Desktop lost the repo) and two overwritten images, which 
 
 ## 5. Prompt Revisions
 
-- **LLM summary** (prompt log 11). Before (10-18 17:47): "LLM summary 기능이 백엔드 프론트엔드
+- **LLM summary** (prompt log 10). Before (10-18 17:47): "LLM summary 기능이 백엔드 프론트엔드
   모두 구현돼있어? 실제 화면에서는 어떤 페이지로 확인할 수 있어?" got an answer from reading the code:
   the feature exists, and which screen shows it. After (17:51): "실제로 요약이 오는지 확인해봐." The
   AI ran `probe_report_summary` on the PC and showed the result: a summary written by the model in
   1.8 s, with the server's number check passed. Asking it to run the feature, not describe it,
   turned a claim into evidence.
-- **Silent alarm** (prompt log 11). Before (10-21 14:01): symptoms only, "알람도 안 울리고 … '이동
+- **Silent alarm** (prompt log 10). Before (10-21 14:01): symptoms only, "알람도 안 울리고 … '이동
   기록 없음' 이렇게 떠", which got a generic list of causes (alarm never registered, notification
   permission, battery saving) and questions back. After (14:06): "잘 설정해뒀고 켜져있는데 안 울린
   거야. 알람은 이틀 전쯤에 설정해뒀어." Saying the alarm was on and set two days earlier ruled out
@@ -128,7 +124,7 @@ left on `.git` (GitHub Desktop lost the repo) and two overwritten images, which 
   minutes in the three hours before the alarm. There it found the bug fixed in PR #4 (`4733124`): a
   failed refresh blanked the alarm time and the app cancelled the alarm. State what you already
   know works, not only the symptom.
-- **LLM key** (Kim Jinho; prompt log 11). Before (10-19 14:18): ".env에 키 넣었는데, 되는지
+- **LLM key** (Kim Jinho; prompt log 10). Before (10-19 14:18): ".env에 키 넣었는데, 되는지
   확인해줘" got a configuration check only. With no base URL set, the call would go to OpenAI, and
   the key did not look like OpenAI's, so the agent held it. After (15:05, 15:09): "…한 번 응답을
   받아봐", then "OpenRouter의 키래." One real call per provider showed the value was a key for
