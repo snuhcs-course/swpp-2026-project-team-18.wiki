@@ -4,9 +4,10 @@
 | --- | --- | --- |
 | 1.0 | 2026-10-21 | Iteration 2 |
 | 1.1 | 2026-10-22 | Kim Jinho's part: review method, sections 1–5 and 7; prompt log 6–8 and 10 |
+| 1.2 | 2026-10-22 | Park Junha's verification questions and evidence; prompt log 9–12, revisions moved to 13 |
 
 Written by: Kim Sooyeon (PM, QA) · Contributors: Kim Sooyeon, Kim Jinho, Park Junha<br>
-Tools used: Claude (Opus), Kiro (Opus, Fable)<br>
+Tools used: Claude (Opus), Kiro (Opus, Fable), Codex Desktop (`gpt-6.1-sol`)<br>
 Full prompt log: [AI Collaboration Report — Iteration 2 — Prompt Log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-2-%E2%80%94-Prompt-Log)
 
 **How we reviewed the history.** Kim Sooyeon's eleven Claude threads (10-12 ~ 10-21) were read in
@@ -15,7 +16,10 @@ Exporter, with the API key, the demo password and names redacted, and read as so
 _(export pending)_. Neither is attached. Kim Jinho's Kiro history was read from the session files
 Kiro keeps on his PC: the 34 prompts he typed in the main session (10-13 ~ 10-22) with the agent's
 replies, and the 19 workflow-step sessions they started on 10-13, whose reports were checked
-against the commits they named. _Park Junha: add how you reviewed yours._
+against the commits they named. For Park Junha, selected exchanges in the local Codex message
+records were reviewed alongside timestamps and model metadata, Git commits, verification
+documents and saved test/E2E results. Four prompts are retained
+in prompt log 9–12, with UTC timestamps converted to KST. Raw Codex session files are not attached.
 
 ---
 
@@ -31,12 +35,17 @@ against the commits they named. _Park Junha: add how you reviewed yours._
 | Map accuracy and previews for every mode, calendar link (⑱) and switches (⑯), Google and Kakao calendar notes, the "still preparing" fix | Kim Jinho · Kiro | `e8339ea`, `798d300`, `b844e80`, `aa0b9d1`, `ef584bf`; prompt log 7, 8 |
 | Figma frames F-0~F-17 and the board layout | Kim Jinho · Kiro (Figma MCP) | `docs/iter2/figma-changes.md`; `a153148`, `d703f21` |
 | Sensor research on departure and arrival detection | Kim Jinho · Kiro | [Oct 17 log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Oct-17-Meeting-Log), "Follow-up research" |
-| LLM key check and summary model choice | Kim Jinho · Kiro | `.env` only; prompt log 10 |
-| Backend (`back-iter2`) | Park Junha · _tool_ | _to be filled in_ |
+| LLM key check and summary model choice | Kim Jinho · Kiro | `.env` only; prompt log 13 |
+| Before/after regressions, independent rechecks and emulator evidence for backend/app changes (`back-iter2`) | Park Junha · Codex | `4939c8e`, `20e2c0a`, `d434097`, `58dbda0`; prompt log 9, 10, 12 |
+| Checking local configuration and real dry-run/train results for the learning workflow | Park Junha · Codex | `440253b`, `f258194`, `0c1c360`; prompt log 11 |
 
-**Not used, on purpose:** what to test and when it is done, the hands-on QA on a phone and its
-feedback list (Oct 17 log), which demo segments to keep, and the slides. AI-written commits carry a
-`Co-Authored-By: Claude` trailer (15 commits; `927cfd9` is authored as Claude).
+**Human decisions and work:** final scope, policy and delivery approval, the hands-on QA on a
+phone and its feedback list (Oct 17 log), which demo segments to keep, and the slides. Park Junha
+set failing-before/passing-after checks as a condition, requested independent rechecks, questioned
+what the screen evidence and local configuration actually showed, and required a final rerun.
+Codex executed the tests and image inspections; these were developer-directed checks. The Claude commits counted here carry a
+`Co-Authored-By: Claude` trailer (15 commits; `927cfd9` is authored as Claude). Junha's Codex work is
+traced through the session records, commits and verification results in prompt log 9–12.
 
 **Kim Jinho, not handed to AI:** what to build beyond the PM's list (the clock dial at sign-up, a
 prose summary, recording what the app sends and receives), the scope cuts (Everytime and `.ics`
@@ -47,7 +56,8 @@ PM's (`74fe59e`, `4cdba2d`).
 
 ## 2. Prompt History (excerpt)
 
-Kim Sooyeon → Claude (1–3) and Kim Jinho → Kiro (4–6), verbatim. Park Junha: prompt log, section 9.
+Selected prompts from Kim Sooyeon → Claude (1–3), Kim Jinho → Kiro (4–6) and
+Park Junha → Codex (7–8). Junha's full entries are in prompt log 9–12.
 
 1. [10-14 19:07] "앱 사용해보니까 도착 관련 처리가 잘 안 되는 것 같아. 현재 도착 처리가 어떻게
    되어있는지 확인해줘. 프론트와 백 구분해서." → four suspects with `file:line`, which went into the
@@ -72,6 +82,13 @@ Kim Sooyeon → Claude (1–3) and Kim Jinho → Kiro (4–6), verbatim. Park Ju
    해두자" → a calendar list without calendars whose sync is off, and Google and Kakao guides
    (`aa0b9d1`); Everytime left out; prompt log 8
 
+7. [10-17 16:41, after a completion report and independent checks] "실제 에뮬레이터 화면에서도 의도한 동작을 확인했는지 알려줘."
+   → the agent reopened three screen captures and specified that the extra test event was created
+   through the API, while its screen/device-alarm state was checked on the emulator; prompt log 10
+8. [10-18 19:57] "학습 자동화에 필요한 DB 접속 정보가 `backend/.env`에 있는지 다시 확인해줘." → a fresh check found the configured
+   Postgres `DATABASE_URL`. Junha then questioned the different `TRAINING_DATABASE_URL` name;
+   it was an Actions-secret mapping, so the local key did not need renaming; prompt log 11
+
 ## 3. What AI Did Well
 
 - **The testing plan, carried out and verified.** Five steps in five days: the app's Data layer
@@ -86,11 +103,20 @@ Kim Sooyeon → Claude (1–3) and Kim Jinho → Kiro (4–6), verbatim. Park Ju
   transit lines; a flow change that would have broken two end-to-end QA tests) and two blocking
   code findings (the LLM key would follow redirects; no per-user cap on summary calls). All four
   were fixed before the code passed the gate (tests, lint, build).
-- **Fixes checked against an outside reference** (Kim Jinho; prompt log 7, 10). The new map
+- **Fixes checked against an outside reference** (Kim Jinho; prompt log 7, 13). The new map
   projection agreed with Kakao's coordinate conversion within 1 mm at 7 points. The summary model
   was chosen by sending 23 models from 13 vendors through the server's own summary checks: the
   previous `openai/gpt-4.1-mini` passed 24 of 30, `google/gemini-4-argon` 42 of 42 at a 4.6 s
   median. The comparison cost $1.28.
+
+- **Rechecks with evidence** (Park Junha; prompt log 9–12). After the BE-24/25 completion
+  report at 16:27, Junha asked for three independent checks at 16:28, then asked at 16:41 whether
+  the screen had actually been inspected. The replies supplied a fresh emulator run and three
+  captures, with the API-created fixture identified. For BE-20 he made delivery conditional on
+  another final verification and document cleanup (10-19 00:22). Codex reran the checks: at
+  `58dbda0`, all 13 recurrence cases and the 596.8 s local replay E2E passed, with
+  [four CI jobs green](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/39141443383).
+  His follow-ups made the completion claim answerable to observable results.
 
 ## 4. Hallucinations and Errors
 
@@ -104,19 +130,20 @@ Kim Sooyeon → Claude (1–3) and Kim Jinho → Kiro (4–6), verbatim. Park Ju
 | 10-18: route lines drawn about twice as far from the map center as the roads (prompt log 7) | The static-map scale from Iteration 1 had been measured on a map with markers, which Kakao re-zooms to fit them, so the scale was half the real one | Kim Jinho's screenshot from Building 301 | Fixed the same day for every map screen (`e8339ea`) |
 | 10-13: the LLM client's code comment said a call stays within gunicorn's 60 s, with 8 s allowed per connection stage | OpenRouter keeps the connection alive while the model writes, so no stage times out; calls of 48 s and 65 s went through | Response times in the 10-19 model comparison | Open: a 15 s overall limit is proposed; past 60 s, gunicorn drops the report request |
 | 10-19: the summary check (written 10-13) rejected "세분화" as a number word | It read "세분" as "세 분" (three minutes) | Repeated summaries on one week's data | Open: a fix for number words is proposed |
+| 10-17: the completion/recheck summaries left the visual review and fixture-creation method underspecified | Passing E2E counts do not show which captures were opened or which action used the API | Junha asked at 16:41; the agent reopened three captures and stated the API-fixture/emulator scope | One follow-up; no code change was needed |
 
 The PC sessions also broke the "work only in the `swpp-coverage` worktree" rule twice: a deny rule
 left on `.git` (GitHub Desktop lost the repo) and two overwritten images, which the agent reported.
 
 ## 5. Prompt Revisions
 
-- **LLM summary** (prompt log 10). Before (10-18 17:47): "LLM summary 기능이 백엔드 프론트엔드
+- **LLM summary** (prompt log 13). Before (10-18 17:47): "LLM summary 기능이 백엔드 프론트엔드
   모두 구현돼있어? 실제 화면에서는 어떤 페이지로 확인할 수 있어?" got an answer from reading the code:
   the feature exists, and which screen shows it. After (17:51): "실제로 요약이 오는지 확인해봐." The
   AI ran `probe_report_summary` on the PC and showed the result: a summary written by the model in
   1.8 s, with the server's number check passed. Asking it to run the feature, not describe it,
   turned a claim into evidence.
-- **Silent alarm** (prompt log 10). Before (10-21 14:01): symptoms only, "알람도 안 울리고 … '이동
+- **Silent alarm** (prompt log 13). Before (10-21 14:01): symptoms only, "알람도 안 울리고 … '이동
   기록 없음' 이렇게 떠", which got a generic list of causes (alarm never registered, notification
   permission, battery saving) and questions back. After (14:06): "잘 설정해뒀고 켜져있는데 안 울린
   거야. 알람은 이틀 전쯤에 설정해뒀어." Saying the alarm was on and set two days earlier ruled out
@@ -124,12 +151,19 @@ left on `.git` (GitHub Desktop lost the repo) and two overwritten images, which 
   minutes in the three hours before the alarm. There it found the bug fixed in PR #4 (`4733124`): a
   failed refresh blanked the alarm time and the app cancelled the alarm. State what you already
   know works, not only the symptom.
-- **LLM key** (Kim Jinho; prompt log 10). Before (10-19 14:18): ".env에 키 넣었는데, 되는지
+- **LLM key** (Kim Jinho; prompt log 13). Before (10-19 14:18): ".env에 키 넣었는데, 되는지
   확인해줘" got a configuration check only. With no base URL set, the call would go to OpenAI, and
   the key did not look like OpenAI's, so the agent held it. After (15:05, 15:09): "…한 번 응답을
   받아봐", then "OpenRouter의 키래." One real call per provider showed the value was a key for
   neither; with a replaced key (15:15) a summary came back in 1.5 s. Ask for a real call, and say
   who issued the key: the agent cannot tell.
+
+- **Ask which evidence supports "passed"** (Park Junha; prompt log 9–10). The 10-17 15:59
+  request already required a failing-before/passing-after demonstration. Junha followed the
+  completion report with independent rechecks (16:28), then "실제 에뮬레이터 화면에서도 의도한 동작을 확인했는지 알려줘."
+  (16:41). The reply now named the home, arrival-after-reentry and report captures and the
+  API-created fixture. Emulator tests had already run; the follow-up clarified the depth and
+  scope of the evidence. Later requests explicitly required actual emulator UI inspection.
 
 ## 6. Manual Fixes and Why
 
@@ -139,6 +173,13 @@ left on `.git` (GitHub Desktop lost the repo) and two overwritten images, which 
   what the team claims is the team's call.
 - **Pushes.** The cloud session could not push (403) and the PC session's rules blocked commits, so
   she applied the AI's patches and pushed them herself, and opened and merged PR #4.
+
+- **Configuration cross-checks** (Park Junha; prompt log 11). When the agent was waiting for
+  DB connection information, Junha asked it to recheck the local `.env`, then questioned whether
+  `DATABASE_URL` could be used when the Actions secret was named `TRAINING_DATABASE_URL`. The
+  reread found the current configuration and explained the mapping. He registered the secret
+  himself. He also questioned the proposed 03:17 run and asked for a time near 23:00; it became
+  23:17 KST. These were configuration checks and human operations, not manual code edits.
 
 ## 7. Takeaway for Iteration 3
 
@@ -151,3 +192,7 @@ left on `.git` (GitHub Desktop lost the repo) and two overwritten images, which 
 - Give the agent what only people know, such as who issued a key or what the teammate's
   notification said. The departure causes were read from code alone; the notification text was
   asked for only after the fix.
+- Follow a completion report with checks that can disprove it: independent reviewers, the
+  requested screen evidence, a fresh configuration read and a final rerun. Keep the limits of
+  the result visible: R-3's cited train run was `workflow_dispatch`, not a schedule event; an
+  emulator run is not phone QA or production-deployment validation.

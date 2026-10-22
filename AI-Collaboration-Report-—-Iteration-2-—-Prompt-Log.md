@@ -1,10 +1,9 @@
 # AI Collaboration Report — Iteration 2 — Prompt Log
 
 Prompts for [AI Collaboration Report — Iteration 2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-2),
-quoted verbatim as Kim Sooyeon sent them to Claude Code (sections 1–5, 10) and as Kim Jinho sent
-them to Kiro (sections 6–8, and "LLM key" in section 10), with an English gloss; cuts are marked
-"…". The main page shows versions the PM edited for readability; where the wording differs, this
-page is the record. Outputs are summarized with their commits.
+from Kim Sooyeon's work with Claude Code (sections 1–5, 13), Kim Jinho's with Kiro
+(sections 6–8, and "LLM key" in section 13), and Park Junha's with Codex (sections 9–12), with an
+English gloss; cuts are marked "…". Outputs are summarized with their commits.
 
 ---
 
@@ -171,14 +170,88 @@ Follow-up, 12 minutes later:
   and a note that TalkCalendar can't be imported (`aa0b9d1`); records and Figma F-16 (`5d485c6`).
   Kim Jinho then checked it on his phone
 
-## 9. Park Junha
+## 9. [10-17 16:28] Independent verification after a completion report
 
-_To be added by Park Junha as sections 9 onward, like the entries above: tool and model, two to
-four prompts quoted verbatim with date and time, and what came of each (commit or document)._
+Park Junha → Codex Desktop, model `gpt-6.1-sol` recorded in the local session metadata
+(sections 9–12). Times are KST (UTC+9). User prompts, replies and saved verification results
+were checked together. The tests and image inspections below were executed by the agents.
+
+> 서브에이전트 3개로 구현 결과를 각각 독립적으로 검증해줘.
+
+(Have three subagents independently verify the implementation.)
+
+- **Context:** at 16:27 the agent had reported BE-24/25 complete, with before/after and regression
+  results. Junha asked for another verification pass rather than using that report as the only
+  basis for acceptance.
+- **Check required by Junha:** three independent checks of the same implementation.
+- **Output:** separate alarm-reset, arrival and integration checks. The fresh saved replay E2E
+  passed, including the device-alarm state, immediate arrival and the report; no code change
+  was required by this pass. [Existing implementation and checks](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/4939c8e/docs/iter2/alarm-arrival-policy.md).
+- **Limit:** the verification was on disposable SQLite/an emulator with replayed external
+  responses. The agent explicitly left PostgreSQL concurrency unverified in this pass.
+
+## 10. [10-17 16:41] Asking what was actually checked on screen
+
+> 실제 에뮬레이터 화면에서도 의도한 동작을 확인했는지 알려줘.
+
+(Confirm whether the expected behavior was also checked on the actual emulator screens.)
+
+- **Question raised by Junha:** whether the reported test results included visual inspection.
+- **Output:** the agent reopened the home, arrival-after-reentry and weekly-report captures. It
+  clarified that the extra reset-test event was API-created, while its resulting screen and
+  device-alarm state were checked on the emulator. Junha's question prompted this more specific
+  account of what had been verified.
+- **Effect on later requests:** actual emulator UI inspection was stated explicitly alongside
+  regression/E2E checks. No new code commit was needed for this follow-up; the existing
+  verification is documented at `4939c8e` above.
+
+## 11. [10-18 19:57] Rechecking the configuration behind a blocker
+
+> 학습 자동화에 필요한 DB 접속 정보가 `backend/.env`에 있는지 다시 확인해줘.
+
+(Recheck whether `backend/.env` contains the database connection settings needed for
+automated training.)
+
+- **Context:** the agent was waiting for production DB connection information while preparing
+  R-3. Junha asked it to check the local file again, then asked whether the existing
+  `DATABASE_URL` could be used despite the different Actions-secret name.
+- **Output:** a fresh read confirmed that `backend/.env` and its Postgres `DATABASE_URL` were
+  configured. The agent explained that `TRAINING_DATABASE_URL` was the GitHub secret mapped to
+  Django's `DATABASE_URL`; the local key did not need changing. Secret values were not printed.
+- **Human operation:** Junha registered the Actions secret himself, then asked the agent to
+  confirm the registration and connection. He later questioned the 03:17 default and requested
+  a run near 23:00 (`0c1c360`: 23:17 KST).
+- **Verification returned:** real dry-run/train checks followed. The
+  [manual train run](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/39124213969)
+  succeeded with 13 preparation observations and one active global artifact; legacy records
+  without raw route history did not produce a route correction. Its event is
+  `workflow_dispatch`, so this evidence does not prove an actual scheduled run.
+  [Recorded checks](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/0c1c360/docs/iter2/daily-training.md).
+
+## 12. [10-19 00:22] A final verification gate before delivery
+
+> main 반영 전에 최종 검증을 한 번 더 진행하고, 문서 최신화와 불필요한 내용 정리까지 마무리해줘.
+
+(Before merging into main, run one more final verification, update the documents and finish
+removing unnecessary material.)
+
+- **Context:** BE-20's weekly recurrence/app integration was in progress. Junha had already
+  required before/after checks, regressions, full E2E and actual emulator UI inspection.
+- **Condition set by Junha:** one more final verification and document cleanup before delivery.
+- **Output:** Codex reran the final backend/JVM checks and a fresh full local replay E2E. At
+  `58dbda0`, 1,250 backend tests and 677 Android JVM tests passed; the local replay E2E
+  passed in 596.8 seconds. The four-job CI also passed on that commit. The final weekday-selection,
+  individual-OFF and deletion screenshots were opened and checked.
+  [Feature and verification record](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/58dbda0/docs/iter2/weekly-recurrence.md)
+  / [CI run](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/39141443383).
+- **What the check covered:** the final source included earlier review fixes for moved/past
+  recurrence instances and preserved historical plans. Agent reviews had found those cases;
+  this final rerun checked the corrected result. The run used a disposable DB/replayed routes,
+  with emulator UI evidence. It did not establish physical-phone or current production behavior.
 
 ---
 
-## 10. Prompt revisions, full text
+## 13. Prompt revisions, full text
 
 ### LLM summary: 10-18 17:47 → 17:51
 
