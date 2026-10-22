@@ -108,7 +108,7 @@ Attached: the Iteration 2 schedule. The message began with the PM's frontend tas
 log (not reproduced here) and went on:
 
 > 대체적으로 수정할 내용들인데, 우리는 figma에 UI랑 실제 화면에 보이는 프론트 작업까지가 작업 범위인거야.<br>
-> 회원가입할 때 초기 시간 설정에서 +5 등 관련해서는, 지금 우리 앱을 보면 스케줄 선택할 때 시간 설정을 누르면 시계 형태로 dial이 나와서 시간을 설정하게 되어 있는데, 이걸 회원가입할 때 초기 시간 설정에도 똑같이 도입하면 좋을 것 같아.<br>
+> 회원가입할 때 초기 시간 설정에서 +5 등 관련해서는, 지금 우리 앱을 보면 스케줄 선택할 때 시간 설정을 누르면 시계 형태로 dial이 나와서 시간을 설정하게 되어 있는데, 이걸 회원가입할 때 초기 시간 설정에도 똑같이 도입하면 좋을 것 같아.
 
 (These are mostly changes; our scope runs to the UI in Figma and the screens. For the "+5"
 controls in the sign-up time setting: picking an event's time already opens a clock dial, so use
@@ -119,29 +119,27 @@ arrival?
 - **Decided by Kim Jinho:** the scope; the clock dial at sign-up; a prose summary, with the key
   left to him; recording what the app sends and receives; the research question
 - **Handed to AI:** a Kiro workflow in three parts: A (the PM's screen items), B (reports), C (data
-  logging). Each part's design and code were reviewed in separate sessions and passed tests, lint
-  and a build before commit
+  logging). Each part's design and code were reviewed in separate sessions and had to pass tests,
+  lint and a build
 - **Output:** A `ac29183` … `5a41095`; B `4e693e6` … `7a0c920`; C `71c9f0d` … `5d0416f`, then
   three review fixes (`3bc5a88`, `8390e8c`, `6c3caad`). The reviews' two HIGH design findings (A)
-  and two blocking code findings (B) were fixed before commit (main page, section 3). Figma
+  and two blocking code findings (B) were fixed in the same run (main page, section 3). Figma
   F-0~F-13 (`a153148`). The sensor research, presented in the
   [Oct 17 log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Oct-17-Meeting-Log)
-- **Next decision:** at 19:23, answering the agent's question whether to push: "지금까지 내용을
-  안전하게 front-iter2 브랜치에 커밋해줘" (commit everything so far to front-iter2, safely). On
-  10-16 he had the research rewritten short: "해당 .md를 핵심 내용만 잘 정리해서 간력하게 다시
-  작성해줘", "말투는 ~다를 써" (keep only the core points; write in the plain -da style). The PM
-  merged `front-iter2` into `main` on 10-17 (`74fe59e`)
+- **Next decision:** on 10-16 he had the research rewritten short: "해당 .md를 핵심 내용만 잘
+  정리해서 간력하게 다시 작성해줘", "말투는 ~다를 써" (keep only the core points; write in the plain -da
+  style). The PM merged `front-iter2` into `main` on 10-17 (`74fe59e`)
 
 ### 6.2 [10-18 17:37] Map previews and accuracy, from a screenshot
 
 Attached: a route drawn from SNU Building 301.
 
 > 전에 우리가 도보랑 자전거에 대해선 경로 선택하면 지도에 경로가 나오게 했는데, 이걸 다른 방법을(자동차 등)에도 적용해줘.<br>
-> 추가로, 경로가 정확한지 봐줘. 사진1은 서울대학교 301동에서 이동하는 걸 보여준건데, 좌표가 많이 엇나간 것 같아 개선해줘
+> 추가로, 경로가 정확한지 봐줘. 사진1은 서울대학교 301동에서 이동하는 걸 보여준건데, 좌표가 많이 엇나간 것 같아 … 개선해줘
 
 (Choosing a walking or cycling route already shows it on the map; do the same for the other modes,
 such as car. Also check that the route is accurate. Picture 1 shows a trip from SNU Building 301,
-and the coordinates look far off. Fix it.)
+and the coordinates look far off. … Fix it.)
 
 - **Decided by Kim Jinho:** map previews for every mode, and the screenshot as the standard to meet
 - **Handed to AI:** why the line was off, the fix, the server change for car and transit paths,
@@ -169,9 +167,9 @@ Calendar can be linked.)
 
 Follow-up, 12 minutes later:
 
-> 수정할 수 있는건 일단 해놔, 구글이랑 카카오만 해두자
+> 수정할 수 있는건 일단 해놔. … 구글이랑 카카오만 해두자
 
-(Do what can be fixed for now. Leave Everytime alone; just Google and Kakao.)
+(Do what can be fixed for now. … Just Google and Kakao.)
 
 - **Decided by Kim Jinho:** Google and Kakao only; no Everytime and no `.ics` import yet
 - **Output:** calendars with sync off dropped from the list, an "if a calendar is missing" guide,
@@ -183,39 +181,30 @@ Follow-up, 12 minutes later:
 > 집에서 벗어난 지 한참됐는데 계속 준비중이라고 떠서요ㅠ<br>
 > 라고 팀원이 말했는데, 처리해줘
 
-> github에서 최신 버전을 쭉 가져온 다음에, 한 번 확인해봐
+(A teammate said: "I left home a while ago, but it keeps saying 'preparing'." Handle it.)
 
-(A teammate said: "I left home a while ago, but it keeps saying 'preparing'." Handle it. Pull the
-latest from GitHub first, then check.)
+- **Handed to AI:** finding the cause, the fix and its tests
+- **Output:** three causes: before departure the app reads Wi-Fi and cell locations to save battery,
+  and once home Wi-Fi dropped, every fix was over the 50 m limit and discarded; the stage stayed at
+  the last "home" state when fixes stopped; events without tracking showed "preparing" from the
+  alarm time alone. Fix (`ef584bf`): two coarse fixes more than 1 km from home, after subtracting
+  their error, count as on the way, with no departure time recorded; GPS after 2 minutes without a
+  usable fix; "preparing" only with a fix from the last 2 minutes; gray "알람 꺼짐" (alarm off) and
+  "출발 확인 안 됨" (departure not confirmed) states. 21 new unit tests and an emulator test with
+  mock locations (`TripCoarseFixTest`); records and Figma F-17 (`54acde8`)
 
-- **Handed to AI:** merging the latest `main`, finding the cause, the fix and its tests
-- **Output:** `main` merged into `front-iter2` (`67fb0a1`). Three causes: before departure the app
-  reads Wi-Fi and cell locations to save battery, and once home Wi-Fi dropped, every fix was over
-  the 50 m limit and discarded; the stage stayed at the last "home" state when fixes stopped;
-  events without tracking showed "preparing" from the alarm time alone. Fix (`ef584bf`): two coarse
-  fixes more than 1 km from home, after subtracting their error, count as on the way, with no
-  departure time recorded; GPS after 2 minutes without a usable fix; "preparing" only with a fix
-  from the last 2 minutes; gray "알람 꺼짐" (alarm off) and "출발 확인 안 됨" (departure not
-  confirmed) states. 21 new unit tests and an emulator test with mock locations
-  (`TripCoarseFixTest`); records and Figma F-17 (`54acde8`)
-
-Follow-ups, 14:00 and 14:06:
-
-> 그러면 제일 최신을 main에 통합해줘.<br>
-> 출발, 도착 관련해서 팀원이랑 상의 전에 이미 새로운걸 다 푸시한거야? 대답만. 어떻게 했는지까지
+Follow-up, 14:06:
 
 > 와이파이를 안쓰는 유저는? 데이터만 쓰는 유저.<br>
 > 집에서 1km를 넘어야 이동중 판정이라고?
 
-(Then merge the latest into main. Did you already push the new departure and arrival behavior
-before the team discussed it? Just answer, and say how. What about users who don't use Wi-Fi, only
-mobile data? Does it really take 1 km from home to count as on the way?)
+(What about users who don't use Wi-Fi, only mobile data? Does it really take 1 km from home to
+count as on the way?)
 
-- **Output:** yes, to `front-iter2` only. The agent named the conflict: the BE-24 decision (10-17)
-  keeps the departure rule, and 1 km was its own, unmeasured value, chosen from the code without
-  asking the teammate for logs. It held the `main` merge and offered three options. On the second
-  question: the normal rule is unchanged (150 m out twice, or 80 m in 60 s); 1 km applies only to
-  fixes that used to be discarded
+- **Output:** the normal rule is unchanged (150 m out twice, or 80 m in 60 s); 1 km applies only to
+  fixes that used to be discarded, and the agent had set it without measurement. Asked about the
+  change that afternoon, it also said the fallback departs from the BE-24 decision (10-17), which
+  keeps the departure rule, and left the change to the team
 - **Decided by the team:** keep the change. Kim Jinho checked it on his phone, and Kim Sooyeon
   merged `front-iter2` into `main` on 10-20 (`4cdba2d`)
 

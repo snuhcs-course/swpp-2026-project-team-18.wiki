@@ -15,7 +15,7 @@ Exporter, with the API key, the demo password and names redacted, and read as so
 _(export pending)_. Neither is attached. Kim Jinho's Kiro history was read from the session files
 Kiro keeps on his PC: the 34 prompts he typed in the main session (10-13 ~ 10-22) with the agent's
 replies, and the 19 workflow-step sessions they started on 10-13, whose reports were checked
-against the commits they named._Park Junha: add how you reviewed yours._
+against the commits they named. _Park Junha: add how you reviewed yours._
 
 ---
 
@@ -41,13 +41,13 @@ feedback list (Oct 17 log), which demo segments to keep, and the slides. AI-writ
 **Kim Jinho, not handed to AI:** what to build beyond the PM's list (the clock dial at sign-up, a
 prose summary, recording what the app sends and receives), the scope cuts (Everytime and `.ics`
 import left out, the multi-user frames set aside in Figma), the checks on his phone, and the LLM
-key, which he entered himself. Kiro made the 30 commits under his name and pushed them to
-`front-iter2` once its checks passed. They carry no AI trailer; the code they add is marked with
-255 `Partly AI-generated (Claude)` comments. `main` merges were the PM's (`74fe59e`, `4cdba2d`).
+key, which he entered himself. The AI-written code in his commits is marked with 255
+`Partly AI-generated (Claude)` comments; the commits carry no AI trailer. `main` merges were the
+PM's (`74fe59e`, `4cdba2d`).
 
 ## 2. Prompt History (excerpt)
 
-Kim Sooyeon → Claude, verbatim. Other members: prompt log, sections 6–7.
+Kim Sooyeon → Claude (1–3) and Kim Jinho → Kiro (4–7), verbatim. Park Junha: prompt log, section 7.
 
 1. [10-14 19:07] "앱 사용해보니까 도착 관련 처리가 잘 안 되는 것 같아. 현재 도착 처리가 어떻게
    되어있는지 확인해줘. 프론트와 백 구분해서." → four suspects with `file:line`, which went into the
@@ -59,6 +59,22 @@ Kim Sooyeon → Claude, verbatim. Other members: prompt log, sections 6–7.
    '이동 기록 없음' 이렇게 떠. 와이파이가 연결 안 돼서 그럴 수도 있는데, 원인을 알려줘" →
    narrowed to the route-refresh path, where a bug was found and fixed in PR #4 (`4733124`); prompt
    log 7
+4. [10-13 10:32] "회원가입할 때 초기 시간 설정에서 +5 등 관련해서는, 지금 우리 앱을 보면 스케줄 선택할 때
+   시간 설정을 누르면 시계 형태로 dial이 나와서 시간을 설정하게 되어 있는데, 이걸 회원가입할 때 초기 시간
+   설정에도 똑같이 도입하면 좋을 것 같아." → the event's clock dial, reused for prep time at sign-up and
+   in settings (`ab25817`), one of the PM's items built in a Kiro workflow with separate design and
+   code reviews; prompt log 6.1
+5. [10-18 17:37, with a screenshot] "…추가로, 경로가 정확한지 봐줘. 사진1은 서울대학교 301동에서 이동하는
+   걸 보여준건데, 좌표가 많이 엇나간 것 같아 … 개선해줘" → Kakao's route was right and the app placed it
+   wrong: the static-map scale was half the real one. Fixed in `e8339ea`, matching Kakao's coordinate
+   conversion at 7 points; prompt log 6.2
+6. [10-18 20:41, after a survey of calendar sources] "수정할 수 있는건 일단 해놔. … 구글이랑 카카오만
+   해두자" → a calendar list without calendars whose sync is off, and Google and Kakao guides
+   (`aa0b9d1`); Everytime left out; prompt log 6.3
+7. [10-19 12:24] "집에서 벗어난 지 한참됐는데 계속 준비중이라고 떠서요ㅠ 라고 팀원이 말했는데, 처리해줘" →
+   three causes, two in how coarse location fixes were handled after leaving home and one in what the
+   screen showed without tracking, fixed in `ef584bf` with 21 unit tests and an emulator test; the
+   team kept the new rule after weighing it against BE-24; prompt log 6.4
 
 ## 3. What AI Did Well
 
@@ -68,12 +84,12 @@ Kim Sooyeon → Claude, verbatim. Other members: prompt log, sections 6–7.
   green on all four jobs ([run 82](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/39523533156)).
 - **Root causes from code and logs.** The infinite loading (10-12) took under five minutes: a token
   refresh deadlocked on a second 401, shown by the logcat line where the refresh never returned.
-- **Review steps that caught problems before commit** (Kim Jinho; prompt log 6.1). In the 10-13
+- **Separate review steps that caught problems early** (Kim Jinho; prompt log 6.1). In the 10-13
   workflow, each part's design and code were reviewed in separate sessions. They sent back two HIGH
   design findings (a text-color rule that contradicted its own test and would have recolored most
   transit lines; a flow change that would have broken two end-to-end QA tests) and two blocking
   code findings (the LLM key would follow redirects; no per-user cap on summary calls). All four
-  were fixed before the gate (tests, lint, build) and the commit.
+  were fixed before the code passed the gate (tests, lint, build).
 - **Fixes checked against an outside reference** (Kim Jinho; prompt log 6.2, 8). The new map
   projection agreed with Kakao's coordinate conversion within 1 mm at 7 points. The summary model
   was chosen by sending 23 models from 13 vendors through the server's own summary checks: the
@@ -88,7 +104,7 @@ Kim Sooyeon → Claude, verbatim. Other members: prompt log, sections 6–7.
 | 10-18: the AI-reflection slide used the Phase A contrast rule as proof that code and tests share a misunderstanding | That case was caught in design review, before any test ran | Kim Sooyeon asked when and where it happened | It corrected itself and proposed `ebd9569` |
 | 10-21: three causes in turn for the silent alarm | The server plan was fine (09:18), and the app was used at 10:36 | Her facts, then a read-only account check | A real bug fixed (PR #4); the cause is still unconfirmed |
 | 10-17: repository tests from `b7b519c` broke once both iter2 branches merged | Written against the pre-merge API | `main` CI went red | Fixed the same day (`73859f8`) |
-| 10-19: the "still preparing" fix changed the departure rule and pushed it to `front-iter2` (prompt log 6.4) | The BE-24 decision (10-17) keeps the departure rule; the 1 km fallback was the agent's own, unmeasured value, and the causes were read from code without the teammate's logs | Kim Jinho asked whether it had gone out before the team discussed it | `main` merge held until the team agreed; merged on 10-20 (`4cdba2d`) |
+| 10-19: the "still preparing" fix changed the departure rule without asking the team (prompt log 6.4) | The BE-24 decision (10-17) keeps the departure rule; the 1 km fallback was the agent's own, unmeasured value, and the causes were read from code without the teammate's logs | Kim Jinho's questions about the new rule that afternoon | Held for the team, which agreed to keep it |
 | 10-18: route lines drawn about twice as far from the map center as the roads (prompt log 6.2) | The static-map scale from Iteration 1 had been measured on a map with markers, which Kakao re-zooms to fit them, so the scale was half the real one | Kim Jinho's screenshot from Building 301 | Fixed the same day for every map screen (`e8339ea`) |
 | 10-13: the LLM client's code comment said a call stays within gunicorn's 60 s, with 8 s allowed per connection stage | OpenRouter keeps the connection alive while the model writes, so no stage times out; calls of 48 s and 65 s went through | Response times in the 10-19 model comparison | Open: a 15 s overall limit is proposed; past 60 s, gunicorn drops the report request |
 | 10-19: the summary check (written 10-13) rejected "세분화" as a number word | It read "세분" as "세 분" (three minutes) | Repeated summaries on one week's data | Open: a fix for number words is proposed |
@@ -134,8 +150,8 @@ left on `.git` (GitHub Desktop lost the repo) and two overwritten images, which 
   and check where a number came from before it goes into the wiki.
 - Commit or drop AI fixes left in a working tree: the token-refresh fix from 10-12
   (`AuthInterceptor.kt`) was still uncommitted on 10-21 and a suspect in the silent alarm.
-- Before a push, have the agent list the team decisions a change touches: the departure change
-  crossed BE-24 and came out only when Kim Jinho asked.
+- Before a change reaches the team, have the agent list the team decisions it touches: the
+  departure change crossed BE-24 and came out only when Kim Jinho asked.
 - Give the agent what only people know, such as who issued a key or what the teammate's
   notification said. The departure causes were read from code alone; the notification text was
   asked for only after the fix.
