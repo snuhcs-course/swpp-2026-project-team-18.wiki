@@ -6,7 +6,6 @@
 | 1.1 | 2026-10-22 | Kim Jinho's part: review method, sections 1–5 and 7; prompt log 6–8 and 10 |
 | 1.2 | 2026-10-22 | Park Junha's verification questions and evidence; prompt log 9–12, revisions moved to 13 |
 | 1.3 | 2026-10-22 | How Kim Sooyeon's history was reviewed, as done |
-| 1.4 | 2026-10-22 | Cut to about one page; the details stay in the prompt log |
 
 Written by: Kim Sooyeon (PM, QA) · Contributors: Kim Sooyeon, Kim Jinho, Park Junha<br>
 Tools used: Claude (Opus), Kiro (Opus, Fable), Codex Desktop (`gpt-6.1-sol`)<br>
