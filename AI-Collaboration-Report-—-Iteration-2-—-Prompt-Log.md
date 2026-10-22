@@ -1,10 +1,10 @@
 # AI Collaboration Report — Iteration 2 — Prompt Log
 
 Prompts for [AI Collaboration Report — Iteration 2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-2),
-quoted verbatim as Kim Sooyeon sent them to Claude Code (sections 1–5, 8) and as Kim Jinho sent
-them to Kiro (section 6 and "LLM key" in section 8), with an English gloss. The main page shows
-versions the PM edited for readability; where the wording differs, this page is the record.
-Outputs are summarized with their commits.
+quoted verbatim as Kim Sooyeon sent them to Claude Code (sections 1–5, 11) and as Kim Jinho sent
+them to Kiro (sections 6–9, and "LLM key" in section 11), with an English gloss; cuts are marked
+"…". The main page shows versions the PM edited for readability; where the wording differs, this
+page is the record. Outputs are summarized with their commits.
 
 ---
 
@@ -97,12 +97,7 @@ days ago. The event-type list is stuck loading too; the alarm was for the 11:00 
   I pressed "recalculate" at 10:36)
 - **Output:** PR #4, merged (`4733124`). Why 09:18 did not ring is still open
 
-## 6. Kim Jinho
-
-Kiro (agentic IDE) on Claude Opus 5.5: one main session for the workspace and, on 10-13, Kiro
-workflows whose steps ran as separate sessions. Quoted verbatim; cuts are marked "…".
-
-### 6.1 [10-13 10:32] The PM's frontend list, handed to a workflow
+## 6. [10-13 10:32] The PM's frontend list, handed to a workflow
 
 Attached: the Iteration 2 schedule. The message began with the PM's frontend tasks from the Oct 12
 log (not reproduced here) and went on:
@@ -130,7 +125,7 @@ arrival?
   정리해서 간력하게 다시 작성해줘", "말투는 ~다를 써" (keep only the core points; write in the plain -da
   style). The PM merged `front-iter2` into `main` on 10-17 (`74fe59e`)
 
-### 6.2 [10-18 17:37] Map previews and accuracy, from a screenshot
+## 7. [10-18 17:37] Map previews and accuracy, from a screenshot
 
 Attached: a route drawn from SNU Building 301.
 
@@ -151,7 +146,7 @@ and the coordinates look far off. … Fix it.)
   paths (`798d300`, request R-10); records (`8aa5341`); Figma F-14. Kim Jinho then checked it on
   his phone
 
-### 6.3 [10-18 20:30] Calendar sources, then the scope
+## 8. [10-18 20:30] Calendar sources, then the scope
 
 > 캘린더 연동 종류는 뭐가 있어? 에브리타임 연동 되는지, google calender 연동 되는지, 카카오 캘린더 연동 되는지 쭉 봐봐
 
@@ -176,7 +171,7 @@ Follow-up, 12 minutes later:
   and a note that TalkCalendar can't be imported (`aa0b9d1`); records and Figma F-16 (`5d485c6`).
   Kim Jinho then checked it on his phone
 
-### 6.4 [10-19 12:24] A teammate's "still preparing" report
+## 9. [10-19 12:24] A teammate's "still preparing" report
 
 > 집에서 벗어난 지 한참됐는데 계속 준비중이라고 뜬다고 팀원이 말해줬는데, 에뮬레이터 연결해서 원인 파악 후 보고해줘<br>
 
@@ -207,14 +202,14 @@ count as on the way?)
 - **Decided by the team:** keep the change. Kim Jinho checked it on his phone, and Kim Sooyeon
   merged `front-iter2` into `main` on 10-20 (`4cdba2d`)
 
-## 7. Park Junha
+## 10. Park Junha
 
-_To be added by Park Junha: tool and model, two to four prompts quoted verbatim with date and time,
-and what came of each (commit or document)._
+_To be added by Park Junha as sections 10 onward, like the entries above: tool and model, two to
+four prompts quoted verbatim with date and time, and what came of each (commit or document)._
 
 ---
 
-## 8. Prompt revisions, full text
+## 11. Prompt revisions, full text
 
 ### LLM summary: 10-18 17:47 → 17:51
 
