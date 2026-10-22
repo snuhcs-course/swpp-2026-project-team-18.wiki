@@ -109,19 +109,10 @@ log (not reproduced here) and went on:
 
 > 대체적으로 수정할 내용들인데, 우리는 figma에 UI랑 실제 화면에 보이는 프론트 작업까지가 작업 범위인거야.<br>
 > 회원가입할 때 초기 시간 설정에서 +5 등 관련해서는, 지금 우리 앱을 보면 스케줄 선택할 때 시간 설정을 누르면 시계 형태로 dial이 나와서 시간을 설정하게 되어 있는데, 이걸 회원가입할 때 초기 시간 설정에도 똑같이 도입하면 좋을 것 같아.<br>
-> DB 작업도 좀 해야할 것 같아. … 앱을 사용하면서 입력되는 데이터들, 앱을 사용하면서 오가는 데이터는 전부 DB 어딘가에 기록이 되었으면 좋겠어.<br>
-> … API코드는 학교에서 아직 미제공인데, .env에 자리만 만들어두면 내가 나중에 채워줄게.<br>
-> 지금 레포트는 단순 수치랑 분석만 보여주는데, 실제 레포트처럼 줄글로 분석한 내용을 요약해줬으면 좋겠어.<br>
-> …<br>
-> 이건 다 워크플로우로 넘겨서 작업시켜둬. 그러면서 너는 직접할게 따로 있어. …
 
 (These are mostly changes; our scope runs to the UI in Figma and the screens. For the "+5"
 controls in the sign-up time setting: picking an event's time already opens a clock dial, so use
-the same dial at sign-up. We need DB work too. … Everything entered or exchanged while using the
-app should be recorded somewhere in the DB. … The school hasn't issued the API key yet; leave a
-slot in .env and I'll fill it in. The report shows only numbers and analysis; summarize the
-analysis in prose, like a real report. … Hand all of this to a workflow. Meanwhile there's
-something for you to do directly. …) The message closed with a research request: arriving at
+the same dial at sign-up.) The message closed with a research request: arriving at
 Building 302 is not arriving at the classroom, so which phone sensors could detect departure and
 arrival?
 
@@ -146,11 +137,11 @@ arrival?
 Attached: a route drawn from SNU Building 301.
 
 > 전에 우리가 도보랑 자전거에 대해선 경로 선택하면 지도에 경로가 나오게 했는데, 이걸 다른 방법을(자동차 등)에도 적용해줘.<br>
-> 추가로, 경로가 정확한지 봐줘. 사진1은 서울대학교 301동에서 이동하는 걸 보여준건데, 좌표가 많이 엇나간 것 같아.. 지도는 정확성이 생명이야. 개선해줘
+> 추가로, 경로가 정확한지 봐줘. 사진1은 서울대학교 301동에서 이동하는 걸 보여준건데, 좌표가 많이 엇나간 것 같아 개선해줘
 
 (Choosing a walking or cycling route already shows it on the map; do the same for the other modes,
 such as car. Also check that the route is accurate. Picture 1 shows a trip from SNU Building 301,
-and the coordinates look far off. A map lives or dies by accuracy. Fix it.)
+and the coordinates look far off. Fix it.)
 
 - **Decided by Kim Jinho:** map previews for every mode, and the screenshot as the standard to meet
 - **Handed to AI:** why the line was off, the fix, the server change for car and transit paths,
@@ -178,7 +169,7 @@ Calendar can be linked.)
 
 Follow-up, 12 minutes later:
 
-> 수정할 수 있는건 일단 해놔. 에브리타임 관련해선 일단 하지 말고, 구글이랑 카카오만 해두자
+> 수정할 수 있는건 일단 해놔, 구글이랑 카카오만 해두자
 
 (Do what can be fixed for now. Leave Everytime alone; just Google and Kakao.)
 
