@@ -6,7 +6,7 @@
 | 1.1 | 2026-10-22 | Kim Jinho's part: review method, sections 1 and 3–7, prompt log 6 and 8 |
 
 Written by: Kim Sooyeon (PM, QA) · Contributors: Kim Sooyeon, Kim Jinho, Park Junha<br>
-Tools used: Claude (Opus), Kiro<br>
+Tools used: Claude (Opus), Kiro (Opus, Fable)<br>
 Full prompt log: [AI Collaboration Report — Iteration 2 — Prompt Log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-2-%E2%80%94-Prompt-Log)
 
 **How we reviewed the history.** Kim Sooyeon's eleven Claude threads (10-12 ~ 10-21) were read in
