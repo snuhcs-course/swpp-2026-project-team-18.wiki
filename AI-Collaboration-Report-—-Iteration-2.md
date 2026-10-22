@@ -15,8 +15,7 @@ Exporter, with the API key, the demo password and names redacted, and read as so
 _(export pending)_. Neither is attached. Kim Jinho's Kiro history was read from the session files
 Kiro keeps on his PC: the 34 prompts he typed in the main session (10-13 ~ 10-22) with the agent's
 replies, and the 19 workflow-step sessions they started on 10-13, whose reports were checked
-against the commits they named. API keys, the account e-mail and the home address are left out;
-the files are not attached. _Park Junha: add how you reviewed yours._
+against the commits they named._Park Junha: add how you reviewed yours._
 
 ---
 
