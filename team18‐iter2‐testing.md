@@ -7,6 +7,7 @@
 | 2.0 | 2026-10-18 | Iteration 2: Test Responsibility & Schedule; Unit & Integration Testing plan (frameworks, coverage targets by layer, exclusions, commands) and first results on `main` `11a8081` |
 | 2.1 | 2026-10-20 | App View layer measured on a device (14.2%, target 15%): device coverage turned on, `jacocoDebugAndroidTestReport` task, emulator CI job reports it |
 | 2.2 | 2026-10-21 | Contract suites run once with a Kakao key (282 passed, 0 failed); end-to-end run on `main` `7080e51`: all 5 UI tests passed after three test fixes |
+| 2.3 | 2026-10-23 | Checked against `main` `e3698d7`: the daily training workflow's test job added to the schedule, pull requests #3 and #4 described, and the test counts on `main` now added next to the 10/18 measurement |
 
 Status: ✅ met · ⚠️ below target
 
@@ -38,8 +39,9 @@ coverage gaps.
 4. Backend tests that send a request through the Django test client carry
    `@pytest.mark.integration`. `backend/conftest.py` fails any test whose marker doesn't match
    what it actually did, so the unit and integration counts below can't drift.
-5. No test reaches the shared server, the shared database or a paid external API. CI has no
-   secrets.
+5. No test reaches the shared server, the shared database or a paid external API. The CI
+   workflow has no secrets. The only secret in the repository is the database URL of the daily
+   training job (2.2), which trains models and is not a test.
 
 ### 2.2 When
 
@@ -47,6 +49,7 @@ coverage gaps.
 | --- | --- | --- |
 | Every push to `main` and every pull request (GitHub Actions, [`ci.yml`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/.github/workflows/ci.yml)) | Four jobs in parallel: backend pytest with coverage; app–server contract (8 HTTP suites against a live local server); app unit tests with coverage, lint and debug build; app integration tests with coverage on an API 34 emulator | All four jobs. Lint blocks errors only |
 | Before a feature branch is merged into `main` | The same four suites on the developer's machine (commands in 3.5) | All four |
+| Every pull request that touches the learning code, and before every daily training run at 23:17 KST ([`train-models.yml`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/.github/workflows/train-models.yml)) | The `verify` job: the `prediction` tests and the plan-history and estimator tests on a fresh test database | `verify`; the training job doesn't start without it |
 | Before each iteration demo, and after changes to alarms or trip tracking | End-to-end flows through `qa/demo/run.py` on an emulator | Every step |
 | End of each iteration | Coverage re-measured from the CI reports; Results on this page updated | — |
 
@@ -61,7 +64,9 @@ flowchart LR
 ```
 
 In Iteration 2 the team works on `front-iter2` and `back-iter2`, and the PM merges them into
-`main`; pull-request reviews were not used. `main` has no branch protection yet, so the merge rule
+`main`. Two merges went through pull requests, both with CI and without a review: #3 (daily
+training, from `back-iter2`) and #4 (keeping the last alarm when a route recompute fails).
+`main` has no branch protection yet, so the merge rule
 is kept by the team rather than enforced by GitHub: a push that turns `main` red is fixed before
 any other work. When the two branches were merged on 2026-10-17 (`26fd3a2`), the repository tests
 no longer compiled against the new API; `73859f8` fixed them the same day. 
@@ -107,7 +112,7 @@ into computation and API. All targets are **line coverage**.
 | --- | --- | --- | --- |
 | App — Model: Domain | `domain/**`: alarm arithmetic, arrival verdicts, route progress | 80% | The core calculations. Pure Kotlin, so tests are cheap |
 | App — Model: Data | `data/**`: repositories, DTOs and interceptors, the local cache | 60% | Repositories take their API in the constructor, so fakes reach them. Room and preference code is reached only on a device |
-| App — ViewModel | `ui/**/*ViewModel.kt` | 30% | ViewModels create their own dependencies (`HomeViewModel` is 3,100 lines), so the JVM can't construct them without Robolectric. Rules are moved into pure state and decision classes and tested there |
+| App — ViewModel | `ui/**/*ViewModel.kt` | 30% | ViewModels create their own dependencies (`HomeViewModel` is over 3,000 lines), so the JVM can't construct them without Robolectric. Rules are moved into pure state and decision classes and tested there |
 | App — View | the rest of `ui/**`: composables and screen helpers | 15%, measured on a device | Layout is cheaper to check with device tests and manual review; only the key screens get tests |
 | App — Platform | `alarm`, `sensing`, `background`, `calendar` | 30% | The decision logic is already pure and tested. Services and receivers need a device and are covered end to end |
 | Backend — Computation | `planning`, `prediction`, `routing` | 90% | Distributions, learning and route arithmetic decide the alarm time |
@@ -206,6 +211,12 @@ per-layer tables are in each run's job summary, and the HTML reports are uploade
   PC's emulator (Medium Phone, API 37) at `8148108`, which has the same app code as `11a8081`, with
   `enableAndroidTestCoverage` turned on; the 33 device tests passed again
 - **Commands:** as in 3.5
+- **On `main` now** (`e3698d7`, 2026-10-23): weekly recurring events, the calendar-link screen,
+  the daily training workflow and the alarm fix of PR #4 came after this measurement and brought
+  their own tests. Backend 1,257 passed (721 unit, 536 integration), Computation 93.5%, API 95.6%,
+  total 94.8% (local run, Python 3.13); 729 JVM `@Test` methods and the same 33 device tests. CI
+  [run 84](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/39552082663)
+  passed all four jobs. App coverage was not measured again; the tables below stay at `11a8081`
 
 ### 4.1 Summary
 
