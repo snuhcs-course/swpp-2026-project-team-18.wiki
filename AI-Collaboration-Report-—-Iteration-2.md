@@ -6,6 +6,7 @@
 | 1.1 | 2026-10-22 | Kim Jinho's part: review method, sections 1–5 and 7; prompt log 6–8 and 10 |
 | 1.2 | 2026-10-22 | Park Junha's verification questions and evidence; prompt log 9–12, revisions moved to 13 |
 | 1.3 | 2026-10-22 | How Kim Sooyeon's history was reviewed, as done |
+| 1.4 | 2026-10-23 | Data-layer coverage matched to the Testing page (65.3%); CI run on the current `main` |
 
 Written by: Kim Sooyeon (PM, QA) · Contributors: Kim Sooyeon, Kim Jinho, Park Junha<br>
 Tools used: Claude (Opus), Kiro (Opus, Fable), Codex Desktop (`gpt-6.1-sol`)<br>
@@ -49,9 +50,9 @@ Junha's pass conditions, the Actions secret and the training time. AI-written co
 
 ## 3. What AI Did Well
 
-- **A plan carried out and verified** (Kim Sooyeon). In five days the Data layer went from 17.0% to
-  56.4% line coverage, the backend split into 702 unit and 522 integration tests, and
-  `train_models` reached 100%; CI is green ([run 82](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/39523533156)).
+- **A plan carried out and verified** (Kim Sooyeon). In two days (10-16 to 10-18) the Data layer went from 17.0%
+  to 65.3% line coverage, the backend split into 702 unit and 522 integration tests, and
+  `train_models` reached 100%; CI is green on `main` ([run 84](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/39552082663)).
 - **Separate review sessions** (Kim Jinho). Two HIGH design findings and two blocking code
   findings were fixed before the gate; the map fix matched Kakao's own conversion at 7 points.
 - **Evidence on request** (Park Junha). After rechecks and a final rerun at `58dbda0`, all 13
