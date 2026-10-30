@@ -10,6 +10,7 @@
 | 1.3 | 2026-10-08 | Reorganized along the course template. Each user story now carries its acceptance tests (AT-28 to AT-32 added for the five stories that had none). Non-functional requirements grouped by quality attribute, with availability and scalability items added. The UI section describes each screen's inputs, transitions and failure handling. Travel correction described as per route, not per user. Statuses re-checked against `main` `85ab870` |
 | 2.0 | 2026-10-18 | Iteration 2 (app 0.11.0, `main` `8148108`). Route candidates grouped by mode with the fastest preselected and a guide sentence; walking and cycling routes open a map preview. Arrival is confirmed on entering 100 m instead of a 2-minute stay. Adding an event resets that day's manual alarm switches. Weekly report redesigned, with a day detail screen (⑨) and an LLM-written summary that falls back to a fixed sentence. Added US-27 to US-29, AT-33 to AT-39 and N46 to N49; statuses re-checked |
 | 2.1 | 2026-10-23 | Statuses re-checked against `main` `e3698d7`. Weekly repeat built (US-29, AT-39). Calendar link screen ⑱ after sign-up and calendar switches in ⑯; import lists only linked calendars (US-12, AT-40). Every route mode opens a map preview. A failed route lookup during a recompute keeps the last alarm (N50). Departure also from coarse fixes far from home; trip progress no longer says "preparing" without evidence. Test counts updated |
+| 3.0 (draft) | 2026-10-30 | Iteration 3, in progress (source 0.14.0, `main` `af9f8c7`). Stories from the 10/22 and 10/26 meetings and the server work so far: a safety buffer learned from lateness (US-30), prep time learned from GPS departures (US-31), manual arrival (US-32), marking an event as not attended (US-33), prep when leaving from somewhere other than home (US-34), more than one home (US-35). Social sign-in and event editing are ready on the server but not in the app (US-1, US-3). Up to five transit routes, and a default route from past choices (US-9). App logo (section 7). Added AT-41 to AT-51 and N51 to N53. Only the stories touched in Iteration 3 were re-checked |
 
 Status: ✅ done · 🚧 partial · ❌ not started
 
@@ -21,7 +22,8 @@ A normal alarm asks for a clock time, so the user has to add up preparation, tra
 safety margin in their head, and people misjudge all three. JustInTime asks instead how
 sure the user wants to be of arriving on time (τ, for example 0.90 for a class and 0.99 for
 an exam) and works backwards from the event: the alarm is the event start minus a
-10-minute buffer minus the τ-quantile of preparation plus travel time. Travel comes from
+safety buffer (10 minutes at first, then adjusted nightly from the user's own lateness)
+minus the τ-quantile of preparation plus travel time. Travel comes from
 Kakao routes, corrected by trips observed on the same route, and preparation is learned
 from one tap per finished routine block. The alarm rings on a locked screen and after a
 reboot even when the server is down, and departure and arrival are recorded automatically
@@ -84,6 +86,12 @@ plain-language summary. Done on the emulator as of 0.11.0 against a local server
 the same automated UI run (signing up, adding an event, alarm, routine, GPS departure and
 arrival, report).
 
+**Iteration 3 goal**: make the alarm learn from what is already recorded, and let the user
+correct what the app gets wrong: a safety buffer and a prep time learned without extra taps,
+editing an event after its alarm is set, a manual arrival when GPS misses it, marking a
+morning as not attended, and more than one home. Status at the end of the iteration: _to be
+filled in_.
+
 ### 5.1 User Stories
 
 Each story follows `As a <role>, I want <capability>, so that <benefit>` and carries at
@@ -93,15 +101,18 @@ are the candidates for the user acceptance test and are frozen after Iteration 3
 never reused; new stories and tests take the next free number. AT-28 to AT-32 were added
 in 1.3 from the task lists in the full specification so that every story has a test; they
 will be refined when their iteration starts. Statuses were re-checked against `main`
-`e3698d7` on 2026-10-23 (version 2.1).
+`e3698d7` on 2026-10-23 (version 2.1); the stories touched in Iteration 3 were re-checked
+against `main` `af9f8c7` on 2026-10-30 (version 3.0 draft).
 
 #### Iteration 1: Vertical slice
 
 **US-1** As a user, I want to sign in with email and password, so that my alarm data stays mine.<br>
-Status: 🚧 email only; the server checks the password rules and requires terms consent
+Status: 🚧 email in the app; the server checks the password rules and requires terms consent. Since 3.0 the server also accepts Kakao and Google sign-in, but the app's social buttons still show a notice
 
 - **AT-1** ✅ *Given* an unused email · *When* signing up · *Then* 201 with a JWT pair and a profile, and the consent time is stored; a reused email, no terms consent, or a password that fails the rules (8+ characters, letters and digits) → 400. The 11th sign-up attempt from one IP within an hour, successful or not → 429 with a Korean message and `Retry-After`, and no account is created
 - **AT-2** `[CORE]` ✅ *Given* user A's event · *When* user B requests it by id · *Then* **404, not 403**; 403 would reveal that the id exists
+- **AT-41** 🚧 server ready · *Given* an ID token from the Kakao or Google SDK · *When* the app sends it to `POST auth/social/{provider}` · *Then* a linked account gets 200 with a JWT pair; a new one gets 201 with terms consent, or 400 `social_terms_required` without it and no account is created; an email already used by another sign-in method gets 409 and the accounts are not merged. The app's buttons still show "준비 중" (coming soon)
+- **AT-__** _To be written: email account features (raised on 10/22)_
 
 **US-2** As a new user, I want to set my home and usual prep time once, so that I don't enter them per event.<br>
 Status: ✅
@@ -109,10 +120,10 @@ Status: ✅
 - **AT-3** ✅ *Given* an account with no home · *When* opening Home · *Then* a banner asks for a home and plans stay `no_home`; saving a home recomputes them. A usual prep time outside 5–240 min is rejected by the server too (400 with a Korean reason on that field), and nothing else in the request is saved
 
 **US-3** As a student, I want to add an event with time, category, destination and route, so that I get an alarm right away.<br>
-Status: 🚧 a saved event can't be edited
+Status: 🚧 a saved event can't be edited in the app; the server is ready (since 3.0). Editing was asked for again at the 10/26 meeting, and the edit screen's layout is still to be decided
 
 - **AT-4** ✅ *Given* a home is set · *When* creating an event with a place · *Then* the response carries its `alarm_plan`; without a place the status is `no_place` and no time is invented. An origin and destination less than 50 m apart → 400, shown under the destination field
-- **AT-26** ❌ server `PATCH` ready · *Given* a saved event · *When* changing its time, place or route in the app · *Then* the server recomputes and the new alarm replaces the old one
+- **AT-26** ❌ server `PATCH` ready; since 3.0 a change of time or τ recomputes without a route lookup, and moving an event to another day resets that day's manual switches · *Given* a saved event · *When* changing its time, place or route in the app · *Then* the server recomputes and the new alarm replaces the old one
 
 **US-4** As an over-bufferer, I want the alarm broken into prep, travel and buffer, so that I can trust it and sleep longer.<br>
 Status: ✅
@@ -149,10 +160,12 @@ Status: ✅
 - **AT-10** `[CORE]` ✅ (N10 not met) · *Given* an event with shower, hair and clothes blocks · *When* unchecking hair · *Then* the alarm moves later by that block and its line disappears
 
 **US-9** As a commuter, I want to choose among transit, walk, bicycle and car routes, so that I decide whether avoiding a transfer is worth 4 minutes.<br>
-Status: ✅ grouped by mode (up to 4 car, 3 transit, 1 walk, 1 bicycle) with the fastest preselected; 🚧 the server still asks Kakao for one car route (four car options planned), and times are not yet matched to the target arrival time or actual service hours
+Status: ✅ grouped by mode (up to 4 car, 5 transit since 3.0, 1 walk, 1 bicycle) with the fastest preselected; 🚧 the server still asks Kakao for one car route (four car options planned), times are not yet matched to the target arrival time or actual service hours, and the default from past choices (AT-43) is not used by the app yet
 
 - **AT-11** ✅ *Given* route candidates for an event · *When* choosing "27 min, bus, 0 transfers" · *Then* the plan uses that route and 27 min; with no choice, the faster of transit and walking
 - **AT-37** ✅ *Given* an origin and a destination · *When* opening ⑬ Route choice · *Then* candidates are listed per mode tab, the fastest one across all modes is already selected, each card shows a guide sentence built only from the route data (origin → destination, mode and distance, the roads taken by car or the lines taken by transit, minutes), transit cards carry "최단 시간 / 최소 비용 / 최소 환승" (fastest / cheapest / fewest transfers) badges, and every candidate opens its map preview: tapping a car, walking or cycling card, or "지도로 보기" (view on map) on a transit card
+- **AT-42** ✅ *Given* a Kakao response with many transit routes · *When* opening ⑬'s transit tab · *Then* up to five routes are listed: first the best on each axis (fastest, fewest transfers, least walking, subway only, bus only, mixed, cheapest), then routes with lines not shown yet, leaving out routes 1.5× or 20 minutes slower than the fastest from those extra slots. Routes that differ only by the bus taken are one card listing every bus, and a route the user chose keeps driving the alarm while Kakao still returns it, even after it drops out of the five (added in 3.0)
+- **AT-43** 🚧 server ready · *Given* events with routes the user chose · *When* opening ⑬ for a new event · *Then* the most recent choice to the same destination (within 100 m) is preselected, or else the fastest route of the mode chosen most often in the last 10 choices (`preferred_key`); the app still preselects the fastest route (`fastest_key`)
 
 **US-10** As a user, I want one tap per finished prep block, so that the app learns my pace.<br>
 Status: ✅
@@ -227,6 +240,38 @@ Status: ✅ weekly, chosen by weekday on ⑫; changing or ending the whole serie
 
 - **AT-39** ✅ (in the app an occurrence can be deleted but not moved, AT-26) · *Given* a class repeating every Monday and Wednesday · *When* saving it · *Then* occurrences for the next 7 days are created, each with its own alarm and switch, and skipping or moving one occurrence leaves the others unchanged; a deleted occurrence doesn't come back when the list is reloaded
 
+**US-30** As a user who is late more often than the app promised, I want the safety buffer to adjust itself, so that the margin fits how I actually travel.<br>
+Status: ✅ server, in the nightly training (added in 3.0)
+
+- **AT-44** ✅ *Given* at least 3 mornings decided since the last adjustment (the latest 10 are used) · *When* the nightly training runs · *Then* the buffer grows by the median minutes late (1–5) when the user was late at least twice and at least once more than the plans promised (Σ(1 − on-time probability)), shrinks by 2 minutes when no morning was late and every arrival came before the planned arrival, and stays otherwise. It starts at 10 and stays within 4–15 minutes, each change is stored with its reason, and the next 7 days of alarms are recomputed without a route lookup
+
+**US-31** As a user who forgets to tap prep blocks, I want my prep time learned from when I dismiss the alarm and leave home, so that the alarm adapts without extra taps.<br>
+Status: ✅ server (added in 3.0)
+
+- **AT-45** ✅ *Given* mornings at home where the alarm was dismissed and a GPS departure followed · *When* computing the next alarm · *Then* dismissal to departure is used as the prep time ahead of block taps and the onboarding value, counting only mornings within 0.5–1.5× of the prep time the user set. Block taps below 0.5× the block's minimum or above 1.5× its maximum, or later than that event's GPS departure, are left out
+
+**US-32** As a user whose arrival GPS missed (indoors, for example), I want to mark my arrival myself, so that the morning still counts.<br>
+Status: 🚧 the server accepts manual arrivals; the app has no button yet (asked for on 10/22 and 10/26; added in 3.0)
+
+- **AT-46** 🚧 server ready · *Given* a trip with no GPS arrival · *When* the user taps "도착" (arrived) · *Then* a `manual` arrival is uploaded even without a location; the weekly report scores the morning with it, and travel learning doesn't use it. A GPS arrival for the same event wins, and a tap more than 1 hour after the event start or more than 5 minutes ahead of the server's clock is not used
+- **AT-47** ❌ *Given* a departure or an arrival already detected automatically · *When* the trip screen is shown · *Then* the "출발" (departed) or "도착" (arrived) button is disabled. The departure button currently stays on screen
+- **AT-48** ❌ *Given* a trip left open (the user never left, or GPS never confirmed the arrival) · *When* the daily cleanup job runs · *Then* the open record is closed. _The rule is to be decided_
+
+**US-33** As a student whose class is cancelled, I want to mark the event as not attended, so that the morning doesn't count as late or skew learning.<br>
+Status: 🚧 server only (added in 3.0)
+
+- **AT-49** 🚧 server ready · *Given* an event marked not attended (`POST events/{id}/skip`) · *When* its day comes · *Then* its alarm doesn't ring and the next event that day becomes the first alarm; the event is left out of the weekly report (counted in `skipped_count`), calibration, buffer adjustment and learning. `DELETE events/{id}/skip` restores it with the same plan and no route lookup. The app has no button yet
+
+**US-34** As a user who sleeps somewhere other than home, I want the prep time included when I leave from there, so that the alarm still leaves time to get ready.<br>
+Status: 🚧 server only (added in 3.0)
+
+- **AT-50** 🚧 server ready · *Given* an event with an origin other than home · *When* `include_prep` is set to `true` · *Then* the alarm moves earlier by the prep time and the departure time stays, without a route lookup. `null` keeps the rule from before (prep only when leaving from home) and `false` leaves prep out even from home. The app has no switch yet
+
+**US-35** As a user who sometimes stays at another home (my parents', for example), I want to keep more than one home, so that alarms on those days start from the right place.<br>
+Status: ❌ planned at the 10/26 meeting
+
+- **AT-51** ❌ _To be written once the design is decided_
+
 #### Iteration 4: Group rooms and hardening
 
 **US-20** As a friend in a group, I want each member to get their own alarm from one appointment, so that people farther away wake earlier.<br>
@@ -266,7 +311,7 @@ Status: ❌
 ## 6. Non-functional Requirements
 
 Grouped by quality attribute. IDs come from the full specification, so some numbers are
-skipped; new items take the next free number (N51 onward). Some acceptance tests double as
+skipped; new items take the next free number (N54 onward). Some acceptance tests double as
 checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N49).
 
 ### 6.1 Performance
@@ -306,6 +351,7 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 | N6 | A failed upload loses nothing: records stay on disk and are retried (up to 5 times, then on the next run) | ✅ |
 | N7 | Resent uploads add no rows | ✅ AT-8 |
 | N50 | A failed route lookup during a recompute (the 15-minute refresh or "다시 계산") keeps the last good alarm instead of clearing it; only a change to the event's inputs clears a plan | ✅ (added in 2.1) |
+| N51 | Trips left open (no departure, or no arrival after a GPS error) are closed by a daily job instead of staying open | ❌ planned at the 10/26 meeting (AT-48) |
 
 ### 6.5 Security and Privacy
 
@@ -318,6 +364,7 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 | N43 | Passwords have 8+ characters with letters and digits and aren't a common password, checked on the server; terms consent is stored with its time | ✅ AT-1 |
 | N44 | Sessions use short-lived access tokens (30 min) renewed by a refresh token (14 days) | ✅ |
 | N23 | Tokens are stored encrypted on the phone | ❌ plain SharedPreferences; required before release |
+| N52 | Logging out revokes the refresh token on the server (`POST auth/logout`; `POST auth/me/logout-all` for every device). Refresh tokens rotate once the app saves the new one | 🚧 server ready (added in 3.0); the app's logout doesn't call it yet, so rotation stays off |
 | N25 | Switching accounts never shows the previous user's local data | ✅ owner-stamped stores, audit tests |
 | N26 | Test and QA data never mixes into learning | 🚧 emulator verification data is cleaned up, but shared-server QA accounts (`qa-ui-…`) stay and training doesn't exclude them yet |
 | N47 | The LLM receives only the week's aggregate numbers from a fixed set of keys: no titles, places, addresses, coordinates, dates, emails or nicknames. Its key stays on the server | ✅ |
@@ -339,6 +386,7 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 | N38 | With the server or network down, registered alarms still ring and the event list and each alarm's reasoning still open from the last saved data, labeled with its age | ✅ offline cache |
 | N39 | The shared server sleeps after 15 min idle (free plan). The first request wakes it within about a minute, and the app says it is waking the server | ✅ waking notice, retries |
 | N30 | The running server version is visible (`/api/health`), and the app warns when the server is older than the app | ✅ |
+| N53 | If Render's free plan cuts out, the server moves to Google Cloud on its free credits | ❌ fallback agreed at the 10/26 meeting; not needed yet |
 
 ### 6.8 AI Output Quality
 
@@ -369,7 +417,12 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 The app's text is Korean. Button and message text is quoted as it appears, with an English
 gloss in parentheses.
 
+**App logo** (asked for on 10/22 and 10/26): ❌ the launcher icon is still Android's default.
+_Design to be added._
+
 ### 7.1 Wireframe
+
+_Iteration 3 board: to be added._
 
 ![Figma board, 2026-10-13](https://raw.githubusercontent.com/snuhcs-course/swpp-2026-project-team-18/main/docs/images/figma-board-iter2.png)
 
@@ -466,11 +519,12 @@ flowchart LR
 | --- | --- | --- | --- |
 | ③ Home ✅ | Upcoming events with their alarms; the next alarm on top. Events whose start has passed leave the list (they stay on the server for the report) | Tap an event or the next-alarm card → ④. Alarm switch per event: only the day's first alarm is on unless others are switched on. "+ 일정 추가" (add event) → ⑫. Avatar → ⑯. Cards: "아침 루틴 설정" (morning routine) → routine blocks, "캘린더에서 가져오기" (import from calendar), "주간 리포트" (weekly report) → ⑧, and "아침 기록 N개 남음" (N morning blocks left) → morning progress while a morning is under way | No home: banner "집 위치를 설정해야 알람이 계산됨" (set home to compute alarms) → ⑭. Offline: "오프라인 · 12분 전 정보" (offline, saved 12 min ago) shows the last saved data, registered alarms still ring, alarm switches can't be changed; tap to retry. Nothing saved and the load failed: "불러오지 못했음 · 눌러서 다시 시도" (couldn't load, tap to retry). An event without an alarm shows "알람 계산 불가" (alarm can't be computed); ④ gives the reason. Probability unknown: the probability line is left blank and ④ explains why |
 | ⑫ Add event ✅ | Creates an event; the server computes its alarm right away | Title (required). Date picker (past dates can't be picked) and start time (AM/PM, hour, minute). Type, which sets τ ("선택 안 함" uses the profile default). Repeat: weekday chips 월–일 ("선택한 날짜부터 매주 반복 / 앞으로 7일치 표시", weekly from the chosen date, the next 7 days shown); each occurrence becomes its own event with its own alarm and switch, and deleting one on ④ leaves the others. Origin: home by default, or search, map or "📍 현재 위치 사용" (use current location). Destination: search, map, or the "집" (home) button, which makes the current home the destination (for the trip back; a later home change applies to it). Route (optional): "경로 고르기" (choose route) needs an origin and a destination → ⑬; without a choice the server uses the faster of walking and transit. "일정 추가" (add) is enabled once the title is filled → ③ with "일정을 추가했습니다" (event added). Custom types show "준비 중" (coming soon) | No destination: saved, but ④ says travel can't be computed. A start time already past today: saved, but its alarm isn't registered. Current location unavailable: "현재 위치를 확인할 수 없음. 위치 권한과 GPS 를 확인하거나 직접 검색할 것" (check permission and GPS, or search) and the origin stays as it was. Changing the origin or destination drops the chosen route. Origin and destination less than 50 m apart: the server's reason ("출발지와 도착지는 50m 이상 떨어져…", origin and destination must be at least 50 m apart) right under the place fields. Save failed (for example, a place outside Korea): the server's message under the field it concerns, and the form keeps its values |
-| ⑬ Route choice 🚧 | Kakao route candidates grouped by mode: up to 3 transit, 1 walking, 1 cycling and (for now) 1 car route; four car options are planned. The fastest candidate across all modes is selected on arrival. Each card carries the server's guide sentence; transit cards show segment bars, lines with real-time arrivals, alternative buses and "최단 시간 / 최소 비용 / 최소 환승" badges; walking shows distance-based steps and kcal | Mode tabs; tap a candidate to select it. A car, walking or cycling card opens ⑬-e when tapped; a transit card is selected on tap and opens ⑬-e from "지도로 보기 ›" (view on map); "이 경로로 계산" (compute with this route) → back to ⑫ with the route set | Loading: "카카오에서 경로를 받아오는 중" (getting routes from Kakao). Failed: "경로를 불러오지 못했음 · 눌러서 다시 시도" (couldn't load, tap to retry). No route at all, or origin and destination too close: the server's reason with "출발지·도착지 다시 고르기" (choose the places again). A mode without a route says so; for short distances only walking is fetched: "가까운 거리라 도보 경로만 받아왔음" (close enough that only walking was fetched) |
+| ⑬ Route choice 🚧 | Kakao route candidates grouped by mode: up to 5 transit (3 before 3.0), 1 walking, 1 cycling and (for now) 1 car route; four car options are planned. The fastest candidate across all modes is selected on arrival; the server's default from past choices (AT-43) isn't used yet. Each card carries the server's guide sentence; transit cards show segment bars, lines with real-time arrivals, alternative buses and up to three of the "최단 시간 / 최소 비용 / 최소 환승 / 최소 도보" (fastest / cheapest / fewest transfers / least walking) badges; walking shows distance-based steps and kcal | Mode tabs; tap a candidate to select it. A car, walking or cycling card opens ⑬-e when tapped; a transit card is selected on tap and opens ⑬-e from "지도로 보기 ›" (view on map); "이 경로로 계산" (compute with this route) → back to ⑫ with the route set | Loading: "카카오에서 경로를 받아오는 중" (getting routes from Kakao). Failed: "경로를 불러오지 못했음 · 눌러서 다시 시도" (couldn't load, tap to retry). No route at all, or origin and destination too close: the server's reason with "출발지·도착지 다시 고르기" (choose the places again). A mode without a route says so; for short distances only walking is fetched: "가까운 거리라 도보 경로만 받아왔음" (close enough that only walking was fetched) |
 | ⑬-e Route map ✅ | One route candidate of any mode on a map, with "origin → destination" and its summary line (for walking, "1.2km · 1,600걸음 · 60kcal (거리 기반 추정)", distance-based estimate). Car and transit since 2.1 | Map gestures; "이 경로로 계산" → back to ⑫ with this route; back → ⑬ | No path coordinates: the ⑬ card says "지도 미리보기를 받지 못했음" (couldn't get the map preview) and doesn't open the map, but the route can still be chosen. A map image that fails to load doesn't block "이 경로로 계산" |
 | ⑰ Map pick ✅ | Picks a place on a map rendered by the server from Kakao static maps | Drag and pinch the map; "이 지역 재검색" (search this area); tap a numbered marker; "이 장소로 선택" (choose this place) → back to ⑫ or ⑭; current-location button; "카카오맵에서 평점·사진 보기" opens Kakao Map | Map image failed: the previous map stays with "탭하여 재시도" (tap to retry). No results in the area: "이 영역에는 결과가 없음. 지도를 옮기고 재검색할 것" (nothing here; move the map and search again) |
 | ④ Alarm decision ✅ | The alarm time and how it was computed: prep, travel and buffer, each labeled measured or fixed, the τ used and where it came from ("수업 일정 기본값", the class type's default), the on-time probability, the route map (④-a) and, while moving, trip progress (④-b). The travel line names its source: "카카오 경로 추정" (Kakao route estimate) or "카카오 추정 · 이동 기록 N회로 보정" (corrected by N trips) | Once the alarm is computed: "확인" (OK) → ③, "지각 위험 바꾸기" (change lateness risk) → ⑤, "다시 계산" (recompute). Always: "이 아침 할 일 고르기" (choose this morning's tasks) → event blocks, and "일정 삭제" (delete event) → ③, with no confirmation step yet. Map: drag, pinch, recenter | When the alarm can't be computed, a card gives the reason and there is no recompute button. No home: "이동 시간을 구하려면 출발지가 필요함…" (an origin is needed); setting home on ③ computes it right away. No place: "일정에 장소가 없어서 이동 시간을 구할 수 없음…" (no place, so no travel time); events can't be edited yet, so delete and add it again with a place. Route lookup failed: "경로 조회가 실패했음…" (maybe no stops nearby or a temporary error); delete and add it again with another mode or place. A recompute whose route lookup fails keeps the previous alarm. Chosen route gone: "고른 경로가 없어져 다른 경로로 계산함…" (computed with another route; picking again is more accurate). Probability unknown: "정시 도착 확률 · 아직 계산할 수 없음" (can't be computed yet) with the reason, e.g. "이동 시간은 경로 조회값 하나뿐임" (travel is a single route lookup), and "이동 기록이 쌓이면 변동성이 생김" (variability appears as trip records accumulate). Offline: opens from the last saved data |
 | ⑤ Risk choice ✅ | Lets the user choose a lateness risk instead of a time: "얼마나 안전하게 갈까?" (how safe do you want to go?). Shows the τ in use and its source, marked "자동 조정" (adjusted automatically) when the event type set it, then three options from the server: "안전" (safe, τ 0.97), "보통" (normal, 0.90) and "도박" (gamble, 0.65), each with its wake-up time and, when known, its on-time probability. Below them, "예상 총 소요시간 분포 · 모형 계산" (expected total duration, modeled) with "절반은 N분 이내 · 90%는 M분 이내" (half within N min, 90% within M min) | Tap an option, then "…로 계속하기" (continue with …): the choice is saved as the event's τ, the alarm is recomputed and re-registered → ④. Back → ④ without changes | Loading: "선택지 불러오는 중" (loading options). No spread yet or no computed plan: "선택지를 표시할 수 없음" (options can't be shown) with the server's reason, e.g. "소요시간의 변동 폭을 아직 몰라…" (the duration's spread isn't known yet), and the hint "루틴 블록에 최소~최대 범위를 넣으면 준비 시간 변동이 반영됨" (give routine blocks a min–max range to include prep variation). Load failed: "다시 시도" (retry). Options without a probability hide the number instead of guessing |
+| Event edit ❌ | Changes a saved event after its alarm is set (AT-26). The server side is ready; _the screen's layout is to be decided (10/26 meeting)_ | _To be written_ | _To be written_ |
 | Event blocks * ✅ | Which routine blocks this event's morning needs | Check or uncheck blocks. "저장하고 알람 다시 계산" (save and recompute) is enabled once something changed ("바뀐 항목 없음", nothing changed, otherwise) and recomputes only this event | Save failed: the server's message, and the checks stay as edited |
 | Routine blocks * ✅ | The morning routine as blocks with a min–max range. Editing a block doesn't move alarms already computed; "다시 계산" on ④ applies it | "항목 추가" (add item), or tap a block to edit: name (required, ≤ 40 characters, unique), min and max minutes (0–480, max ≥ min), drop cost ("없음 / 작음 / 보통 / 큼 / 불가", none to impossible), "병렬로 진행 가능" (can overlap other blocks), "새 일정에 기본 포함" (included in new events). "저장" (save); "항목 삭제" (delete; the block's observations go too) | An invalid field shows its reason under the field, e.g. "이름을 입력해야 한다." (name required) or "최대가 최소보다 작을 수 없다." (max can't be below min); a duplicate name shows the server's reason. Blocks whose measured time falls outside their range are flagged: "실측이 신고 범위를 벗어난 항목 N개" (N blocks outside their range) |
 | Calendar import * ✅ | Imports timed events of the linked calendars (⑱, ⑯) for the next 2 weeks | "권한 허용하기" (allow) for the calendar permission; with no calendar linked, "연동한 캘린더가 없음" (no calendar linked) and switches to link one here, which ⑯ shares; pick events (already imported ones start unchecked); "N건 가져오기" (import N) is enabled once one is picked → ③ with the result | No permission: a card explains that the app only reads the calendar and that events can be added by hand. Nothing to import: "가져올 일정이 없음" (all-day events are excluded). Load failed: "불러오지 못했음 · 눌러서 다시 시도". Events whose place isn't found are imported without an alarm |

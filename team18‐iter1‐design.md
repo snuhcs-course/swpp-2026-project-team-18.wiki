@@ -9,6 +9,7 @@
 | 1.2 | 2026-10-08 | Reorganized along the course template: external libraries and where each is used, architectural decisions compared with alternatives, app and server class diagrams, database schema with constraints, learning, caching, offline sync and concurrency rules. The verification section was removed; testing belongs in the Testing Documentation |
 | 2.0 | 2026-10-18 | Iteration 2 (app 0.11.0, `main` `8148108`). Added the OpenAI-compatible LLM (through OpenRouter) as an external service for the weekly summary, with the decisions around it. New server modules: risk options, plan history, weekly summary and LLM client, request log middleware. New tables `PlanRevision`, `AlarmLog`, `ApiRequestLog`, `WeeklySummary`, `LlmCall` and new columns `Event.destination_is_home`, `TripObservation.entered_at`, `AlarmPlan.travel_sample_count`. New endpoints `GET events/{id}/risk-options` and `POST alarm-logs/batch`; route candidates grouped by mode. Arrival on the first fix within 100 m; same-day switch reset on manual creation. New app screens (⑤ options, ⑬-e route map, ⑨ day detail) and the alarm log queue. Logging and retention rules |
 | 2.1 | 2026-10-23 | Checked against `main` `e3698d7`. Weekly recurring events (`EventRecurrence`, `Event.recurrence` and `recurrence_date`, `repeat_weekdays`). Calendar link (⑱, `CalendarLinkStore`). Route paths for every mode. Daily training on GitHub Actions, learning from the decision-time raw route minutes in `PlanRevision`. A failed route lookup on recompute keeps the last plan. Coarse-fix departure. CI with the emulator job |
+| 3.0 (draft) | 2026-10-30 | Iteration 3, in progress: server side checked against `main` `af9f8c7` (source 0.14.0). Kakao and Google ID-token sign-in (`SocialAccount`, PyJWT and cryptography) and refresh-token revocation (SimpleJWT `token_blacklist`). New tables `BufferAdjustment`, `SocialAccount`; new columns `Event.include_prep`, `Event.skipped_at`; a manual arrival may come without a location; `PlanRevision.trigger` adds `learning`. New endpoints `POST auth/logout`, `POST auth/me/logout-all`, `POST auth/social/{provider}`, `POST DELETE auth/me/social/{provider}`, `POST DELETE events/{id}/skip`; `PATCH events/{id}` recomputes by what changed. Learning: safety buffer from lateness, prep time from GPS departures, block taps filtered by range, alarms refreshed after training without a route lookup. Route choice: up to five transit routes, routes differing only by bus merged, a default from past choices. App: missed-alarm notice and the five-route limit; _the app screens for the rest are to be added_ |
 
 ---
 
@@ -90,7 +91,8 @@ calendar list (⑱, ⑯) and import.
 | --- | --- | --- |
 | Django 5.2 | ORM, migrations, admin, settings | all apps |
 | Django REST Framework 3.18 | Views and serializers, per-scope throttling, pagination (20 per page), one error format | `apps/*/views.py`, `apps/common/errors.py` |
-| SimpleJWT 5.3 | Access tokens (30 min) and refresh tokens (14 days) | `accounts/views.py` (`LoginView`), settings |
+| SimpleJWT 5.3 | Access tokens (30 min) and refresh tokens (14 days); since 3.0 its `token_blacklist` app keeps revoked refresh tokens | `accounts/views.py` (`LoginView`, `LogoutView`, `LogoutAllView`), `accounts/tokens.py`, settings |
+| PyJWT + cryptography (3.0) | Verifies Kakao and Google ID tokens (RS256) against the providers' public keys | `accounts/social.py` |
 | django-cors-headers | CORS headers | settings |
 | dj-database-url + psycopg 3 | `DATABASE_URL` parsing; Postgres driver with persistent connections (600 s) and health checks | settings |
 | python-dotenv | Loads `backend/.env` in development | settings |
@@ -108,6 +110,7 @@ Distributions are our own code (`planning/distributions.py`), not numpy.
 | --- | --- | --- |
 | Kakao APIs | Route candidates (transit, walk, bicycle, car), place and address search, reverse geocoding, static map images | `routing/clients.py` |
 | Seoul Open Data | Real-time subway and bus arrivals shown on route candidates | `routing/realtime.py` |
+| Kakao Login, Google Sign-In (3.0) | Social sign-in: the app sends the provider's ID token, and the server checks it against the provider's public keys (`kauth.kakao.com/.well-known/jwks.json`, `www.googleapis.com/oauth2/v3/certs`) and the audience in `KAKAO_NATIVE_APP_KEY` / `GOOGLE_WEB_CLIENT_ID`. The app side isn't built yet | `accounts/social.py` |
 | OpenAI-compatible chat completions (OpenRouter, `openai/gpt-4.1-mini`) | The weekly report's plain-language summary. Any compatible endpoint works through `OPENAI_BASE_URL`, `OPENAI_MODEL` and `OPENAI_API_KEY`; with none set, the template is used | `reports/llm.py`, called from `reports/summary.py` |
 | Neon | Postgres database | Django ORM |
 | Render | Hosting (Docker, free plan) | `render.yaml` |
@@ -389,13 +392,24 @@ classDiagram
   HomeViewModel --> BlockObservationQueue : one tap per block
 ```
 
+**Added or changed in 3.0**
+
+- **Missed alarm notice.** `ScheduledAlarmStore` keeps a copy of the registered alarms on disk,
+  and `MissedAlarms` finds one whose time passed without ringing (a force stop clears the
+  app's alarms) before its planned departure time. Home shows it on opening, without waiting
+  for the server, so trip tracking can still start that morning
+- Transit candidates on ⑬: up to five instead of three (`RouteOption`)
+- _To be added as the app work lands: the event edit screen, the "준비 시간 포함" (include
+  prep) switch, the "안 감" (not attended) button, the manual arrival button, Kakao and Google
+  sign-in through their SDKs, logout through the server, more than one home, and the app logo_
+
 #### 2.2.2 Server components
 
 | Django app | Responsibility |
 | --- | --- |
-| `accounts` | User (email login, terms consent), Profile (home, prep time, default τ), sign-up, live password check, JWT |
-| `events` | Event, Place, EventTag, weekly recurrence (`EventRecurrence`, `recurrence.py`), calendar import, alarm switch, the first-alarm-of-the-day rule and its same-day reset; home as destination; place search (addresses first, then place names), static maps, route candidates grouped by mode, live route, risk options |
-| `planning` | AlarmPlan and the alarm computation (`compute_and_store`), distributions, estimators, risk options, plan history (PlanRevision) |
+| `accounts` | User (email login, terms consent), Profile (home, prep time, default τ), sign-up, live password check, JWT; since 3.0 Kakao and Google sign-in (`SocialAccount`, `social.py`) and logout with refresh-token revocation (`tokens.py`) |
+| `events` | Event, Place, EventTag, weekly recurrence (`EventRecurrence`, `recurrence.py`), calendar import, alarm switch, the first-alarm-of-the-day rule and its same-day reset; home as destination; place search (addresses first, then place names), static maps, route candidates grouped by mode, live route, risk options; since 3.0 edits recomputed by what changed (`edits.py`), "not attended" (`EventSkipView`) and the default route from past choices (`route_preference.py`) |
+| `planning` | AlarmPlan and the alarm computation (`compute_and_store`), distributions, estimators, risk options, plan history (PlanRevision); since 3.0 the safety buffer from lateness (`buffers.py`, BufferAdjustment), prep samples from GPS departures (`prep_observations.py`) and recomputes without a route lookup (`refresh.py`) |
 | `routing` | Kakao client, Seoul real-time arrivals, RouteCorrection |
 | `routines` | Routine blocks, per-event selection, block observations |
 | `observations` | Departure and arrival observations; alarm log (ring, snooze, dismiss, silence, switch changes) |
@@ -619,6 +633,8 @@ erDiagram
   User ||--o{ WeeklySummary : "one per week"
   User ||--o{ LlmCall : "counts toward limits"
   User |o--o{ ApiRequestLog : "made (none = anonymous)"
+  User ||--o{ BufferAdjustment : "buffer changes"
+  User ||--o{ SocialAccount : "signs in with"
 
   User {
     bigint id PK
@@ -675,6 +691,8 @@ erDiagram
     float origin_lat "null = home"
     float origin_lng
     string origin_label
+    bool include_prep "null = by origin (3.0)"
+    datetime skipped_at "not attended (3.0)"
     datetime created_at
     datetime updated_at
   }
@@ -748,9 +766,9 @@ erDiagram
     bigint user_id FK
     bigint event_id FK
     string kind "depart or arrive"
-    string detector
+    string detector "gps or manual"
     datetime observed_at
-    float lat
+    float lat "may be null for manual (3.0)"
     float lng
     float accuracy_m
     float distance_m
@@ -860,6 +878,29 @@ erDiagram
     bool is_active
     datetime created_at
   }
+  BufferAdjustment {
+    bigint id PK
+    bigint user_id FK
+    int previous_minutes
+    int minutes "the latest row is the buffer"
+    string reason "late_more or unused"
+    int sample_count
+    int late_count
+    float expected_late "sum of 1 - on-time probability"
+    float mean_slack_minutes
+    float tightest_slack_minutes
+    float median_late_minutes
+    datetime created_at
+  }
+  SocialAccount {
+    bigint id PK
+    bigint user_id FK
+    string provider "kakao or google"
+    string subject "provider's user id"
+    string email
+    datetime created_at
+    datetime last_login_at
+  }
 ```
 
 `User` also owns `AlarmPlan`, `BlockObservation`, `TripObservation`, `PlanRevision` and
@@ -867,7 +908,9 @@ erDiagram
 those edges are left out of the diagram. `RouteCorrection` has no owner: corrections are
 per route and shared. The five tables added in 2.0, `EventRecurrence` (2.1) and the new
 columns are all new tables or columns with a database default, so older rows and older app
-versions keep working (N37).
+versions keep working (N37). The same holds for 3.0: `BufferAdjustment`, `SocialAccount`,
+SimpleJWT's two `token_blacklist` tables (outstanding and revoked refresh tokens; not in the
+diagram), `Event.include_prep` and `Event.skipped_at`.
 
 **Rules beyond the columns**
 
@@ -890,6 +933,14 @@ versions keep working (N37).
 | ApiRequestLog | One row per `/api/` request that matched a URL pattern; anonymous requests at most 2,000 a day per process. Passwords, tokens and coordinates are removed, `routes/live` responses aren't kept. Kept 30 days |
 | RouteCorrection | (route_signature, mode, hour_bucket, weekday_type) unique; factor 0.25–4.0; sd ≥ 0. Written by `train_models`; a full run deletes learned rows (`sample_count` > 0) it no longer produces and keeps hand-made ones (`sample_count` 0). Training and lookup read hour and weekday in the same local time (Asia/Seoul), so a UTC and a KST timestamp of the same moment pick the same row |
 | ModelArtifact | (user, version) unique; at most one active artifact per user and one active global artifact. Written by `train_models`; no endpoint serves it yet |
+| BufferAdjustment (3.0) | A row only when the buffer changes; with no row the buffer is 10 minutes. Stores the figures it decided on, so the reason stays readable after the rule changes; index (user, created_at). Written by `train_models` |
+| SocialAccount (3.0) | (provider, subject) unique and (user, provider) unique. An email already used by another sign-in method is never merged automatically (409) |
+
+_3.0 changes to existing tables:_ `Event.include_prep` (null = prep only when leaving from
+home) and `Event.skipped_at` ("not attended"; plans and observations are kept, and readers
+leave the event out). A `manual` `TripObservation` is accepted without a location, but only
+as a fallback: a GPS observation for the same event wins, and travel learning reads GPS
+only. `PlanRevision.trigger` adds `learning` for the recompute after training.
 
 **On the phone**
 
@@ -910,13 +961,13 @@ versions keep working (N37).
 #### 2.2.5 API
 
 Everything is under `/api/`, with `Authorization: Bearer <access>` except health,
-password check, sign-up and token endpoints.
+password check, sign-up, token, social sign-in and logout endpoints.
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST auth/password/check` · `POST auth/register` · `POST auth/token` · `POST auth/token/refresh` · `GET auth/me` |
+| Auth | `POST auth/password/check` · `POST auth/register` · `POST auth/token` · `POST auth/token/refresh` · `GET auth/me` · `POST auth/logout` · `POST auth/me/logout-all` · `POST auth/social/{kakao,google}` · `POST` `DELETE auth/me/social/{provider}` |
 | Profile | `GET` `PATCH` `PUT profile` |
-| Events | `GET` `POST events` · `GET` `PATCH` `DELETE events/{id}` · `POST events/{id}/recompute` · `GET events/{id}/risk-options` · `POST events/import` · `GET events/tags` · `GET` `PUT events/{id}/blocks` |
+| Events | `GET` `POST events` · `GET` `PATCH` `DELETE events/{id}` · `POST events/{id}/recompute` · `GET events/{id}/risk-options` · `POST` `DELETE events/{id}/skip` · `POST events/import` · `GET events/tags` · `GET` `PUT events/{id}/blocks` |
 | Places | `GET places/search` · `GET places/staticmap` · `GET places/reverse` |
 | Routes | `GET routes/candidates` · `POST routes/live` (current position, while moving) |
 | Observations | `POST observations/batch` · `GET observations` · `POST alarm-logs/batch` |
@@ -972,6 +1023,33 @@ Added or changed in 2.1:
   inside that window; `PATCH` and `DELETE events/{id}` change one occurrence
 - `routes/candidates` gives a simplified `path` to every candidate, so car and transit
   routes open the map preview too; Kakao isn't called more often
+
+Added or changed in 3.0 (server only so far; the app doesn't call these yet unless noted):
+
+- `auth/social/{provider}` takes `{id_token, terms_agreed, nickname}`: 200 for a linked
+  account, 201 for a new one, 400 `social_terms_required` without consent, 409
+  `social_email_in_use` when the email belongs to another sign-in method (never merged), 401
+  for a bad token and 503 when the provider's key isn't set. `/api/health` adds
+  `social: {kakao, google}`. Contract: [`docs/iter3/social-login-api.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/docs/iter3/social-login-api.md)
+- `auth/logout` takes `{refresh}` without an access token and revokes it (204, also when
+  already revoked); `auth/me/logout-all` revokes every live refresh token of the user.
+  Rotation (`JWT_ROTATE_REFRESH_TOKENS`) stays off until the app saves the rotated token.
+  Contract: [`docs/iter3/token-security-api.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/docs/iter3/token-security-api.md)
+- `PATCH events/{id}` compares values, not the fields sent: a new origin, destination or
+  route looks the route up again; a new time, τ or `include_prep` recomputes from the stored
+  route minutes; a title, label or switch doesn't recompute. Moving an event to another day
+  resets that day's manual switches. Contract: [`docs/iter3/event-edit-api.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/docs/iter3/event-edit-api.md)
+- `POST events` and `PATCH events/{id}` accept `include_prep` (`true`, `false`, `null`);
+  responses add `include_prep` and `prep_applies`. Contract: [`docs/iter3/include-prep-api.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/docs/iter3/include-prep-api.md)
+- `POST events/{id}/skip` marks an event as not attended and `DELETE` undoes it; responses
+  add `skipped` and `skipped_at`, and `reports/weekly` adds `skipped_count`. Contract:
+  [`docs/iter3/skip-event-api.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/docs/iter3/skip-event-api.md)
+- `observations/batch` accepts `detector: "manual"` arrivals without a location
+- `routes/candidates`: `transit` holds up to 5 (the app shows 5 since 0.14.0); badges add
+  "최소 도보" (least walking), at most three per card; candidates carry `member_keys` and
+  `minutes_max` when routes differing only by the bus were merged; `preferred_key`,
+  `preferred_mode` and `preferred_basis` give the default from past choices. Notes:
+  [`docs/iter3/transit-candidates.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/docs/iter3/transit-candidates.md)
 
 #### 2.2.6 Alarm computation and learning
 
@@ -1108,6 +1186,41 @@ classDiagram
 - **ModelArtifact** is a parameters-only JSON snapshot (global and per user) written by
   `train_models`. It is meant to let the app recompute locally when a block is toggled
   (N10) and while offline, without shipping a model file. No endpoint serves it yet.
+
+Added or changed in 3.0:
+
+- **Safety buffer** (`planning/buffers.py`). The model already covers the spread of prep and
+  travel at τ, so lateness the plan promised (1 − on-time probability) isn't the buffer's job;
+  counting it twice would raise the user's τ behind their back. The nightly training looks at
+  the mornings decided since the last change (the latest 10, at least 3), with the same
+  lateness definition as the weekly report and the plans in force at decision time. It adds
+  the median minutes late (1–5) when the user was late at least twice and at least once more
+  than Σ(1 − on-time probability), takes 2 minutes off when no morning was late and every
+  arrival came before the planned arrival, and otherwise leaves it. The range is 4–15 minutes
+  and the start 10. After a change it waits for 3 mornings on the new buffer, so a lag in the
+  travel correction isn't counted twice. Each change is a `BufferAdjustment` row
+- **Preparation from GPS departures** (`planning/prep_observations.py`). Alarm dismissal
+  (`AlarmLog`) to the GPS departure from home is that morning's prep time, recorded without
+  any tap, so the trust order is GPS departure > block taps > onboarding value; block taps
+  still split the total across blocks. Only mornings prepared at home and within 0.5–1.5× of
+  the prep time the user set are used (narrowed on 10-29 from 0.25–4×, which let in mornings
+  when the user went back to sleep). Block taps outside 0.5× the block's minimum or 1.5× its maximum,
+  later than the event's GPS departure, or on a "not attended" event are left out of both the
+  alarm and the training
+- **Recompute after training** (`planning/refresh.py`). Right after `train_models`, the next
+  7 days of alarms are recomputed from each plan's stored raw route minutes, without calling
+  Kakao (`PlanRevision.trigger = learning`); edits that only change the time or τ reuse the
+  same path
+- **Default route** (`events/route_preference.py`). The most recent choice to the same
+  destination (within 100 m, the arrival radius), or else the fastest route of the mode chosen
+  most often in the last 10 choices, ties going to the more recent; a weekly series counts once.
+  When that mode has no candidate, there is no default and the app falls back to `fastest_key`
+- **Manual arrival** (`observations/selection.py`). A tap is a fallback for a missed GPS
+  arrival: the report scores the morning with it, travel learning reads GPS only (a tap usually
+  comes after the real arrival), and a tap more than 1 hour after the event start or more than
+  5 minutes ahead of the server's clock is ignored
+- _Still to be designed: the daily cleanup of trips left open (N51) and more than one home
+  (US-35)_
 
 #### 2.2.7 Implementation decisions
 

@@ -16,9 +16,15 @@
 - [Design Documentation (v2.1)](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter1%E2%80%90design)
 - [Testing Documentation](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter2%E2%80%90testing)
 
+**Iteration 3**
+- [Requirements & Specifications (v3.0)](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter1%E2%80%90reqspec)
+- [Design Documentation (v3.0)](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter1%E2%80%90design)
+- [Testing Documentation](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter3%E2%80%90testing)
+
 **AI Collaboration Reports**
 1. [Iteration 1](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-1) · [prompt log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-1-%E2%80%94-Prompt-Log)
 2. [Iteration 2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-2) · [prompt log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-2-%E2%80%94-Prompt-Log)
+3. [Iteration 3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-3) · [prompt log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-3-%E2%80%94-Prompt-Log)
 
 **Meeting Logs**
 - [Sep 23](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Sep-23-Meeting-Log)
@@ -27,3 +33,4 @@
 - [Oct 12](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Oct-12-Meeting-Log)
 - [Oct 17](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Oct-17-Meeting-Log)
 - [Oct 22](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Oct-22-Meeting-Log)
+- [Oct 26](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Oct-26-Meeting-Log)
