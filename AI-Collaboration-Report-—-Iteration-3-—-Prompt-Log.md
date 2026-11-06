@@ -2,7 +2,7 @@
 
 Prompts for [AI Collaboration Report — Iteration 3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-3),
 quoted verbatim as Kim Sooyeon sent them to Claude (sections 1–2) and Park Junha to Claude Code
-(sections 3–4), with an English gloss. Kim Jinho's prompts are to be added. Times are KST; Park
+(sections 3–4), with an English gloss. Kim Jinho's prompts to Kiro (sections 5–16) are reworded; see the note above section 5. Times are KST; Park
 Junha's are given by date. Outputs are summarized with their commits.
 
 ---
@@ -120,3 +120,180 @@ author, and show who did what in a short table.)
   "unconfirmed". On the way it found the deployed server at 0.12.0 while `main` was 0.14.0, and the
   10-29 training run stopped at `migrate --check`
 - **Next decision:** the deploy lag went to the 11-02 meeting
+
+---
+
+Kim Jinho handed his items to Kiro in two long messages: the backend's todo with the team's Notion
+page on 11-01, and the Notion leftovers on 11-03. Sections 5–16 state each item as its own
+instruction, mostly in the words of the Notion page; they are not the messages as sent. Times run
+from the handover to the commit. One rule covered every screen (11-01 16:13, verbatim): "디자인적인 부분은
+figma에 먼저 쭉 작업을 한 뒤 실제 구현까지 하도록 해줘" (work out the design in Figma first, then implement it).
+
+## 5. [11-01 → 11-02 15:57] Past events on the upcoming list
+
+> 다가오는 일정에 같은 날 지난 알람이 계속 떠 있어. 도착 처리가 안 돼서 그런 건지 보고 고쳐줘. 그리고 왜 이렇게 느린지도 봐줘.
+
+(The upcoming list keeps showing alarms that already passed today. See whether arrival handling is
+the reason, and fix it. Also look at why it's so slow.)
+
+- **Output:** it was not arrival handling: the list was filtered only when Home loaded, as the
+  backend's todo had found. Home now reloads when you come back to it, at most once a minute, and
+  filters again when the next event starts or its trip ends. A started event stays until it arrives,
+  or until an hour after its start, and the server is asked only for events from five hours ago
+  (`12ba612`). Profile and events now load at the same time; the rest of the wait was left to the
+  backend. Unit tests `HomeListTest`; on the emulator the request carried `from` = now − 5 h
+
+## 6. [11-01 → 11-02 16:11] Departure and arrival buttons
+
+> 도착 판정을 버튼으로도 할 수 있게 해줘. 자동으로 도착이 판정되면 그 버튼은 비활성화하고. 출발로 자동 판정된 경우에도 '출발' 버튼이 계속 떠 있는데, 그것도 비활성화해줘.
+
+(Let me mark the arrival with a button too, and disable it once an arrival is detected
+automatically. The "출발" button also stays up after a departure is detected; disable that as well.)
+
+- **Output:** the app had no "출발" button. What kept coming back after leaving was the "기록 끝내기"
+  (finish the morning record) screen, so the tracking service now closes the morning record on a GPS
+  departure or an arrival (`12ba612`). "도착했어요" on the trip card and the tracking notification
+  records a manual arrival and disappears once any arrival exists. After a tap, GPS keeps listening
+  for three more minutes, because the server prefers a GPS arrival (`b5ef865`). Unit tests
+  `MorningCloseTest` and `ManualArrivalTest`; on the emulator the button showed during a trip
+
+## 7. [11-01 → 11-02 16:41] The "다시 계산" button and the applied-alarm card
+
+> 알람 결정 페이지에 '다시 계산' 버튼이 굳이 필요한지 봐줘. 그리고 '적용 알람' 부분은 정보가 너무 많아. 꼭 필요한 것만 남겨줘.
+
+(See whether the decision page really needs the "recalculate" button. And the "applied alarm" part
+has too much on it; keep only what's needed.)
+
+- **Output:** the button was no longer needed, because the server now recomputes after routine
+  changes and nightly learning; it is gone, and saving a routine reloads Home and the device alarms
+  (`83ec171`). The applied-alarm card keeps the alarm time and the on-time probability; the route
+  basis, the fallback warning and the computed time moved into the "계산 방법" card. On the emulator the
+  card showed only the time and the probability line
+
+## 8. [11-01 → 11-02 16:52] The default route
+
+> 경로 선택 화면에서 최단 후보 말고, 전에 골랐던 이동수단이 기본으로 선택되게 바꿔줘.
+
+(On the route choice screen, select the mode I chose before by default, not the fastest candidate.)
+
+- **Output:** the screen opens on the server's `preferred_key`, with a caption saying which kind it
+  is: the last pick for the same destination, else the most used mode. If neither exists, it opens
+  on the fastest (`9b5b35d`). In the same commit, routes that differ only by bus number became one
+  card listing every bus, as the backend's todo asked. Unit tests `RoutePreferenceTest`; on the
+  emulator the merged card listed both buses at each stop
+
+## 9. [11-01 → 11-02 17:05] Editing after the alarm is set
+
+> 알람을 정하고 나면 일정을 못 고쳐서 불편해. 고칠 수 있게 해줘. 수정 페이지 구성은 추천안으로 정하고, 나중에 팀이랑 바꿀 수 있게 정리해줘.
+
+(Once the alarm is set I can't edit the event, which is annoying. Make it editable. Lay out the edit
+page as you recommend, and write it down so the team can change it later.)
+
+- **Output:** "일정 수정" on the alarm decision screen opens the add screen in edit mode (`9616680`);
+  this layout is the AI's recommendation, listed in `front-iter3.md` for the team to confirm. Only
+  changed fields are sent, and clearing a field sends an explicit null. Changing the place or the
+  origin re-picks the route, and a recurring occurrence says that only this one changes. After
+  saving, the plan, Home and the device alarms refresh. Unit tests `EventEditPatchTest`; on the
+  emulator the screen opened filled in
+
+## 10. [11-01 → 11-02 17:05] Prep time when the origin is not home
+
+> 출발지가 집이 아니면 준비 시간이 아예 빠져. 친구 집처럼 다른 데서 자고 바로 나가는 날은 준비 시간이 들어가게 해줘.
+
+(When the origin isn't home, prep time is dropped altogether. On days I sleep somewhere else, like a
+friend's place, and leave from there, include it.)
+
+- **Output:** when the origin is not home, the add and edit screens show a switch "여기서 자고 출발해요 (준비
+  시간 포함)" (`9616680`). On sends `include_prep: true`; off sends null, so the server's usual rule
+  applies. Choosing one of the saved homes (section 14) turns it on
+
+## 11. [11-01 → 11-02 18:14] A faster route when running late
+
+> 이동 중에 지금 경로로 가면 늦을 것 같으면, 더 빨리 도착하는 경로로 바꾸자고 알려줘. 버스나 지하철을 타고 있을 때나 거의 다 왔을 때는 띄우지 말고.
+
+(If the current route will make me late during a trip, tell me to switch to one that arrives
+earlier. Not while I'm on a bus or subway, or when I'm nearly there.)
+
+- **Output:** when the server's live check says another route arrives earlier, the app shows one
+  heads-up notification per route and a card under the trip progress (`5f24a92`). Switching changes
+  this trip only (`POST /api/events/{id}/reroute`). It stays quiet while riding (6 m/s for two
+  minutes) and within 5 minutes or 400 m of arrival. Unit tests `RerouteAlertTest` and
+  `RerouteRepositoryTest`; on the emulator, a trip made late showed "지금 경로로는 20분 늦어요", and switching
+  returned 201
+
+## 12. [11-01 → 11-02 18:49] Iteration 2's four known bugs
+
+> iter2에서 남은 버그 네 개도 고쳐줘. 앱을 다시 켜면 도착 결과가 사라지고, 추적 서비스가 다시 시작되면 이동 중 상태랑 실시간 경로가 없어져. 지도는 응답이 느릴 때 연속으로 끌면 두 배로 움직이고, 살짝만 집어도 줌이 한 단계 바뀌어.
+
+(Fix the four bugs left from Iteration 2: the arrival result is gone after the app restarts; the
+moving state and the live route are lost when the tracking service restarts; the map moves twice as
+far when dragged repeatedly while a response is slow; and a small pinch changes the zoom a whole
+level.)
+
+- **Output:** arrivals are kept on the phone (three days, 30 entries) and filled in from the
+  server's arrival records. A restarted tracking service resumes the trip with its departure time,
+  and stops if the event has already arrived (`2412ccf`). Both maps share one gesture transform: on
+  release the camera moves to what was on screen, at the scale shown, and pinches under about 1.34×
+  in or 0.75× out keep the zoom level (`5cad0a6`). Unit tests `ArrivalLedgerTest`, `TripResumeTest`
+  and `MapCameraMathTest`; on the emulator one drag made one map request
+
+## 13. [11-01 → 11-02 19:51] The app logo
+
+> 앱 로고 만들어줘. 우리 앱 색으로 시안을 Figma에 몇 개 그려 보고, 추천하는 걸로 아이콘이랑 시작 화면에 넣어줘.
+
+(Make an app logo. Draw a few concepts in Figma in the app's colors, and put the one you recommend
+in the icon and the splash screen.)
+
+- **Output:** three concepts in Figma. The AI recommended concept A (a ring, a dot and a stopwatch
+  crown, in the accent color on the app's navy) and noted it for the team to change (`5206719`). It
+  became the adaptive and themed launcher icons and the Android 12+ splash, checked in emulator
+  screenshots
+
+## 14. [11-01 → 11-02 20:04] Several homes
+
+> 본가처럼 집이 바뀌는 경우도 쓸 수 있게 집을 여러 개 설정하게 해줘. 서버에 아직 집 목록이 없으면 일단 폰에 저장해서라도.
+
+(Let me set several homes, for when home changes, like my family's place. If the server has no home
+list yet, keep them on the phone for now.)
+
+- **Output:** Settings lists other homes under the default one, with "기본으로" and delete (`44fd887`).
+  They are kept on the phone per account, up to five, and shown first when choosing an origin;
+  choosing one includes prep time. "기본으로" makes it the server's home and keeps the old one in the
+  list. The server side became request R3-2. Unit tests `SavedHomesTest`
+
+## 15. [11-03 01:48 → 04:27] What is left in the Notion page
+
+> 노션의 내용에서 남은 할일을 파악해줘
+
+(Find what is still left to do in the Notion notes.)
+
+- **Handed to AI:** checking each item of the Notion page against the code and the commits
+- **Output:** a status for every item. Four frontend items were still open: email account features,
+  stops and a late cause on the trip screen, replanning before departure, and a check that "지각 위험
+  바꾸기" works. Figma F-36 ~ F-45, then `1afd2ba` (email format check, password toggles, the
+  remembered email, and the reset and change screens), `d536853` (stops and the late cause),
+  `579ca42` (a faster route offered before the alarm) and `c3235a7` (a route check at alarm
+  dismissal and before departure). The emulator check found the new stops card empty and fixed it
+  (`5adfeaa`), and saw the risk change work: 3:47 → 3:45 with "안전", τ 0.97, and the device alarm
+  moved. The server endpoints still missing became requests R3-9 ~ R3-11. Unit tests went from 877
+  to 950, after the review fixes (`d79fb67`)
+- **Decided by Kim Jinho:** frontend items only
+- **Next decision:** "새 커밋도 다 합치고…" (10:51): merged into `main` as `4cf02dd`, with the four CI jobs
+  green
+
+## 16. [11-01 → 11-03 04:06] Requests for the backend, written for an agent
+
+> 백엔드 작업자에게 요청할 건 agent-friendly하게 다듬어줘
+
+(Polish what we ask of the backend so an agent can work from it.)
+
+- **Handed to AI:** writing each server part the app could not do as a request the backend's agent
+  can implement as written
+- **Output:** `docs/iter3/backend-requests.md`, R3-1 ~ R3-11 (`96e5236`, `cd6b53f`). The requests
+  name the file and line they are about, or give the exact path, the request and reply JSON, and the
+  status and error codes, and each says what the app does until then. Among them: R3-9, the password
+  reset and change endpoints the new screens call; R3-7, a 15-second limit on the whole LLM call,
+  from the meeting's LLM feedback; R3-2, a saved-places API for several homes
+- **Next decision:** Kim Sooyeon's commits for nine of them came on 11-03 at 11:51 ~ 12:04
+  (`7a8ee13` … `99c8297`); the two left out were R3-4 (the console keys) and R3-5 (a setting to
+  switch on later). Her password routes use the app's paths as written

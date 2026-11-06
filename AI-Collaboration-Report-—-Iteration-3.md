@@ -5,16 +5,19 @@
 | 0.1 (draft) | 2026-10-30 | Structure; commit facts on `main` `af9f8c7` |
 | 0.2 | 2026-11-05 | Kim Sooyeon's part (backend), sections 1–7 |
 | 0.3 | 2026-11-06 | Park Junha's part (PM), sections 1–7 and prompt log 3–4; counts on `main` `5dc51ef` |
+| 0.4 | 2026-11-06 | Kim Jinho's part (frontend), sections 1–4, 6–7 and prompt log 5–16 |
 
-Written by: Kim Sooyeon (backend), Park Junha (PM) · Contributors: Kim Sooyeon, Kim Jinho, Park Junha<br>
-Tools used: Claude (Opus 5.5) in Claude threads and Claude Code; _Kim Jinho's tools to be added_<br>
+Written by: Kim Sooyeon (backend), Park Junha (PM), Kim Jinho (frontend) · Contributors: Kim Sooyeon, Kim Jinho, Park Junha<br>
+Tools used: Claude (Opus 5.5) in Claude threads and Claude Code; Kiro with Claude Opus 5.5 and Sonnet 5.5 and the Figma MCP server<br>
 Full prompt log: [AI Collaboration Report — Iteration 3 — Prompt Log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-3-%E2%80%94-Prompt-Log)
 
 **How we reviewed the history.** Kim Sooyeon: all seven backend Claude threads (10-26 ~ 11-04),
 agent replies included. They were checked against the progress log in the iteration 3 todo
 (entries 4-1 ~ 4-33) and the commits on `main`. Park Junha: his one Claude Code session in the
 desktop app (10-30 ~ 11-06), prompts and replies, checked against the wiki commits and the files
-it produced. Kim Jinho: _to be added_. Raw sessions are not attached.
+it produced. Kim Jinho: the local file of his Kiro main session, 34 prompts (11-01 ~ 11-04) with
+the replies, and the reports of its five workflow runs (31 step sessions), checked against the 24
+commits of `front-iter3` and `docs/iter3/front-iter3.md`. Raw sessions are not attached.
 
 ---
 
@@ -27,7 +30,7 @@ it produced. Kim Jinho: _to be added_. Raw sessions are not attached.
 | Kim Sooyeon · Claude | Accounts and events: manual arrival, event edits, Kakao/Google sign-in, token revocation, "not attended", the frontend's requests R3-1 ~ R3-11, event-create errors | `036b6e0` … `c4c8a61`, `7a8ee13` … `99c8297`, `6fb05e9` |
 | Kim Sooyeon · Claude | Checks: read-only queries on the production DB, the nightly training logs, the phone over adb | todo 4-17, 4-18 |
 | Park Junha · Claude Code | PM checks: the remaining-work list against the code (it became the TODO section of the 11-02 meeting log), which docs were stale (`b6a001b`), who made which commits, and the training failure of 10-29; the wiki's Iteration 3 structure (10-30) and its v3.0 update, test counts and coverage, and the submission files (11-06) | wiki `76d8980` and the 11-06 commit; prompt log 3–4 |
-| Kim Jinho · _tool to be added_ | App: everything in `front-iter3` (24 commits, 11-02 ~ 11-03), from the edit screen to social sign-in and the logo; Figma F-18 ~ F-45 | `12ba612` … `d79fb67`; [`docs/iter3/front-iter3.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/docs/iter3/front-iter3.md); _his part to be added_ |
+| Kim Jinho · Kiro (Opus 5.5, Sonnet 5.5) and the Figma MCP | App: every frontend item of the backend's todo and the team's Notion page in `front-iter3` (24 commits, 11-02 ~ 11-03): from the edit screen to social sign-in and the logo, then email account screens, stops and a late cause in transit, and replanning before departure; emulator checks against a local server; Figma F-18 ~ F-45; backend requests R3-1 ~ R3-11, the LLM feedback among them | `12ba612` … `d79fb67`, merged as `dbe38da` and `4cf02dd`; [`docs/iter3/front-iter3.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/docs/iter3/front-iter3.md); prompt log 5–16 |
 
 **Not handed to AI:** the policy numbers (buffer floor 4 min and default 5 min, the prep-learning
 window, grouping only on identical stop names, no in-transit alert when not late), pushes to `main`,
@@ -36,7 +39,11 @@ writes to the production DB. From 10-31, Kim Sooyeon made all commits herself (`
 the 24 earlier ones carry Claude as the author. Park Junha kept for himself the decision to keep
 Iteration 3 in the same requirements and design pages, leaving the `dev` branch out of the
 submission, the in-class heuristic evaluation, the hours in the schedule, and the approval of each
-wiki push. AI-written code is also marked by `Partly AI-generated (Claude)` comments (394 in `APP`
+wiki push. Kim Jinho kept the Figma-first rule, the frontend-only scope and every merge into
+`main`. The logo, the edit-screen layout and the trip thresholds were the AI's recommended picks,
+listed in `front-iter3.md` for the team to change. His 24 commits carry his own account as the git
+author because Kiro committed in his worktree. AI-written code is also marked by
+`Partly AI-generated (Claude)` comments (394 in `APP`
 and `backend` at `af9f8c7`, 639 at `5dc51ef`).
 
 ## 2. Prompt History (excerpt)
@@ -49,6 +56,9 @@ and `backend` at `af9f8c7`, 639 at `5dc51ef`).
 3. [10-30] Park Junha, on the team's remaining-work list: "여기서 실제로 지금 해결된거 / 안된거
    나눠서 간략하게 보고해줘." → a split into done, server only and not done, each with a commit or
    a file and line; it became the TODO section of the 11-02 meeting log
+4. [11-01 → 11-02 16:11] Kim Jinho (reworded): "…출발로 자동 판정된 경우에도 '출발' 버튼이 계속 떠 있는데, 그것도 비활성화해줘." →
+   the app had no such button; the screen that kept coming back after leaving was "기록 끝내기", and it
+   now closes on departure (`12ba612`)
 
 ## 3. What AI Did Well
 
@@ -68,6 +78,13 @@ and `backend` at `af9f8c7`, 639 at `5dc51ef`).
   whether the alarm time had passed, not because of arrival handling, as the list guessed. The same
   check traced the 10-29 training failure to the deploy lag (server 0.12.0, `main` 0.14.0), which the
   11-02 meeting confirmed.
+- **Checks on the emulator before review** (Kim Jinho). The app ran against a local server with a
+  throwaway database, never the shared server, and trips were driven with mock GPS. This caught two
+  of the AI's own bugs before review: tokens printed in debug logs (`30284f3`) and an empty stops
+  card (`5adfeaa`). It also confirmed that changing the lateness risk works.
+- **Meeting notes checked against the code** (Kim Jinho; prompt log 6). The meeting asked to disable
+  a "출발" button after an automatic departure. The AI found no such button, traced the complaint to
+  the "기록 끝내기" screen, and made that screen close on departure.
 
 ## 4. Hallucinations and Errors
 
@@ -78,6 +95,9 @@ and `backend` at `af9f8c7`, 639 at `5dc51ef`).
 | 10-30: the Iteration 3 testing draft said the work "went on `back-iter3`" | Claude's own check of the merge parents, before the draft was shown | One sentence; the server commits had gone straight to `main` |
 | 10-30: asked who did which work, it could only report the git author (Claude) and GitHub's push events, which listed no push for 13 of the 17 commits | Park Junha; the schedule's role table (backend: Kim Sooyeon) settled it on 11-06 | Authorship left "unconfirmed" in one report |
 | 11-06: a first draft marked the pre-departure check (AT-55) as seen on the emulator | Re-reading `front-iter3.md`, which says unit tests only | Corrected before the wiki push |
+| 11-02: tokens moved to Keystore-encrypted storage (`cf75443`), but the debug HTTP log still printed the `Authorization` header and token bodies | The AI's own emulator check that night | Fixed before the merge (`30284f3`) |
+| 11-02: two new Figma frames named "⑦ 변형" although they are login screens, and two captions copied from other frames | The AI's own Figma check against the docs (11-03) | Renamed on 11-03 |
+| 11-03: the new stops card looked up stops with the live route's key, which is never among the candidates from the origin, so it stayed empty | The emulator step of the same run | Fixed before review (`5adfeaa`) |
 
 ## 5. Prompt Revisions
 
@@ -99,6 +119,8 @@ and `backend` at `af9f8c7`, 639 at `5dc51ef`).
 - **Wiki and submission** (Park Junha): he read the wiki diff before each push and approved it in
   chat. The heuristic evaluation results and the hours and tokens in the schedule come from the
   team, not from the AI.
+- **Merges and pushes** (Kim Jinho): Kiro committed and pushed `front-iter3` itself, but merged into
+  `main` only when he said so (`dbe38da`, `4cf02dd`).
 
 ## 7. Takeaway for Iteration 4
 
@@ -107,3 +129,7 @@ and `backend` at `af9f8c7`, 639 at `5dc51ef`).
 - Before an AI-made threshold ships, ask where the number came from.
 - Ask for the commit or the file and line behind every "done", and check authorship against the
   team's role table, not the git author.
+- Check each meeting note against the code before building it.
+- Write requests for another team's agent with the file and line, or the exact API, JSON and error
+  codes.
+- Run each feature on the emulator against a local server before review.
