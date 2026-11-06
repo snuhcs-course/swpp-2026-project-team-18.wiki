@@ -1,8 +1,9 @@
 # AI Collaboration Report — Iteration 3 — Prompt Log
 
 Prompts for [AI Collaboration Report — Iteration 3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-3),
-quoted verbatim as Kim Sooyeon sent them to Claude (sections 1–2), with an English gloss. Times are
-KST. Outputs are summarized with their commits.
+quoted verbatim as Kim Sooyeon sent them to Claude (sections 1–2) and Park Junha to Claude Code
+(sections 3–4), with an English gloss. Kim Jinho's prompts are to be added. Times are KST; Park
+Junha's are given by date. Outputs are summarized with their commits.
 
 ---
 
@@ -87,3 +88,35 @@ up to seven routes.)
   vehicle is new, and the limit is seven in the server and the app. The real response became a test
   (1684 backend tests, 10 of 10 mutants caught, 739 app unit tests on the PC); committed by Kim Sooyeon
   (`3d39fc8`)
+
+## 3. [10-30] Remaining work, checked against the code
+
+The first message pasted the team's remaining-work list (the 10-22 and 10-26 items, and the
+"Partial" and "Known bugs" lists of the README), then asked:
+
+> 이거 이전 개발 iteration에서 아직 끝내지 못한 작업 기준으로 정리한건데, 여기서 실제로 지금 해결된거 / 안된거 나눠서 간략하게 보고해줘.
+
+> 그리고 추가로 레포에서 TODO나 할일 tracking하고 있는지도 알아보고 알려줘.
+
+(This is the list of what the previous iteration left unfinished. Split it into what is solved now
+and what isn't, briefly. Also find out whether the repository tracks TODOs.)
+
+- **Handed to AI:** reading the commits since Iteration 2, the docs and the code
+- **Output:** 2 items done, 8 done on the server but not in the app, the rest not done, each with
+  a commit or a file and line. The app had changed in only two commits since 10-19. TODOs lived in
+  `task.md`, the "앱이 할 일" sections of `docs/iter3/` and the README; GitHub Issues were unused
+- **Next decision:** the split became the TODO section of the 11-02 meeting log, and the app items
+  went to `front-iter3`
+
+## 4. [10-30] Who did which work
+
+> "해결됨"과 "서버만 되고 앱에는 연결 안됨"과 관련된 커밋들을 작업 단위로 묶어서 각각 commit author 뽑아서 누가 한 작업인지 표로 간략하게 보고해.
+
+(Group the commits behind "solved" and "server only, not in the app" by work item, pull each one's
+author, and show who did what in a short table.)
+
+- **Output:** the server commits carried Claude as the git author; GitHub's push events showed
+  Kim Sooyeon's account for 4 of them and nothing for the other 13, so the table said
+  "unconfirmed". On the way it found the deployed server at 0.12.0 while `main` was 0.14.0, and the
+  10-29 training run stopped at `migrate --check`
+- **Next decision:** the deploy lag went to the 11-02 meeting
