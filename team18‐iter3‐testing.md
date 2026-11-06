@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 3.0 (draft) | 2026-10-30 | Structure for Iteration 3: the plan carried over from Iteration 2, the tests added so far, test counts on `main` `af9f8c7`, and the AI module and acceptance test sections to be filled in |
 | 3.1 | 2026-11-06 | Iteration 3 results on `main` `5dc51ef` (server 0.20.0): roles, schedule and merges, tests added in Iteration 3, test counts and coverage by layer from CI run 92, AI module testing with the state of the real training data, and the acceptance test plan |
+| 3.2 | 2026-11-06 | Section 7: key findings of the heuristic evaluation of 11-04, the major issues and the areas for improvement; Alpha & Beta Testing moved to section 8 |
 
 Status: ✅ met · ⚠️ below target
 
@@ -37,7 +38,7 @@ Every feature in section 3 came with its tests in the same commit.
 | Before a feature branch is merged into `main` | The same four suites on the developer's machine | All four |
 | Before every daily training run at 23:17 KST ([`train-models.yml`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/.github/workflows/train-models.yml)) | The `verify` job on a fresh test database, then `migrate --check` against production | Both; the training doesn't start otherwise |
 | After each frontend change | An emulator check of the changed screen against a local server | Recorded per item in `front-iter3.md` |
-| 2026-11-04 (in class) | Heuristic evaluation of the testable APK | Results in `team18-iter3-he.xlsx` |
+| 2026-11-04 (in class) | Heuristic evaluation of the testable APK | Section 7; the sheets in `team18-iter3-he.xlsx` |
 | End of each iteration | Coverage re-measured from the CI reports; this page updated | — |
 
 In Iteration 3 the backend commits went straight to `main`, and `front-iter3` was merged into
@@ -226,6 +227,87 @@ Results in Iteration 4.
 
 ---
 
-## 7. Alpha & Beta Testing
+## 7. Heuristic Evaluation
+
+In class on 2026-11-04, students from other teams used our app and rated it against the course's
+ten usability heuristics, from 0 (no problem) to 4 (usability catastrophe), each with a reason
+and a suggestion. They used the APK built from `dev` at `b8d6802`: `main` as of 11-03 with both
+`front-iter3` merges, plus demo controls that move the GPS and fast-forward time. Three of the
+seven evaluator sheets came back filled in, from Teams 6, 8 and 1. The full sheets are in
+`team18-iter3-he.xlsx`.
+
+### 7.1 Ratings
+
+| Heuristic | Team 6 | Team 8 | Team 1 | Highest |
+| --- | --- | --- | --- | --- |
+| Visibility of system status | 2 | **3** | 1 | 3 |
+| Match between system and the real world | 1 | 1 | **3** | 3 |
+| User control and freedom | **3** | 0 | 2 | 3 |
+| Consistency and standards | 0 | 0 | 0 | 0 |
+| Error prevention | 0 | 1 | 2 | 2 |
+| Recognition rather than recall | 1 | 0 | 2 | 2 |
+| Flexibility and efficiency of use | 0 | 0 | 2 | 2 |
+| Aesthetic and minimalist design | 2 | 2 | **3** | 3 |
+| Help users recognize, diagnose and recover from errors | 0 | 1 | 1 | 1 |
+| Help and documentation | 1 | 2 | 2 | 2 |
+| Sum | 10 | 10 | 18 | |
+
+Four ratings were major problems (3) and none was a catastrophe (4). All three evaluators found
+no problem with consistency: the fonts, styles and icons are the same across screens. Team 8
+found the wording close to the Kakao apps they know.
+
+### 7.2 Major issues
+
+1. **Too much on screen, and the key facts don't stand out** (visibility 2 and 3, aesthetic 2,
+   2 and 3). Home shows a lot at one level, so nothing catches the eye first. Team 8 asked to drop
+   what isn't needed, make where and when much stronger, and add a bottom tab bar (home, profile,
+   current route). Team 6 asked for more levels in the visual hierarchy.
+2. **Developer language on screen** (match 1 and 3, aesthetic 3, visibility 1). Team 1 listed
+   texts that read like log lines: "카카오와 연결 중" (connecting to Kakao), "표본 부족" (too few
+   samples), "고른 것만 서버로 보냄" (only the selected ones go to the server), "범위가 변동 폭의
+   재료임" (the range feeds the spread). Team 6 didn't know at first what "준비 시간" (prep time)
+   meant.
+3. **The alarm the app proposes feels fixed** (user control 3, Team 6). The evaluator expected to
+   edit or approve the computed schedule and time, and called some way to change it essential.
+   The risk choice and the edit screen already move the alarm, so they were either not found or
+   not enough.
+4. **No help or first-run guide** (help 1, 2 and 2, from all three). With many features, how the
+   app learns and what each setting does are hard to work out alone. The evaluators asked for a
+   tutorial, info buttons or a help page.
+
+### 7.3 Other findings
+
+| Finding | Heuristic (rating, team) | Suggestion |
+| --- | --- | --- |
+| Setting a time on the clock dial is hard and invites mistakes; the jump from hours to minutes surprises | Error prevention (2, Team 1); match (1, Team 8) | Typing or a vertical scroll picker; a short pause before the switch to minutes |
+| Going back works only with the on-screen button | User control (2, Team 1) | Swipe back as well |
+| Text buttons look like plain text | Recognition (2, Team 1) | Icons on the main buttons |
+| Adding an event in a hurry takes too many steps | Flexibility (2, Team 1) | A quick-add mode |
+| Transit lines are two greys and a green; what green means is unclear | Match (1, Team 8) | A clearly different color for each route |
+| Choosing "집" (home) by mistake as the destination has no easy way back; nothing warns when a second address is entered as home | Error prevention (1, Team 8); errors (1, Team 8) | A back step after the choice; a warning |
+| A failed nickname change doesn't say why | Errors (1, Team 1) | Name the cause in each error message |
+
+Team 6 added that people value seeing data they never saw organized, which makes the records an
+asset; with today's usability, though, many users would leave, so better usability is the way to
+raise retention.
+
+### 7.4 Areas for improvement
+
+In order of how severe and how widely reported:
+
+1. **Visual hierarchy.** On Home and the event screens, put the destination, alarm and departure
+   time first and move the details behind a tap; consider a bottom tab bar.
+2. **UX writing.** Go through every screen and replace status and log wording with plain words;
+   explain prep time where it is first asked.
+3. **Control over the alarm.** Let the user adjust and confirm the computed alarm, make the risk
+   choice and the edit screen easier to find, and support swipe back.
+4. **Input.** An easier time input than the dial, and a quick-add mode for events.
+5. **Help.** A short first-run guide and info buttons on the learned values.
+6. **Smaller fixes.** Distinct route colors, undo and a warning around home, specific error
+   messages, icons on text buttons.
+
+---
+
+## 8. Alpha & Beta Testing
 
 To be completed in Iteration 5.
