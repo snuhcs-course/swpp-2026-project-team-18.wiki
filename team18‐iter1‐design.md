@@ -14,6 +14,7 @@
 | 4.0 (draft) | 2026-11-16 | Iteration 4, in progress. App checked against `main` `d296ce4` (the app on `front-iter4` `a52d9b2` is the same); server checked against `back-iter4` `86a1293` (source 0.21.0, **not deployed yet**: the shared server is still 0.20.0). App (section 2.2.1): a bottom tab bar (Home · Trip · Report · Me) with one back stack per tab, Home redrawn, a Trip tab, the weekly report as a tab that opens on this week, a Me tab with Homes and Permissions sub-screens, a first-run intro, a Home coachmark, a help screen with a contact sheet, the on-time probability sheet, wheel pickers in place of the clock dial, an alarm-time sheet in place of ⑤ options, a recurring-edit scope sheet that turns on with server 0.21.0, renaming and deleting own event types, nickname errors at the field, a learning-reset dialog and a Sunday-noon weekly report reminder. Server (back-iter4): new tables `LoginAttempt`, `Inquiry` (new app `support`); new columns `Profile.intro_seen_at`, `coachmark_seen_at`, `learning_reset_at`, `EventRecurrence.until`, `split_from` and fifteen alarm-control columns on `AlarmPlan`. New endpoints `PUT DELETE events/{id}/alarm/time`, `POST events/{id}/alarm/confirm`, `POST events/{id}/alarm/proposal/{accept,reject}`, `POST auth/me/learning/reset`, `POST support/inquiries`, `GET routes/history`; `PATCH DELETE events/{id}` take `scope`; `auth/token` locks an email after 5 wrong passwords (423); saved-place names may not repeat or be "집"; server sentences in the polite 해요 style, with the LLM summary checked for it (`PROMPT_VERSION` 4) |
 | 4.0.1 (draft) | 2026-11-16 | Corrections after an independent check against the code: an own time raises a proposal on any recompute (2.2.6); `recommended_key` falls back to the profile's default τ; an own time must be after now; which packages are new in 4.0; which new columns carry `db_default`; why login lock answers 423 |
 | 4.0.2 (draft) | 2026-11-16 | Section 2.3: the planned Iteration 5 refactoring of `HomeViewModel` (target, pattern, rationale), to be agreed with the app owner |
+| 4.0.3 (draft) | 2026-11-16 | Server 0.21.0 deployed on 11-16 (`back-iter4` merged into `main` `a175b4d`): the "not deployed yet" notes replaced, the contracts link points at `main` |
 
 ---
 
@@ -518,7 +519,7 @@ section "피드백 적용")
 | Learning reset | `LearningResetDialog`, `LearningReset` | Me › account › 기록 초기화: what is erased and what stays, then `auth/me/learning/reset`; a 404 from a server without it says "아직 서버에서 지원하지 않아요" |
 | Weekly reminder | `reminder/` (`WeeklyReportReminder`, `…Receiver`, `…Worker`, `…Logic`) | A heads-up notification on Sundays at 12:00 that opens the Report tab on that week; details in section 2.2.7 |
 
-Not in the app yet, although back-iter4 has the server side: ringing at `effective_alarm_at`, the
+Not in the app yet, although the server has it since 0.21.0: ringing at `effective_alarm_at`, the
 own-time save, confirmation and change proposals, the login-lock screen, saved-home name errors at
 the name field, the 254-character limit on the inquiry email, and the route history buttons.
 `HomeViewModel` grew to about 5,500 lines, and it calls `ApiClient` directly for the learning reset
@@ -741,8 +742,8 @@ classDiagram
   support_views --> support_notify : mail after commit
 ```
 
-The boxes added in 4.0 (`planning_views`, `support_views` and the five modules after them) are on
-`back-iter4` only and not deployed yet.
+The boxes added in 4.0 (`planning_views`, `support_views` and the five modules after them) came with
+server 0.21.0 (built on `back-iter4`, deployed on 11-16).
 
 `ApiRequestLogMiddleware` wraps every `/api/` request rather than any one view, so it has
 no edge above. It writes one `ApiRequestLog` row after the view returns, and a failure to
@@ -784,7 +785,7 @@ write never changes the response.
     request time, then adds the summary: a stored LLM sentence for the same figures, a new
     LLM call if allowed, or the template. ⑨ uses the same response.
 
-Added in 4.0 on `back-iter4` (not deployed yet; the app on `main` calls step 13 but not 12):
+Added in 4.0 (server 0.21.0; the app calls step 13 but not 12):
 
 11. Every computation in step 1, the 15-minute refresh and the nightly recompute ends in
     `alarm_control.after_compute`, which keeps a time the user set, re-prices it, and decides
@@ -1196,13 +1197,13 @@ versions keep working (N37). The same holds for 3.0: `BufferAdjustment`, `Social
 new columns. Time-of-day factors need no table: they are global `RouteCorrection` rows with
 `hour_bucket` 6, 9, 17 or 20.
 
-4.0 on `back-iter4` (not deployed yet) adds two tables, `LoginAttempt` and `Inquiry`, and only
+4.0 (server 0.21.0, deployed on 11-16) adds two tables, `LoginAttempt` and `Inquiry`, and only
 nullable or defaulted columns, in the migrations `accounts 0008_login_attempt_and_guide_seen`,
 `accounts 0009_profile_learning_reset_at`, `events 0015_recurrence_until`,
 `events 0016_recurrence_split_from`, `planning 0014_alarm_control` and `support 0001_initial`.
 Every new column is nullable or has a database default (`db_default`, 9 of the 20 new columns on
-existing tables, among them the four text columns of `planning 0014`), so the deployed 0.20.0
-code can keep writing to the same database while the migration is applied. The saved-home name rule needs no
+existing tables, among them the four text columns of `planning 0014`), so the 0.20.0
+code could keep writing to the same database while the migration was applied. The saved-home name rule needs no
 migration: it is checked in code, and names that already repeat stay as they are.
 
 **Rules beyond the columns**
@@ -1246,7 +1247,7 @@ GPS observation for the same event wins, and travel learning reads GPS only.
 `PlanRevision.trigger` adds `learning` for the recompute after training, and
 `PlanRevision.walk_minutes_raw` keeps the walking part for the walking-speed factor.
 
-_4.0 changes to existing tables (back-iter4, not deployed yet):_
+_4.0 changes to existing tables (server 0.21.0):_
 
 - `AlarmPlan` holds the alarm-control state: the user's own time with its reason (`picked` on the
   wheel, `kept` after refusing a proposal), its probability and the event start it was set for; the
@@ -1411,9 +1412,9 @@ several of the endpoints marked above as not yet called: saved places (`bulk`, t
 calls, `origin_place_id`), creating event types, `client_request_id`, the `wake` block,
 `context: "pre_departure"` and email verification.
 
-Added or changed in 4.0. **All of it is on `back-iter4` (`APP_VERSION` 0.21.0) and not deployed
-yet**; the shared server answers 404 or leaves the new fields out until `main` is deployed.
-Contracts are in [`docs/iter4/`](https://github.com/snuhcs-course/swpp-2026-project-team-18/tree/back-iter4/docs/iter4)
+Added or changed in 4.0. All of it is server 0.21.0 (`APP_VERSION`), built on `back-iter4` and
+deployed on 11-16 (`main` `a175b4d`); a server older than 0.21.0 answers 404 or leaves the new fields out.
+Contracts are in [`docs/iter4/`](https://github.com/snuhcs-course/swpp-2026-project-team-18/tree/main/docs/iter4)
 (`server-*.md`, Korean):
 
 - **Alarm control** (`server-alarm-control.md`). Every event response's `alarm_plan` adds
@@ -1532,7 +1533,7 @@ distribution = total's CDF in about 10 equal bins from 0, plus p50 and p90
   as usable time), so the preview and the saved value agree within a few points. `recommended_key`
   marks the option of the event type's default τ, falling back to the profile's default τ.
 
-**Alarm control (4.0, back-iter4, not deployed yet).** `planning/alarm_control.py`, run by
+**Alarm control (4.0, server 0.21.0).** `planning/alarm_control.py`, run by
 `alarm_control.after_compute` at the end of every computation (`services._upsert`,
 `refresh._remix`) under a row lock on the plan:
 
@@ -1720,7 +1721,7 @@ Added or changed in 3.0:
   instead), and syncing the app's other homes with `saved-places` (US-35; done in `e024b4d` on
   11-06, after the 3.0 snapshot)
 
-Added in 4.0 (back-iter4, not deployed yet):
+Added in 4.0 (server 0.21.0):
 
 - **Learning reset** (`planning/learning_reset.py`). One transaction stamps
   `Profile.learning_reset_at`, deletes the user's trip observations, alarm logs, reroutes (except

@@ -7,6 +7,7 @@
 | 4.0 (draft) | 2026-11-16 | Structure for Iteration 4. Results of a local run on `front-iter4` `a52d9b2` (the app of `main` `d296ce4` plus the server of `back-iter4` `86a1293`, server 0.21.0, not deployed): test counts and coverage by layer, the tests added since Iteration 3, CI runs 93–94, AI module changes, the UAT plan as submitted on 11-13 with the result table to fill in after the sessions of 11-16 and 11-18, and the heuristic evaluation findings written as issue → change → result |
 | 4.0.1 (draft) | 2026-11-16 | Corrections after an independent check against the code: which commit brought the duration wheel, the prep screen and the contact sheet (`d296ce4`); review rounds with their own test file (2 of 8); the breakdown of the 136 tests added to existing files; why `EndpointErrorsTest` was removed; `reminder` counted as "Other", not Platform; the probability preview uses the prep + travel distribution; "~함 / ~음" texts also remain on the new Home |
 | 4.0.2 (draft) | 2026-11-16 | Section 5.3: the evaluation set for the weekly summary, with its cases, assertion method and thresholds, declared before the set is built or run |
+| 4.0.3 (draft) | 2026-11-16 | Server 0.21.0 deployed: `back-iter4` was merged into `main` (`a175b4d`, without a pull request) at 15:46 KST on the day of the first UAT session, and the shared server answers 0.21.0. CI run 95 on `a175b4d` (2.2, 4.2); the UAT plan and results record the server version of each session (6.1, 6.2); "server" in section 7 now means 0.21.0 on `main` |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -40,7 +41,7 @@ existing test files for the others. One fix, the 해요체 wording of the generi
 | --- | --- | --- |
 | Every push to `main` and every pull request (GitHub Actions, [`ci.yml`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/.github/workflows/ci.yml)) | Four jobs: backend pytest with coverage; app–server contract (8 HTTP suites against a throwaway local server); app unit tests with coverage, lint and debug build; app integration tests with coverage on an API 34 emulator | All four. Lint blocks errors only |
 | Before a server request is merged into `back-iter4` | pytest on the developer's machine, then a review round whose fixes come with tests | All tests |
-| Before `back-iter4` is merged into `main` and deployed | The four CI suites on the merged code (this page, section 4) | All four |
+| Before a server branch is merged into `main` and deployed | The four CI suites on the merged code (this page, section 4) | All four |
 | Daily at 23:17 KST ([`train-models.yml`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/.github/workflows/train-models.yml)) | The `verify` job on a fresh test database, then `migrate --check` against production | Both; the training doesn't start otherwise |
 | 2026-11-16 and 11-18 (in class) | The user acceptance test | Section 6 |
 | End of each iteration | Coverage re-measured; this page updated | — |
@@ -54,8 +55,11 @@ contact, 11-13). CI ran once on them:
 integration job** (section 4.2). The previous run,
 [93](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/42368385661) on
 `86ba415` (11-07, the last Iteration 3 merge), passed all four jobs. The server work stayed on `back-iter4` and was merged into `front-iter4` on
-11-16 without a pull request, so CI has not run on it; section 4 is a local run of the merged
-code. The daily training passed every day from 11-07 to 11-15 (runs 32–40, on `86ba415`).
+11-16 without a pull request; section 4 is a local run of that merged code. The same day at
+15:46 KST `back-iter4` was also merged into `main` (`a175b4d`, again without a pull request) and
+deployed, so CI ran only after the merge: [run 95](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/43819062902) on `a175b4d` passed the backend,
+contract and app unit jobs and failed the device integration job, like run 94. The plan in the
+table above (CI before a server merge) was not followed this time. The daily training passed every day from 11-07 to 11-15 (runs 32–40, on `86ba415`).
 
 ---
 
@@ -102,9 +106,9 @@ alarm-time sheet replaced (`d296ce4`); `EndpointErrorsTest` was replaced by `Sav
 ## 4. Unit & Integration Testing — Results (Iteration 4)
 
 - **Date:** 2026-11-16
-- **Commit:** `front-iter4` [`a52d9b2`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/a52d9b2) (server 0.21.0, not deployed). Its `APP/` is identical to `main` [`d296ce4`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/d296ce4)
+- **Commit:** `front-iter4` [`a52d9b2`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/a52d9b2) (server 0.21.0; `main` `a175b4d`, deployed on 11-16, has the same code). Its `APP/` is identical to `main` [`d296ce4`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/d296ce4)
 - **Where:** a local run on Windows 11 with Python 3.12, Android Studio's JBR and an Android 36
-  emulator, with the CI commands. CI has not run on `a52d9b2` (section 2.2)
+  emulator, with the CI commands. CI has not run on `a52d9b2` itself; run 95 on `main` `a175b4d`, the same code, shows the same pattern (section 2.2)
 - **Commands:** as in Iteration 2, section 3.5; coverage summaries from
   `backend/scripts/coverage_summary.py` and `APP/scripts/coverage_summary.py`
 
@@ -138,7 +142,7 @@ belongs to the API layer.
   the field and in the card, and editing the nickname clears the field's reason),
   `SignupScreenTest.kt:202`. After the nickname is replaced with "수연", the node
   `signup_nickname_error` still reads "쓸 수 없는 닉네임이에요". The test was added with the
-  nickname work (H2-11) in `d296ce4`. CI run 94's log needs a sign-in to read, so that this is the
+  nickname work (H2-11) in `d296ce4`. The logs of CI runs 94 and 95 need a sign-in to read, so that this is the
   job's only failure is likely but not confirmed. Owner: Sooyeon Kim; whether the screen or the
   test is wrong is still open.
 - **App JVM tests:** 1,221 JUnit tests, none `@Ignore`d.
@@ -220,7 +224,9 @@ cases may be added but not removed or edited, and any addition is listed here.
 The UAT uses five user stories, chosen by risk and frozen; the sheet `team18-iter4-uat.xlsx` was
 submitted on 11-13. Persona: *Anne, an undergraduate who wants to wake up as late as possible
 without being late to school.* The test build is the APK submitted with the sheet, against the
-shared server (0.20.0). One teammate runs each session and one observes; nothing is fixed during
+shared server: 0.20.0 when the sheet was submitted, 0.21.0 from 11-16 15:46 KST, when
+`back-iter4` was merged into `main` ahead of the plan to deploy on 11-19. Each session therefore
+records the server version from `/api/health`. One teammate runs each session and one observes; nothing is fixed during
 a session. After each session the tester fills in the SUS questionnaire and one usefulness
 question.
 
@@ -239,7 +245,7 @@ their results below.
 
 ⏳ To be filled in after the sessions of 11-16 and 11-18. For each case: pass/fail, date, tester,
 device, satisfaction (1–5), severity of a failure, and any deviation from the acceptance
-criteria.
+criteria; the session's server version (0.20.0 or 0.21.0) goes in Notes.
 
 | # | Requirement | Case (Given → When → Then, shortened) | ± | Result | Date | Tester | Device | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -283,8 +289,8 @@ each finding, and drew one redesigned Figma frame per finding in the section "�
 follows those frames.
 
 Severity is the highest rating any evaluator gave (0 none · 1 cosmetic · 2 minor · 3 major ·
-4 catastrophe). "App" means on `main` `d296ce4`; "server" means on `back-iter4` (0.21.0, not
-deployed).
+4 catastrophe). "App" means on `main` `d296ce4`; "server" means server 0.21.0 (built on `back-iter4`, merged into
+`main` and deployed on 11-16).
 
 ### 7.1 Issue → change → result
 

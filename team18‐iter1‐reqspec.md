@@ -14,6 +14,7 @@
 | 3.0 | 2026-11-06 | Iteration 3 (server 0.20.0, `main` `5dc51ef`). The app now uses what the server prepared: event editing (US-3), social sign-in (US-1), manual arrival (US-32), "not attended" (US-33), prep from another origin (US-34), the default route (US-9), logout with token revocation and encrypted tokens (N23, N52). Password reset and change (AT-52). Reroute when late in transit and a route check before departure (US-17, AT-54, AT-55). More than one home (US-35), user-made event types (AT-56), safer event creation (AT-53). Learning adds walking speed and time-of-day factors; the buffer starts at 5 minutes (US-30). Up to seven transit routes (AT-42). App logo. Statuses re-checked |
 | 4.0 (draft) | 2026-11-16 | Iteration 4, in progress ("hardening and UAT"; app on `main` `d296ce4`, server on `back-iter4` `86a1293` = 0.21.0, not deployed; the shared server is still 0.20.0). Group rooms (US-20, US-21) deferred: the iteration went to the heuristic-evaluation fixes and the UAT. New stories US-36 to US-48 and tests AT-57 to AT-76 for what Iteration 4 built or contracted: bottom tabs with a redrawn Home and new Trip and Report tabs, a Sunday report reminder, the first-run guide, help and contact, the alarm time sheet with the server's user-set alarm, confirmation and change proposals, repeating events edited "this / following", login lock, learning reset, managing own event types, saved-home names, the time wheels, plain wording and nickname errors, and the route history API. New N54 to N59. Statuses re-checked for the stories Iteration 4 touched, including the 3.0 items merged on 11-07 (retry-safe creation, saved homes sync, own event types, the pre-departure flag). Section 7 redrawn for the tab structure; ⑤ Risk choice is replaced by the alarm time sheet and ⑯ Settings by the Me tab |
 | 4.0.1 (draft) | 2026-11-16 | Corrections after an independent check against the code: AT-74 is 🚧 (its device test fails); AT-73 and AT-74 name their device tests as such; AT-67 and N57 state when a change proposal is raised (an own time is checked on every recompute); N54 says when the failure count starts over; N59 lists everything an inquiry stores; the trip tab's failure card and [지도로 보기] (view on map) |
+| 4.0.2 (draft) | 2026-11-16 | Server 0.21.0 deployed on 11-16 (`back-iter4` merged into `main` `a175b4d`): the Iteration 4 goal and the meaning of "server only" updated. Statuses are unchanged: no Iteration 4 story has been checked end to end against the deployed server yet |
 
 Status: ✅ done · 🚧 partial · ❌ not started
 
@@ -104,10 +105,10 @@ evaluation of 11-04 found (a crowded Home, developer wording, an alarm the user 
 approve, no help) and get the main flows ready for the user acceptance test on 11-16 and 11-18.
 The app side is on `main` `d296ce4`: bottom tabs, a redrawn Home, Trip, Report and Me tabs, the
 first-run guide, help and contact, wheel pickers, the alarm time sheet and the scope sheet for
-repeating events. The server side is on `back-iter4` `86a1293` (0.21.0): the user-set alarm,
+repeating events. The server side was built on `back-iter4` `86a1293` (0.21.0): the user-set alarm,
 confirmation and change proposals, "this / following" for repeating events, login lock, learning
-reset, inquiries, saved-home name checks, plain wording and the route history. It is **not
-deployed yet**, so on the shared server (0.20.0) the app falls back as each story notes. Group
+reset, inquiries, saved-home name checks, plain wording and the route history. It was merged
+into `main` (`a175b4d`) and deployed on 11-16, so the shared server runs 0.21.0. Group
 rooms, planned here, are deferred.
 
 ### 5.1 User Stories
@@ -121,7 +122,8 @@ in 1.3 from the task lists in the full specification so that every story has a t
 will be refined when their iteration starts. Statuses were re-checked against `main`
 `5dc51ef` on 2026-11-06 (version 3.0). In 4.0 (draft) the stories touched by Iteration 4 were
 re-checked against `main` `d296ce4` (app) and `back-iter4` `86a1293` (server); "server only"
-means built and tested on `back-iter4` but not merged into `main` or deployed. The `[CORE]`
+means built and tested on the server (0.21.0, deployed on 11-16) but not connected in the app,
+or not yet checked together with the app. The `[CORE]`
 tests are frozen: where Iteration 4 changed a screen they describe, the change is noted in the
 story's status line and the test text is left as it was.
 
@@ -260,7 +262,7 @@ Status: ❌
 - **AT-29** ❌ *Given* the line "presentation at 9 tomorrow" · *When* submitting it · *Then* a draft event titled "presentation" at 09:00 tomorrow with the presentation type is shown for confirmation before saving; when the parser is unsure (confidence < 0.7) the user confirms each field, and a place can only come from Kakao search results
 
 **US-29** As a student with a weekly timetable, I want to add a class once and have it repeat, so that I don't add the same event every week.<br>
-Status: ✅ weekly, chosen by weekday on ⑫ (added in 2.0, built in 2.1). 🚧 changing or ending the series from one occurrence on ("이후 일정 모두", all following) is US-41: the app's sheet is ready and the server is on `back-iter4`, so on the shared server only the one occurrence changes
+Status: ✅ weekly, chosen by weekday on ⑫ (added in 2.0, built in 2.1). 🚧 changing or ending the series from one occurrence on ("이후 일정 모두", all following) is US-41: the app's sheet is ready and the server has it since 0.21.0 (deployed 11-16); the two have not been checked together yet
 
 - **AT-39** ✅ (in the app an occurrence can be deleted but not moved, AT-26) · *Given* a class repeating every Monday and Wednesday · *When* saving it · *Then* occurrences for the next 7 days are created, each with its own alarm and switch, and skipping or moving one occurrence leaves the others unchanged; a deleted occurrence doesn't come back when the list is reloaded
 
@@ -347,12 +349,12 @@ Status: ✅ in the app; 🚧 "seen" is kept on the account only with the `back-i
 - **AT-62** ✅ unit (`HelpFaqTest`) · *Given* Me › "도움말" (help) or the ? on Home, Trip or Report · *When* it opens · *Then* eight questions are listed, the first expanded ("알람 시각은 어떻게 정해지나요?", how is the alarm time set?), one open at a time, with a search over questions and answers. The "i" next to a probability (④, Home's chip) opens "정시 도착 확률이 뭐예요?": ten circles and "같은 아침이 10번 온다면 9번은 오전 9:00 전에 도착한다는 뜻이에요" (out of 10 such mornings, 9 arrive before 9:00), rounding down (97% → 9), with [알람 시각 바꾸기] → the alarm time sheet. With no probability the help answer opens instead
 
 **US-39** As a user with a problem, I want to write to the team from inside the app, so that I get an answer by email. [H2-4]<br>
-Status: 🚧 the app's sheet is built; the endpoint is server only (`back-iter4`)
+Status: 🚧 the app's sheet is built; the endpoint is server only (0.21.0)
 
 - **AT-63** 🚧 app ✅ unit (`InquiryTest`); server only · *Given* help › [문의하기] (contact us), with the sign-in email filled in as the reply address · *When* the user writes 10–1000 characters and taps [보내기] (send) · *Then* the server stores it with the app version and device (`POST support/inquiries`, 201), mails the team inbox after the commit (a failed mail still answers 201), and the app says "문의를 보냈어요. 답은 이메일로 보내 드릴게요" (sent; we'll answer by email). Too short, too long or a malformed email shows the reason under that field and keeps [보내기] off; the 6th inquiry in an hour → 429 and "문의를 너무 자주 보냈어요…"; on a server without the endpoint (0.20.0) → "아직 앱에서 문의를 받을 수 없어요. 적은 내용은 그대로 두었어요" (not available yet; your text is kept). The server rejects reply emails over 254 characters, which the app doesn't check yet
 
 **US-40** As a user who disagrees with the computed alarm, I want to change it or approve it myself, so that the app proposes and I decide. [H2-3, severity 3]<br>
-Status: 🚧 the sheet's three choices work in the app; a time picked on the wheel, confirmation and change proposals are server only (`back-iter4`) and not connected in the app
+Status: 🚧 the sheet's three choices work in the app; a time picked on the wheel, confirmation and change proposals are server only (0.21.0) and not connected in the app
 
 - **AT-64** ✅ unit (`AlarmTimeChoiceTest`, `ProbabilityRuleTest`) for the three choices; 🚧 a free time · *Given* an event with a computed alarm · *When* the user taps [시각 바꾸기] (change time) on Home or "지각 위험 바꾸기" on ④ · *Then* the sheet "알람 시각 바꾸기" shows "빠르게 고르기" (quick pick): "여유 있게 · 보통 · 빠듯하게" with each wake-up time and probability and "· 추천" (recommended) on one, and below them a wheel in 5-minute steps. A result line gives the picked time's probability (read from the same distribution the server used) and its difference from the recommended alarm; under 70% it turns red with "지각할 수 있어요" (you may be late). Picking a choice's time and "오전 7:50으로 맞추기" saves its τ, recomputes and re-registers the alarm, and shows "오전 7:50 알람으로 바꿨어요". A wheel time that matches no choice can't be saved yet: "직접 정한 시각으로 맞추는 기능은 준비 중이에요. 위 세 칸 중 하나를 골라 주세요" (setting your own time is coming; pick one of the three)
 - **AT-65** 🚧 server only · *Given* a computed alarm · *When* the user saves 8:10 (`PUT events/{id}/alarm/time`) · *Then* the event's `effective_alarm_at` is 8:10 with `alarm_source: user` and that time's probability, recomputes keep 8:10 and refresh only its probability, and the phone registers `effective_alarm_at` (the recommended `alarm_at` is shown as "추천"). A time in the past, later than 5 minutes before the start or earlier than 24 hours before it → 400 with the reason; picking the recommended minute stores nothing extra; "추천 시각으로 되돌리기" (back to the recommended time, `DELETE …/alarm/time`) returns to the recommended alarm. Changing the start time drops the picked time
@@ -365,12 +367,12 @@ Status: 🚧 the app's sheet is built and turns itself on when `/api/health` rep
 - **AT-68** 🚧 app ✅ unit; server only · *Given* a class repeating Monday and Wednesday, and a server at 0.21.0 · *When* the user saves an edit of one occurrence · *Then* a sheet "반복 일정을 수정해요" (editing a repeating event) offers "이 일정만 저장" (save this event only) and "이후 일정 모두 저장" (save all following); changing the weekdays leaves only "이후 일정 모두" with the reason. "이후 일정 모두" ends the old rule the day before (`until`) and starts a new rule from this occurrence with the values on screen and the new weekdays, and later occurrences lose their picked alarm time and confirmation. Deleting offers "이 일정만 삭제 / 이후 일정 모두 삭제". On a server below 0.21.0 the sheet doesn't appear, the weekday chips are hidden on the edit screen, and its note reads "반복 일정의 이 회차만 바뀜. 요일은 고칠 수 없음" (only this occurrence changes; weekdays can't be changed)
 
 **US-42** As an account owner, I want sign-in blocked after repeated wrong passwords, so that someone guessing my password can't get in. [A3]<br>
-Status: 🚧 server only (`back-iter4`); the app shows the server's message but no countdown or remaining tries yet
+Status: 🚧 server only (0.21.0); the app shows the server's message but no countdown or remaining tries yet
 
 - **AT-69** 🚧 server only · *Given* an email account · *When* a wrong password is sent 5 times in a row · *Then* each of the first four 401s carries `remaining_attempts` (4 → 1) and "이메일 또는 비밀번호가 맞지 않아요.", the 5th and every try for 15 minutes, even with the right password, get 423 `account_locked` with `locked_until` and `Retry-After`, and finishing a password reset lifts the lock. An unknown email is counted and answered the same, so the lock doesn't reveal which emails exist. More than 60 sign-in requests per hour from one IP → 429, separately from the lock
 
 **US-43** As a user whose records no longer fit (after testing, or a move), I want to clear what the app has learned, so that my alarms start fresh. [R1]<br>
-Status: 🚧 the app's dialog is built; the endpoint is server only (`back-iter4`)
+Status: 🚧 the app's dialog is built; the endpoint is server only (0.21.0)
 
 - **AT-70** 🚧 app ✅ unit (`LearningResetTest`); server only · *Given* Me › 계정 › "기록 초기화" (reset records) · *When* the user confirms "모두 지우기" (erase all) in a dialog that says what goes ("출발 · 도착 기록, 아침 기록과 거기서 맞춰진 준비 · 이동 시간"), what stays (events, homes, prep time, routine, account) and "지운 기록은 되돌릴 수 없어요" · *Then* the server deletes that user's trips, alarm logs, reroutes, block records, buffer adjustments, weekly summaries, personal model rows and walking speed in one transaction, recomputes the upcoming alarms from the defaults, and ignores later uploads recorded before the reset; the app reloads Home and says "기록을 모두 지웠어요…". A failed recompute rolls the deletion back; more than 5 resets an hour → 429. On a server without the endpoint (0.20.0): "아직 서버에서 지원하지 않아요. 기록은 그대로예요" (not supported yet; nothing was erased)
 
@@ -380,7 +382,7 @@ Status: ✅ in the app (`4ae1b27`), unit tests only
 - **AT-71** ✅ unit (`EventRepositoryTest`, `TagOptionsTest`, `TagEditErrorTest`) · *Given* a type the user made · *When* the user edits it from the type list on ⑫ · *Then* a new name is saved (`PATCH events/tags/{key}`) and a name already used shows "같은 이름의 종류가 이미 있어요" (a type with this name exists); deleting asks first and then removes it (`DELETE`; a 404 counts as done); if the deleted type was picked on the form it falls back to "선택 안 함" (none), and Home is reloaded. The built-in six can't be edited. A separate management screen under the Me tab is not built
 
 **US-45** As a user with more than one home, I want a home's name to be clearly its own, so that I don't confuse "집" with another place. [H2-9]<br>
-Status: 🚧 server only (`back-iter4`); the app still shows the server's reason under the form instead of under the name field
+Status: 🚧 server only (0.21.0); the app still shows the server's reason under the form instead of under the name field
 
 - **AT-72** 🚧 server only · *Given* saved homes "본가" (parents' home) and the default home · *When* adding or renaming another home as "집", "본가" or " 본가 " (compared after NFKC, dropping invisible format characters, trimming, collapsing spaces and ignoring case) · *Then* 409 `saved_place_label_duplicate` with "같은 이름의 집이 이미 있어요. 다른 이름을 써 주세요." ("'집'은 기본 집 이름이라 쓸 수 없어요…" for "집"); an empty name → 400. The first upload of a phone's list (`bulk`) never fails on a name: it saves "본가 2" and reports it in `renamed`
 
@@ -396,7 +398,7 @@ Status: 🚧 the new screens of 4.0 are written in polite 해요체 and the serv
 - **AT-75** 🚧 server only · *Given* the server at 0.21.0 · *When* the app shows the weekly summary, a buffer change reason, an alarm plan's status label, the risk-option message or a generic error · *Then* the sentence is in 해요체 ("~요"), and an LLM summary that isn't is discarded for the template. The app shows these texts as sent, so they change without an app update
 
 **US-48** As a user who goes to the same places, I want my recent and most-used routes, so that a new event takes a few taps. [team request, 11-09]<br>
-Status: 🚧 server only (`back-iter4`); no screen yet (the button's place, the count and the 90-day window are open)
+Status: 🚧 server only (0.21.0); no screen yet (the button's place, the count and the 90-day window are open)
 
 - **AT-76** 🚧 server only · *Given* trips over the last 90 days to the same destination from the same origin on the same route · *When* the app asks `GET routes/history?sort=recent|frequent&limit=5` · *Then* each origin–destination–route appears once with its route summary, minutes, trip count and last trip, sorted by the last trip or by count. A trip is an event whose start has passed and that isn't marked not attended (an arrival record isn't needed); its route is the one actually taken (the last switch while moving, if any). `route_key` can be sent as is to create an event, and Kakao is not called
 
@@ -444,7 +446,7 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 | N46 | At most 100 LLM summary calls per day across the server (configurable), counted in the database so a sleeping or redeployed server doesn't reset the count. Over the limit, the template is used and the report still opens | ✅ |
 | N41 | Kakao calls per user stay bounded as users grow: listing events never triggers a computation, except the first plan of a weekly occurrence that has just entered the 7-day window; background route refresh covers at most 2 events per 15 min, only within 3 h of their alarm; the live route is fetched at most once a minute | ✅ |
 | N42 | The static-map daily budget is counted exactly across server workers and survives redeploys | ❌ file counter per instance, reset on redeploy; needs a shared cache (e.g., Redis) or a paid plan |
-| N55 | Limits added in 4.0: sign-in 60 requests per hour per IP (apart from the lock of N54), inquiries 5 per hour per user, learning resets 5 per hour per user; over the limit → 429 with a Korean message, and requests that fail validation count too | 🚧 server only (`back-iter4`) |
+| N55 | Limits added in 4.0: sign-in 60 requests per hour per IP (apart from the lock of N54), inquiries 5 per hour per user, learning resets 5 per hour per user; over the limit → 429 with a Korean message, and requests that fail validation count too | 🚧 server only (0.21.0) |
 
 ### 6.4 Reliability
 
@@ -476,9 +478,9 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 | N26 | Test and QA data never mixes into learning | 🚧 emulator verification data is cleaned up, but shared-server QA accounts (`qa-ui-…`) stay and training doesn't exclude them yet |
 | N47 | The LLM receives only the week's aggregate numbers from a fixed set of keys: no titles, places, addresses, coordinates, dates, emails or nicknames. Its key stays on the server | ✅ |
 | N48 | Request logs drop passwords, tokens and coordinates (point lists keep only their count) and are kept 30 days; LLM call records 90 days. The server purges older rows once a day on its own, and `manage.py purge_logs` does it by hand | ✅ |
-| N54 | Email sign-in locks for 15 minutes after 5 wrong passwords in a row, counted per normalized email in the database (not a cache, so a restart doesn't lift it) and the same way for unknown emails; a locked account is refused even with the right password, a finished password reset or a successful sign-in clears the count, and the count starts over when the last attempt is at least 15 minutes old (AT-69) | 🚧 server only (`back-iter4`); the app shows the server's message but no countdown |
-| N58 | A learning reset deletes only the requesting user's learned records, in one transaction with the recompute: a failed recompute leaves everything as it was. Uploads recorded before the reset time are accepted but never learned from (AT-70) | 🚧 server only (`back-iter4`) |
-| N59 | An inquiry stores the message, the reply email, the app version and the device, plus the sender's account, a status, a team note and when it was received and handled, and is deleted with the account. The reply email is at most 254 characters, without control or invisible characters or a quoted local part, because it goes into the mail's `Reply-To` (AT-63) | 🚧 server only (`back-iter4`); the app doesn't check the 254-character limit yet |
+| N54 | Email sign-in locks for 15 minutes after 5 wrong passwords in a row, counted per normalized email in the database (not a cache, so a restart doesn't lift it) and the same way for unknown emails; a locked account is refused even with the right password, a finished password reset or a successful sign-in clears the count, and the count starts over when the last attempt is at least 15 minutes old (AT-69) | 🚧 server only (0.21.0); the app shows the server's message but no countdown |
+| N58 | A learning reset deletes only the requesting user's learned records, in one transaction with the recompute: a failed recompute leaves everything as it was. Uploads recorded before the reset time are accepted but never learned from (AT-70) | 🚧 server only (0.21.0) |
+| N59 | An inquiry stores the message, the reply email, the app version and the device, plus the sender's account, a status, a team note and when it was received and handled, and is deleted with the account. The reply email is at most 254 characters, without control or invisible characters or a quoted local part, because it goes into the mail's `Reply-To` (AT-63) | 🚧 server only (0.21.0); the app doesn't check the 254-character limit yet |
 
 ### 6.6 Usability and Accessibility
 
@@ -489,7 +491,7 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 | N45 | Every failure tells the user what happened and what to do (7.3, 7.4) | 🚧 since 4.0 a failed event save keeps the input with [다시 시도] and per-field reasons (AT-53), and a permission that is off shows in orange on the Me tab (AT-30); there is still no banner on Home when notifications are denied. Since 3.0 a failed route lookup can be fixed from "일정 수정" instead of adding the event again |
 | N31 | Touch targets ≥ 48 dp, TalkBack labels | not reviewed |
 | N56 | The app speaks to the user in polite 해요체 and never shows internal terms or log-style lines (τ, "카카오와 연결 중", "표본 부족", raw server errors); errors say what to do next. The 28-line wording guide of Figma `554:1897` is the checklist (H2-1, severity 3 in the heuristic evaluation) | 🚧 the screens added in 4.0 (tabs, guide, help, sheets) follow it, and the server's texts do on `back-iter4` (AT-75); older lines remain, e.g. the sign-in fallback "이메일 또는 비밀번호가 올바르지 않다." and ⑫'s edit note "바꾼 항목만 저장함…" |
-| N57 | Once the user has confirmed an alarm, a route refresh or the nightly learning never moves it by more than 5 minutes without asking (a recompute the user caused applies at once); an unanswered question resolves to the earlier (safer) time 10 minutes before it (AT-67) | 🚧 server only (`back-iter4`); the app doesn't show proposals or confirm yet |
+| N57 | Once the user has confirmed an alarm, a route refresh or the nightly learning never moves it by more than 5 minutes without asking (a recompute the user caused applies at once); an unanswered question resolves to the earlier (safer) time 10 minutes before it (AT-67) | 🚧 server only (0.21.0); the app doesn't show proposals or confirm yet |
 
 ### 6.7 Availability
 
