@@ -3,6 +3,7 @@
 | Version | Date | Changes |
 | --- | --- | --- |
 | 0.1 (draft) | 2026-11-16 | Structure; Kim Jinho's part (PM), sections 1–7 and prompt log 1–4; repository facts on `front-iter4` `a52d9b2` |
+| 0.2 (draft) | 2026-11-16 | One more error in section 4 (the first wiki drafts, caught by reviewer agents) and a takeaway; route history was not reviewed |
 
 Written by: Kim Jinho (PM) · Contributors: Kim Jinho, Kim Sooyeon (app), Park Junha (server)<br>
 Tools used: Claude Code (Opus 5.5) in VS Code with the Figma MCP server and multi-agent workflows (Kim Jinho); _Kim Sooyeon's and Park Junha's tools to be added by them_<br>
@@ -26,7 +27,7 @@ tool outside the project and are left out. _Kim Sooyeon (app, `47ee685`, `d296ce
 | Kim Jinho · Claude Code, multi-agent | A bug hunt behind the HE findings: 57 candidates, 51 fixed (48 distinct), then 8 reviewers with one adversarial verifier each found 28 problems in the fixes, all fixed. Unit tests 1,041 → 1,253, 67 device tests and the local replay E2E passed | Local worktree `front-iter4` (staged, not pushed — section 6); prompt log 3 |
 | Kim Jinho · Claude Code | This iteration's `iteration-4-demo` README, the Testing page for Iteration 4, this report, and the v4.0 drafts of the Requirements and Design pages; all four test suites run locally on the merged snapshot | `iteration-4-demo`; wiki commit of 11-16; prompt log 4 |
 | _Kim Sooyeon · tool_ | _App: tabs, Home, trip, report and me tabs, intro, help, wheels, alarm-time sheet, nickname, learning reset, contact, Sunday reminder_ | `4ae1b27`, `47ee685`, `d296ce4` |
-| _Park Junha · tool_ | _Server: BE-A2, A3, H3, H4, H4b, H9, R1, RESET, route history, each with a review round_ | `back-iter4` (`285495d` … `86a1293`) |
+| _Park Junha · tool_ | _Server: BE-A2, A3, H3, H4, H4b, H9, R1, RESET (each with a review round) and route history_ | `back-iter4` (`285495d` … `86a1293`) |
 
 **Not handed to AI:** which HE themes go first and the frontend/backend split (the PM), the team
 decisions listed on the Figma overview board (stored on the account vs the device, no direct-input
@@ -76,6 +77,7 @@ _Kim Sooyeon's and Park Junha's prompts: to be added (prompt log 5 onwards)._
 | 11-16: the first demo README said that on server 0.20.0 a recurring event's weekday chips "show but are disabled". That was the frontend's 11-13 note about a local change; on `main` the row is hidden | The AI's own check of `AddEventScreen.kt` before the push | One sentence, fixed before the push |
 | 11-16: a first Testing draft credited the tab skeleton to commit `1b37160`, because `git log --diff-filter=A` returned the commit that first created `AppRoute.kt`, months earlier | The AI's own check: `AppTab` appears in `47ee685` | One sentence, fixed before the push |
 | 11-16: the frontend's to-do file describes an offline route cache for the trip tab (Room `cached_route`) as done; it is not on `main` | `git grep` on the snapshot | Left out of the README's feature list |
+| 11-16: the first pushed drafts of this iteration's wiki pages had twenty wrong or misleading claims (6 on the Design page, 5 on Requirements, 9 on the Testing page, this report and the demo README). Examples: the Design page said only the automatic triggers raise a change proposal (the own-time check runs on every recompute, `alarm_control.py:327–345`); the Testing page credited the duration wheel to `47ee685` (it came in `d296ce4`) and counted the new `reminder` package as Platform code (the coverage script counts it as "Other") | Three reviewer agents with fresh context, each given only the pages and the code, not the drafts' reasoning | A second wiki push the same day; every finding was checked in the code before it was fixed |
 | 11-08: the Figma redesign included a direct-input mode for the time wheel (`546:607`) | The team decided on 11-12 not to build it | The frame stays as a record; the app has only the wheel |
 
 ## 5. Prompt Revisions
@@ -104,4 +106,6 @@ _Kim Sooyeon's and Park Junha's prompts: to be added (prompt log 5 onwards)._
   to-do file.
 - Run all four suites on a merged branch before merging it; CI only runs on `main` and pull
   requests.
+- Have a fresh-context reviewer check AI-written documentation against the code before it is
+  pushed, not after.
 - Commit the AI module's evaluation set and thresholds before the next results.

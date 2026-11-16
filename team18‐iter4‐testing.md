@@ -5,6 +5,7 @@
 | Version | Date | Changes |
 | --- | --- | --- |
 | 4.0 (draft) | 2026-11-16 | Structure for Iteration 4. Results of a local run on `front-iter4` `a52d9b2` (the app of `main` `d296ce4` plus the server of `back-iter4` `86a1293`, server 0.21.0, not deployed): test counts and coverage by layer, the tests added since Iteration 3, CI runs 93–94, AI module changes, the UAT plan as submitted on 11-13 with the result table to fill in after the sessions of 11-16 and 11-18, and the heuristic evaluation findings written as issue → change → result |
+| 4.0.1 (draft) | 2026-11-16 | Corrections after an independent check against the code: which commit brought the duration wheel, the prep screen and the contact sheet (`d296ce4`); review rounds with their own test file (2 of 8); the breakdown of the 136 tests added to existing files; why `EndpointErrorsTest` was removed; `reminder` counted as "Other", not Platform; the probability preview uses the prep + travel distribution; "~함 / ~음" texts also remain on the new Home |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -20,15 +21,17 @@ Junha Park the server.
 | Component (layer) | Responsible | Tests they write and maintain |
 | --- | --- | --- |
 | Android app: View, ViewModel, Model (domain, data), Platform | Sooyeon Kim (app, committed to `main`) | JVM unit tests in `APP/app/src/test`; device integration tests in `APP/app/src/androidTest/.../integration` |
-| Backend: Computation (`planning`, `prediction`, `routing`) and API apps, including the new `support` app | Junha Park (server, on `back-iter4`) | pytest unit and API integration tests in `backend/apps/*/tests`; a separate `*_review.py` test file for each review round |
+| Backend: Computation (`planning`, `prediction`, `routing`) and API apps, including the new `support` app | Junha Park (server, on `back-iter4`) | pytest unit and API integration tests in `backend/apps/*/tests`, including the tests of each review round |
 | End-to-end flows and the UAT | Jinho Kim (PM) with the team | The UAT sheet (`team18-iter4-uat.xlsx`) and the sessions of 11-16 and 11-18 (section 6) |
 | CI, coverage measurement, test documentation, the heuristic evaluation follow-up | Jinho Kim (PM) | `.github/workflows/ci.yml`; this page; the issue → change → result table (section 7) |
 
 **Policy for new code**: the same as in Iteration 2
 ([Testing, Iteration 2, section 2.1](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter2%E2%80%90testing)):
 the author of a feature writes its tests in the same commit. In Iteration 4 the server work also
-went through a written review per request, and every review finding that changed behavior got
-its own test (for example `test_recurrence_scope_review.py`, `test_learning_reset_review.py`).
+went through a written review per request, and the review fixes came with tests: in a separate
+file for two rounds (`test_recurrence_scope_review.py`, `test_learning_reset_review.py`) and in the
+existing test files for the others. One fix, the 해요체 wording of the generic error messages
+(`799e2bd`), changed text without a new test.
 
 ### 2.2 When
 
@@ -42,8 +45,9 @@ its own test (for example `test_recurrence_scope_review.py`, `test_learning_rese
 | End of each iteration | Coverage re-measured; this page updated | — |
 
 **What happened in Iteration 4.** The app work went to `main` in three commits: `4ae1b27` (own
-event types, 11-10), `47ee685` (tabs, Home, trip and report tabs, intro, help, wheels, 11-12) and
-`d296ce4` (alarm-time sheet, nickname, learning reset, contact, 11-13). CI ran once on them:
+event types, 11-10), `47ee685` (tabs, Home, trip and report tabs, intro, help, the time wheel,
+11-12) and `d296ce4` (alarm-time sheet, duration wheel and prep screen, nickname, learning reset,
+contact, 11-13). CI ran once on them:
 [run 94](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/43795831229) on
 `d296ce4` (started 11-16) passed the backend, contract and app unit jobs and **failed the device
 integration job** (section 4.2). The previous run,
@@ -73,9 +77,10 @@ Backend test files added in Iteration 4 (counts at `a52d9b2`, split by the `inte
 | Route history (recent and most used) | `events/tests/test_route_history.py` | 13 · 7 |
 | Intro and coachmark "seen" on the profile (BE-H4) | `accounts/tests/test_guide_seen.py` | 0 · 16 |
 
-That is 367 tests in 10 new files; the rest of the growth (1,795 → 2,298) is in existing files,
-mainly the saved-place label rule (BE-H9) in `test_saved_places.py`, the 해요체 checks of the
-weekly summary (BE-R1) in `reports/tests/test_summary.py`, and the risk-options default.
+That is 367 tests in 10 new files. The other 136 of the growth (1,795 → 2,298) are in existing
+files: `reports/tests/test_summary.py` +67 (the 해요체 checks, BE-R1), `test_saved_places.py` +51
+(the name rule, BE-H9), `test_security_audit.py` +10, `test_settings.py` +4, and 4 more in three
+other files.
 
 App test files added since the Iteration 3 snapshot (JVM unit unless marked):
 `NavStateTest`, `HomeLabelsTest`, `TripTabLogicTest`, `ReportTabLogicTest`,
@@ -87,8 +92,9 @@ App test files added since the Iteration 3 snapshot (JVM unit unless marked):
 `SaveErrorsTest`, `TagAddErrorTest`, `HomeSetupErrorsTest`, `RouteChoiceRulesTest`,
 `PrepReasonTest`, `SavedPlacesRepositoryTest`, `SavedHomeSyncTest`,
 `AuthRepositoryEmailVerifyTest`; device tests `HelpScreenTest`, `PrepTimeScreenTest`,
-`TimeWheelSheetTest`. `RiskChoiceJosaTest` and `EndpointErrorsTest` were removed with the screens
-they tested (the risk-choice screen ⑤ was replaced by the alarm-time sheet).
+`TimeWheelSheetTest`. `RiskChoiceJosaTest` was removed with the risk-choice screen ⑤, which the
+alarm-time sheet replaced (`d296ce4`); `EndpointErrorsTest` was replaced by `SaveErrorsTest` and
+`RouteChoiceRulesTest` in the Iteration 3 fixes (`6d6627b`).
 
 ---
 
@@ -146,7 +152,7 @@ belongs to the API layer.
 Four of the six measured targets are met; the View target on a device was not measured because
 Gradle stops at the failing test before writing the report. Domain and Data grew with the pure
 logic of the new screens (`AlarmTimeChoice`, `ProbabilityRule`, `NicknameRule`, `Inquiry`,
-`LearningReset`, `ReportTabMapping`). The new tab and screen logic is in plain classes beside the
+`LearningReset`) and the report mapping (`ReportMapping`, tested by `ReportTabMappingTest`). The new tab and screen logic is in plain classes beside the
 screens (`TripTabLogic`, `ReportTabLogic`, `MeTabLogic`, `HomeLabels`, `HelpFaq`), which are
 tested on the JVM but counted as View.
 
@@ -155,7 +161,7 @@ tested on the JVM but counted as View.
 | Layer | Actual | Why | Plan |
 | --- | --- | --- | --- |
 | ViewModel | 7.1% (30%) | `HomeViewModel` grew again with the tabs, sheets and reminders. The split planned in Iteration 3 was not done | Split `HomeViewModel` by tab in Iteration 5 together with the design-pattern refactoring, and test the state transitions with fake repositories |
-| Platform | 14.1% (30%) | The new `reminder` package (14% on the JVM) and the alarm and tracking code need the Android framework; their rules are tested as plain classes (`WeeklyReportReminderLogic`) | Device tests for the reminder receiver and the alarm receiver |
+| Platform | 14.1% (30%) | The alarm, tracking, background and calendar code (the packages `coverage_summary.py` counts as Platform) needs the Android framework, and Iteration 4 added no platform tests. The new `reminder` package is not in that map and is counted as "Other" (15.0%) | Device tests for the alarm receiver and the tracking service; add `reminder` to the Platform map |
 | View (device) | not measured | One failing device test stops the report | Fix `SignupScreenTest` or the screen, then rerun `jacocoDebugAndroidTestReport` |
 
 ---
@@ -171,7 +177,7 @@ The plan (modules, metrics, targets, edge cases) is unchanged from
 | --- | --- | --- |
 | LLM weekly summary | The prompt asks for 해요체 and forbids "~습니다" and "한번 ~해 보세요"; `check_text` now rejects a summary any sentence of which doesn't end in 해요체 (`not_haeyo`), and the template sentence is used instead. `PROMPT_VERSION` 2 → 4, so stored summaries are regenerated (BE-R1) | `reports/tests/test_summary.py` |
 | Prep, travel, buffer | Learning reset deletes a user's observations and learned values in one transaction and recomputes the plans; uploads stamped before the reset are accepted but left out of learning (`ignored`) (BE-RESET) | `planning/tests/test_learning_reset.py`, `test_learning_reset_review.py` |
-| On-time probability | The app previews the probability of any wheel time from the travel distribution of risk-options (the cumulative value, uniform inside a bucket); the server returns the probability of a user-set time (`user_alarm_probability`) | `AlarmTimeChoiceTest`; `test_alarm_control.py` |
+| On-time probability | The app previews the probability of any wheel time from the prep + travel distribution of risk-options (the cumulative value, uniform inside a bucket); the server returns the probability of a user-set time (`user_alarm_probability`) | `AlarmTimeChoiceTest`; `test_alarm_control.py` |
 
 ### 5.2 Results and open items
 
@@ -268,10 +274,10 @@ deployed).
 | Theme | Issue (severity, evaluators) | Change | Result |
 | --- | --- | --- | --- |
 | H2-2 | Home shows too much at one level; nothing stands out; hard to move around (3; Teams 6 and 8) | Four bottom tabs (홈 · 이동 · 리포트 · 내 정보) with one back stack each. Home: today's date, one large next-alarm card, then today and tomorrow as plain rows; the report, calendar and routine cards moved to the report and me tabs. A trip tab for the next trip; a me tab of grouped rows with their current values (Figma `540:123`, `545:1080`, `546:1943`, `547:1244`) | ✅ app (`47ee685`). Tested by `NavStateTest`, `HomeLabelsTest`, `TripTabLogicTest`, `ReportTabLogicTest`, `MeTabLogicTest`. The trip tab still sends a moving trip to the old progress screen |
-| H2-1 | Developer wording and internal explanations on screen (3; Team 1, Team 6) | A wording guide (28 lines) in Figma `554:1897`; the new screens written in 해요체 without internals (no τ, no "카카오와 연결 중"); every server text in 해요체 and LLM summaries checked for it (BE-R1) | 🚧 server done; the new app screens follow the guide, older screens (event add and edit, the routine editor, the not-computed card) still have "~함 / ~음 / ~가?" texts |
+| H2-1 | Developer wording and internal explanations on screen (3; Team 1, Team 6) | A wording guide (28 lines) in Figma `554:1897`; the new screens written in 해요체 without internals (no τ, no "카카오와 연결 중"); every server text in 해요체 and LLM summaries checked for it (BE-R1) | 🚧 server done; the app is partly done. Most new lines are in 해요체, but "~함 / ~음 / ~가?" texts remain, also on the redrawn Home (`HomeScreen.kt:285` "집 위치를 설정해야 알람이 계산됨", `:467`, `:512`), and on the decision screen, calendar import, morning and trip progress, event add and edit, the routine editor and the not-computed card |
 | H2-3 | The computed alarm can't be edited or approved (3; Team 6) | An alarm-time sheet from Home and the decision screen: three presets and a wheel that previews the on-time probability; the risk-choice screen removed. Server: a user-set time that survives recomputes, "확인 전 / 확인함" (not confirmed / confirmed), "바꿀까요" (change it?) proposals with a deadline (BE-H3) | 🚧 the sheet saves the presets (`d296ce4`); saving any wheel time, confirmation and proposals are on the server and wait for the app connection, the largest open item |
-| H2-4 | No help or tutorial (2; all three teams) | Three intro pages after sign-up, a one-time Home coachmark, a help screen with eight questions and search, an "i" sheet for the on-time probability, a contact sheet; "seen" stored on the account (BE-H4) | ✅ app (`47ee685`, `HelpScreenTest`, `HelpFaqTest`, `GuideSeenRulesTest`). Sending an inquiry needs the 0.21.0 server (BE-H4b) |
-| H2-5 | The clock dial is hard; the jump to minutes surprises (2; Team 1, Team 8) | A scrolling time wheel (hour, minute, AM/PM columns, no automatic jump) and a duration wheel for prep time; the prep screen redrawn with −/+ and quick chips | ✅ app (`47ee685`; `TimeWheelTest`, `DurationWheelTest`, `TimeWheelSheetTest`, `PrepTimeScreenTest`) |
+| H2-4 | No help or tutorial (2; all three teams) | Three intro pages after sign-up, a one-time Home coachmark, a help screen with eight questions and search, an "i" sheet for the on-time probability, a contact sheet; "seen" stored on the account (BE-H4) | ✅ app (`47ee685`; the contact sheet in `d296ce4`; `HelpScreenTest`, `HelpFaqTest`, `GuideSeenRulesTest`). Sending an inquiry needs the 0.21.0 server (BE-H4b) |
+| H2-5 | The clock dial is hard; the jump to minutes surprises (2; Team 1, Team 8) | A scrolling time wheel (hour, minute, AM/PM columns, no automatic jump) and a duration wheel for prep time; the prep screen redrawn with −/+ and quick chips | ✅ app (time wheel `47ee685`, duration wheel and prep screen `d296ce4`; `TimeWheelTest`, `DurationWheelTest`, `TimeWheelSheetTest`, `PrepTimeScreenTest`) |
 | H2-6 | Text buttons look like plain text (2; Team 1) | Four button levels in Figma `546:2715`: one filled button per screen, grey secondary, icon tiles, whole-row buttons | ❌ not in the app yet |
 | H2-7 | Back only with the on-screen button (2; Team 1) | Predictive back gesture; fix the sign-up screen, where a back swipe closes the app | ❌ not in the app yet (the sign-up `BackHandler` is still missing) |
 | H2-8 | Adding an event in a hurry takes too many steps (2; Team 1) | An "알람 추가" (add alarm) sheet with three required fields (where, arrive by, route) for every new event (Figma `545:192`); the server's route history API (recent and most-used routes) for one-tap reuse | ❌ app not started; ✅ server API (`GET routes/history`) |
