@@ -11,6 +11,7 @@
 | 2.1 | 2026-10-23 | Checked against `main` `e3698d7`. Weekly recurring events (`EventRecurrence`, `Event.recurrence` and `recurrence_date`, `repeat_weekdays`). Calendar link (⑱, `CalendarLinkStore`). Route paths for every mode. Daily training on GitHub Actions, learning from the decision-time raw route minutes in `PlanRevision`. A failed route lookup on recompute keeps the last plan. Coarse-fix departure. CI with the emulator job |
 | 3.0 (draft) | 2026-10-30 | Iteration 3, in progress: server side checked against `main` `af9f8c7` (source 0.14.0). Kakao and Google ID-token sign-in (`SocialAccount`, PyJWT and cryptography) and refresh-token revocation (SimpleJWT `token_blacklist`). New tables `BufferAdjustment`, `SocialAccount`; new columns `Event.include_prep`, `Event.skipped_at`; a manual arrival may come without a location; `PlanRevision.trigger` adds `learning`. New endpoints `POST auth/logout`, `POST auth/me/logout-all`, `POST auth/social/{provider}`, `POST DELETE auth/me/social/{provider}`, `POST DELETE events/{id}/skip`; `PATCH events/{id}` recomputes by what changed. Learning: safety buffer from lateness, prep time from GPS departures, block taps filtered by range, alarms refreshed after training without a route lookup. Route choice: up to five transit routes, routes differing only by bus merged, a default from past choices. App: missed-alarm notice and the five-route limit; _the app screens for the rest are to be added_ |
 | 3.0 | 2026-11-06 | Checked against `main` `5dc51ef` (server 0.20.0). App side of Iteration 3 (section 2.2.1): event edit, include-prep switch, "not attended", manual arrival, reroute when late and the route check before leaving, arrival and trip state restored after a restart, Kakao and Google SDK sign-in, server logout with Keystore-encrypted tokens, other homes on the phone, password reset and change, the logo. Server: tables `SavedPlace`, `EmailCode`, `UserTravelProfile`, `TripReroute`; columns `User.email_verified_at`, `Event.origin_place`, `Event.prep_learning_excluded_at`, `Event.client_request_id`, `EventTag.user`, `PlanRevision.walk_minutes_raw`. Endpoints for password reset and change, email verification, saved places, user event types and reroutes; `routes/live` judges lateness. Travel learning split into route correction, time-of-day factor and walking speed; the buffer starts at 5 minutes; up to seven transit routes; event creation that survives a crash; the LLM call capped at 15 s |
+| 4.0 (draft) | 2026-11-16 | Iteration 4, in progress. App checked against `main` `d296ce4` (the app on `front-iter4` `a52d9b2` is the same); server checked against `back-iter4` `86a1293` (source 0.21.0, **not deployed yet**: the shared server is still 0.20.0). App (section 2.2.1): a bottom tab bar (Home · Trip · Report · Me) with one back stack per tab, Home redrawn, a Trip tab, the weekly report as a tab that opens on this week, a Me tab with Homes and Permissions sub-screens, a first-run intro, a Home coachmark, a help screen with a contact sheet, the on-time probability sheet, wheel pickers in place of the clock dial, an alarm-time sheet in place of ⑤ options, a recurring-edit scope sheet that turns on with server 0.21.0, renaming and deleting own event types, nickname errors at the field, a learning-reset dialog and a Sunday-noon weekly report reminder. Server (back-iter4): new tables `LoginAttempt`, `Inquiry` (new app `support`); new columns `Profile.intro_seen_at`, `coachmark_seen_at`, `learning_reset_at`, `EventRecurrence.until`, `split_from` and fifteen alarm-control columns on `AlarmPlan`. New endpoints `PUT DELETE events/{id}/alarm/time`, `POST events/{id}/alarm/confirm`, `POST events/{id}/alarm/proposal/{accept,reject}`, `POST auth/me/learning/reset`, `POST support/inquiries`, `GET routes/history`; `PATCH DELETE events/{id}` take `scope`; `auth/token` locks an email after 5 wrong passwords (423); saved-place names may not repeat or be "집"; server sentences in the polite 해요 style, with the LLM summary checked for it (`PROMPT_VERSION` 4) |
 
 ---
 
@@ -53,6 +54,8 @@ flowchart LR
 
 - **The server computes every alarm and decides which ones ring.** The app caches and
   displays. One formula in one place, so there is never a question of which side is right.
+  From 4.0 (back-iter4) the user can set their own alarm time; the server stores it next to
+  the recommended one and still says which time rings (`effective_alarm_at`).
 - **The app never calls external APIs.** A key shipped in an APK can be extracted, so the
   server proxies, throttles and budgets calls (Kakao's free quota is 1,000 per day).
 - **No movement traces.** Only the fix that decided a departure or arrival is stored.
@@ -78,7 +81,7 @@ flowchart LR
 | Google Play services Location (fused provider) | Location fixes for trip tracking and "use current location" | `TripTrackingService`, `CurrentLocation` |
 | Kakao SDK 2.26.0 (3.0) | Kakao sign-in; the app sends only the ID token to the server | `ui/auth/SocialSignIn.kt`, `JitApplication` |
 | Credential Manager 1.6.0 + googleid 1.1.1 (3.0) | Google sign-in for an ID token, with the server's web client ID as the audience | `ui/auth/SocialSignIn.kt` |
-| Firebase Cloud Messaging | Declared only; no messaging service yet (push is planned for group rooms) | `build.gradle.kts` |
+| Firebase Cloud Messaging | Declared only; no messaging service yet (push is planned for group rooms). The Sunday report reminder of 4.0 is a local alarm instead (section 2.2.7) | `build.gradle.kts` |
 | JUnit 4, kotlinx-coroutines-test | JVM unit tests | `src/test` |
 | AndroidX Test, Compose UI Test, Room | Device integration tests with fake APIs (`integration` package) | `src/androidTest` |
 | UI Automator | Instrumented end-to-end flows on the `e2e` build (`com.swpp.wakeup.qa`) | `src/androidTest` |
@@ -88,7 +91,9 @@ full-screen-intent notifications, a foreground service of type location, broadca
 receivers for boot, app update and clock changes, and the calendar provider for the
 calendar list (⑱, ⑯) and import. Since 3.0 the Android Keystore holds an AES-256/GCM key that
 encrypts the tokens (`TokenCipher`); `androidx.security:security-crypto` was not used because it
-is deprecated.
+is deprecated. Since 4.0 `AlarmManager.setWindow` (a 15-minute window, not an exact alarm) wakes the
+weekly report reminder, which posts on its own notification channel. Iteration 4 added no new
+library on either side.
 
 **Server**
 
@@ -116,7 +121,7 @@ Distributions are our own code (`planning/distributions.py`), not numpy.
 | Kakao APIs | Route candidates (transit, walk, bicycle, car), place and address search, reverse geocoding, static map images | `routing/clients.py` |
 | Seoul Open Data | Real-time subway and bus arrivals shown on route candidates | `routing/realtime.py` |
 | Kakao Login, Google Sign-In (3.0) | Social sign-in: the app sends the provider's ID token, and the server checks it against the provider's public keys (`kauth.kakao.com/.well-known/jwks.json`, `www.googleapis.com/oauth2/v3/certs`) and the audience in `KAKAO_NATIVE_APP_KEY` / `GOOGLE_WEB_CLIENT_ID`. The app gets the token from the Kakao SDK or Credential Manager | `accounts/social.py`, app `ui/auth/SocialSignIn.kt` |
-| SMTP mail (3.0) | Password-reset and email-verification codes. Set by `EMAIL_HOST` and the related variables; without them the mail goes to the server log | `accounts/codes.py`, Django mail |
+| SMTP mail (3.0) | Password-reset and email-verification codes. Set by `EMAIL_HOST` and the related variables; without them the mail goes to the server log. From 4.0 (back-iter4) also the team notice for each in-app inquiry, sent to `SUPPORT_INBOX_EMAILS` with the user's reply address as `Reply-To`; with no inbox set, or a console or dummy backend, nothing is sent and the inquiry is only stored | `accounts/codes.py`, `support/notify.py`, Django mail |
 | OpenAI-compatible chat completions (OpenRouter, `openai/gpt-4.1-mini`) | The weekly report's plain-language summary. Any compatible endpoint works through `OPENAI_BASE_URL`, `OPENAI_MODEL` and `OPENAI_API_KEY`; with none set, the template is used | `reports/llm.py`, called from `reports/summary.py` |
 | Neon | Postgres database | Django ORM |
 | Render | Hosting (Docker, free plan) | `render.yaml` |
@@ -142,6 +147,10 @@ Distributions are our own code (`planning/distributions.py`), not numpy.
 | Arrival on the first valid fix within 100 m (2.0) | 50 m for 2 minutes | Indoors, accuracy often gets worse than 50 m, those fixes are dropped, and the 2-minute stay never completed, leaving "confirming arrival" on screen. Campuses and apartment complexes are larger than 50 m. Cost: passing within 100 m on the way counts as arriving again, which the 2-minute stay had prevented, and the arrival is recorded at the edge of the radius rather than at the door. The time the radius was entered is stored separately, so both can be measured later |
 | Risk choice stored in the existing `tau_override` (2.0) | A new "risk level" field | The plan already computes from τ, and the DB already constrains it to 0.5–0.999; a second field would need its own precedence rules |
 | A manual event resets that day's switches (2.0) | Keep every manual switch until the user changes it | Decided at the [Oct 12 meeting](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Oct-12-Meeting-Log): once an event is added, the day should follow the first-alarm rule again, since earlier manual choices were made for a different set of events. Calendar import is excluded because it runs in bulk and isn't a decision about that day |
+| The user's own alarm time, its confirmation and change proposals live on `AlarmPlan`; `alarm_at` stays the recommended time and a new `effective_alarm_at` says what rings (4.0, back-iter4) | Change the meaning of `alarm_at`; a separate table for user choices | The heuristic evaluation rated "the alarm can't be changed or approved" a major problem (3). `depart_by`, `prep_minutes`, the plan history and travel learning are all computed from the recommended time, so redefining `alarm_at` would skew them, and older apps keep ringing at the recommended time. The event list already reads the plan with `select_related`, so columns on it cost no extra query |
+| The server has no scheduler or push, so the deadline of an unanswered proposal is applied lazily by the server and on time by the phone (4.0, back-iter4) | A server cron or FCM push at the deadline | Render's free plan has no cron and FCM isn't set up. The server sends the deadline (`answer_by`) and settles an expired proposal whenever it next reads or recomputes the plan, as of the deadline, not of the read; the app schedules the same switch on the phone. Both reach the same answer without talking to each other |
+| Login attempts counted per email on the server, in the database (4.0, back-iter4) | Counting in the app; a counter in the cache | A count kept in the app is reset by reinstalling or by another phone. The production cache is a `/tmp` file that a restart clears, which would quietly lift a lock. Unknown emails are counted the same way, so the answer doesn't reveal which accounts exist |
+| New app features that need a newer server turn on by the server's `version` from `/api/health` (4.0) | Ship the app only after the server; feature flags on the server | The app and server are released separately, and an older server silently ignores an unknown field such as `scope`, which would save something other than what the user chose. The recurring-edit scope sheet appears only from server 0.21.0 (`RecurrenceScope.SINCE_SERVER`) |
 
 ---
 
@@ -159,7 +168,11 @@ domain/model     pure calculations — progress, ETA, lateness outlook, map came
 alarm/           setAlarmClock, full-screen alarm, re-registration after boot, update, clock change
 sensing/         TripTrackingService (foreground, location) and TripGeofence (departure/arrival)
 background/      workers — observation and alarm-log upload, plan sync (6 h), route refresh (15 min, events within 3 h)
+reminder/        Sunday-noon weekly report reminder — setWindow alarm, receiver, worker (4.0)
 ```
+
+Screens added in 4.0 sit in new packages next to the old ones: `ui/nav` (tab bar), `ui/trip`,
+`ui/me`, `ui/onboarding`, `ui/help` and `ui/settings` (Homes, Permissions).
 
 New in 2.1: `ui/calendar/CalendarLinkScreen` (⑱) and `CalendarSourceList` (the calendar list
 shared by ⑱, ⑯ and import), `data/local/CalendarLinkStore`, `ui/home/OnboardingQueue` (⑭ → ⑮ →
@@ -178,6 +191,8 @@ screens never format server values), `alarm/AlarmLogQueue` and
   `AlarmActivity` is separate so it can open over the lock screen even when the app
   isn't running.
 - Navigation is a small stack (`AppRoute`) held by `HomeViewModel`, not Navigation Compose.
+  Since 4.0 there is one stack per bottom tab (`AppTab`, `NavState.tabStacks`): switching tabs
+  keeps each tab's screens, and the alarm screen and sign-in stay outside the tabs.
   There is no DI framework yet: `ApiClient` is an object and constructor defaults are the
   test seam.
 
@@ -202,12 +217,21 @@ classDiagram
     +submitAdd()
     +recomputePlan(eventId)
     +loadRiskOptions(eventId)
-    +saveRiskOption(eventId, key)
+    +openAlarmTimeSheet(eventId)
+    +saveAlarmTimeOption(eventId, key)
+    +deleteEvent(id, scope)
     +onAddDestinationHome()
     +openRoutePreview(key)
+    +selectTab(tab)
     +loadReport(week)
+    +openReportWeek(week)
     +openReportDay(date, eventId)
     +markBlockDone(blockId)
+    +finishIntro()
+    +dismissCoachmark()
+    +openHelp(topic)
+    +askLearningReset()
+    +sendInquiry(message, email)
     +logout()
   }
   class AuthRepository {
@@ -227,6 +251,11 @@ classDiagram
     +routeCandidates()
     +liveRoute()
     +importCalendar()
+    +updateEvent(scope)
+    +deleteEvent(id, scope)
+    +renameTag(key, label)
+    +deleteTag(key)
+    +markGuideSeen()
   }
   class RoutineRepository {
     +blocks()
@@ -257,6 +286,14 @@ classDiagram
     +alarmLogs: AlarmLogsApi
     +reports: ReportsApi
     +health: HealthApi
+    +support: SupportApi
+  }
+  class FirstRunGuideStore {
+    +introShown()
+    +markIntroShown()
+    +coachmarkDone()
+    +markCoachmarkDone()
+    +wipe()
   }
   class TokenStore {
     +save()
@@ -295,6 +332,8 @@ classDiagram
   ApiClient --> TokenStore : interceptor and authenticator
   OfflineCache --> JitDatabase
   JitDatabase --> CacheDao
+  HomeViewModel --> FirstRunGuideStore : intro and coachmark seen on this phone
+  HomeViewModel ..> ApiClient : learning reset and inquiry, without a repository (4.0)
 ```
 
 **Alarm, trip tracking and background work**
@@ -367,6 +406,17 @@ classDiagram
   }
   class EventRepository
   class HomeViewModel
+  class WeeklyReportReminder {
+    <<object>>
+    +scheduleNext()
+    +setEnabled(on)
+  }
+  class WeeklyReportReminderReceiver {
+    <<BroadcastReceiver>>
+  }
+  class WeeklyReportReminderWorker {
+    <<Worker>>
+  }
   AlarmScheduler --> ScheduledAlarmStore
   AlarmScheduler ..> AlarmReceiver : PendingIntent
   AlarmReceiver --> AlarmActivity : full-screen intent
@@ -396,6 +446,10 @@ classDiagram
   HomeViewModel ..> TripLiveState : observes
   HomeViewModel --> AlarmScheduler : sync after a fresh load
   HomeViewModel --> BlockObservationQueue : one tap per block
+  BootReceiver --> WeeklyReportReminder : scheduleNext
+  WeeklyReportReminder ..> WeeklyReportReminderReceiver : setWindow, Sunday noon
+  WeeklyReportReminderReceiver --> WeeklyReportReminderWorker : enqueue
+  WeeklyReportReminderWorker --> WeeklyReportReminder : notify, then the next Sunday
 ```
 
 **Added or changed in 3.0**
@@ -441,19 +495,46 @@ classDiagram
 - **Logo.** Adaptive and monochrome launcher icons and the Android 12+ splash screen
 - Tokens are masked in the debug HTTP log, and GET calls the app cancelled aren't retried
 
+**Added or changed in 4.0** (`main` `d296ce4`; mostly the heuristic-evaluation redesign, Figma
+section "피드백 적용")
+
+| Area | Components | What they do |
+| --- | --- | --- |
+| Tabs | `AppTab`, `AppTabBar`, `NavState.tabStacks` | Four tabs, 홈 · 이동 · 리포트 · 내 정보, rooted at Home, Trip, WeeklyReport and Me, each with its own back stack. Home's avatar and report card are gone; their screens are tabs now |
+| Home | `HomeScreen` (rewritten), `HomeLabels`, `LineIcons` | Today's date, then the next-alarm card: alarm time, an on-time chip (a grey "계산 전" chip, `PendingProbabilityChip`, when the server sends no probability), [시각 바꾸기] to the alarm-time sheet; the whole card opens ④. Then today's and tomorrow's events (start, title, place, alarm and switch) and a floating [+ 일정 추가]. Routine and calendar entries moved to the Me tab. Line icons follow Lucide |
+| Trip tab | `TripTabScreen`, `TripTabLogic`, `HomeViewModel.tripTab` | The nearest event with a route: departure time, arrive-by and probability, then the stops of the route as a vertical timeline (the same checkpoints ④ loads), plus three empty states. Its plan is loaded apart from ④. While moving, the tab still sends the user to ④'s trip card |
+| Report tab | `WeeklyReportScreen` (rewritten), `ReportTabLogic`, `ReportWeekNavigator` | Opens on the week of the phone's today (`week=<today>`), shows the server's `week_start`, and enables › only on `has_next_week`. First card "N번 중 M번 제시간" with a dot per day, then expected against actual on-time rate with that week's calibration verdict, then planned against measured prep. Every number comes from the structured fields of `reports/weekly`, never from the LLM sentence. The older cards below the fold were removed |
+| Me tab | `MeTabScreen`, `MeTabLogic`, `HomesScreen`, `PermissionsScreen`, `SettingsScreen` | Grouped rows with their current value (home and other homes, prep time, routine, calendars, notifications and permissions, settings). Permissions checks notifications, full-screen alarms and precise location each time it shows, opens the matching system screen, and holds the weekly-reminder switch. Settings keeps only the account rows |
+| First run | `IntroScreen`, `IntroPages`, `HomeCoachmark`, `CoachmarkLogic`, `GuideSeenRules`, `FirstRunGuideStore` | Three intro pages after ⑱ during sign-up (`OnboardingQueue`), then a coachmark over the next-alarm card, [+ 일정 추가] and the Trip tab, drawn outside the `Scaffold` so it covers the tab bar. "Seen" is kept on the phone and on the account (`intro_seen_at`, `coachmark_seen_at` by `PATCH profile`); either one counts, so an older server or no network still works |
+| Help | `HelpScreen`, `HelpFaq`, `OnTimeSheet`, `ContactSheet`, `Inquiry` | Eight questions with search and one open at a time; the on-time sheet draws 10 circles, rounding the probability down; the contact sheet posts `support/inquiries` (10–1000 characters, a reply email) |
+| Pickers | `TimeWheel` (`JitTimeWheel`, `JitTimeWheelSheet`), `DurationWheel` | Scroll wheels with snapping replace the Material clock dial (`JitTimePickerDialog` deleted): 1-minute steps for an event's start, 5 for the alarm time, and hours and minutes within 5–240 for prep. ⑮ prep was redrawn around them |
+| Alarm time | `AlarmTimeSheet`, `AlarmTimeChoice`, `ProbabilityRule`, `ProbabilityColors` | Replaces ⑤ (`RiskChoiceScreen` and `AppRoute.RiskChoice` deleted). Three quick choices, 여유 있게 · 보통 · 빠듯하게 (the server's safe 0.97, normal 0.90, gamble 0.65, saved as `tau_override`), and a 5-minute wheel whose probability is read from the risk-options distribution. [맞추기] is enabled only when the wheel matches one of the three, because the app doesn't call the server's own-time API yet. One color rule everywhere: under 70% red first, at or above the goal green, otherwise orange |
+| Recurring edits | `RecurrenceScopeSheet`, `RecurrenceScope`, `ServerVersion.isAtLeast` | Saving or deleting an occurrence asks "이 일정만 / 이후 일정 모두"; after a weekday change only "이후 일정 모두" is offered. `PATCH` carries `scope` (and the new weekdays), `DELETE` `?scope=following`. Shown only when `/api/health` reports 0.21.0 or later, so it is off against today's shared server |
+| Event types | `TagAddDialog`, `EventRepository.renameTag` / `deleteTag` | Own types can be renamed and deleted from the type list (`PATCH` `DELETE events/tags/{key}`) |
+| Sign-up | `NicknameField`, `NicknameRule`, `SignupErrorCard` | 1–20 characters counted as code points like the server; the reason under the field, and the server's 400 reason there and in a card |
+| Learning reset | `LearningResetDialog`, `LearningReset` | Me › account › 기록 초기화: what is erased and what stays, then `auth/me/learning/reset`; a 404 from a server without it says "아직 서버에서 지원하지 않아요" |
+| Weekly reminder | `reminder/` (`WeeklyReportReminder`, `…Receiver`, `…Worker`, `…Logic`) | A heads-up notification on Sundays at 12:00 that opens the Report tab on that week; details in section 2.2.7 |
+
+Not in the app yet, although back-iter4 has the server side: ringing at `effective_alarm_at`, the
+own-time save, confirmation and change proposals, the login-lock screen, saved-home name errors at
+the name field, the 254-character limit on the inquiry email, and the route history buttons.
+`HomeViewModel` grew to about 5,500 lines, and it calls `ApiClient` directly for the learning reset
+and the inquiry instead of going through a repository.
+
 #### 2.2.2 Server components
 
 | Django app | Responsibility |
 | --- | --- |
-| `accounts` | User (email login, terms consent), Profile (home, prep time, default τ), sign-up, live password check, JWT; since 3.0 Kakao and Google sign-in (`SocialAccount`, `social.py`), logout with refresh-token revocation (`tokens.py`), password reset and change and optional email verification (`views_password.py`, `codes.py`, `EmailCode`), and saved homes (`saved_places.py`, `SavedPlace`) |
-| `events` | Event, Place, EventTag, weekly recurrence (`EventRecurrence`, `recurrence.py`), calendar import, alarm switch, the first-alarm-of-the-day rule and its same-day reset; home as destination; place search (addresses first, then place names), static maps, route candidates grouped by mode, live route, risk options; since 3.0 edits recomputed by what changed (`edits.py`), "not attended" (`EventSkipView`), the default route from past choices (`route_preference.py`), user event types (`tags.py`), reroutes (`EventRerouteView`) and retry-safe creation |
-| `planning` | AlarmPlan and the alarm computation (`compute_and_store`), distributions, estimators, risk options, plan history (PlanRevision); since 3.0 the safety buffer from lateness (`buffers.py`, BufferAdjustment), prep samples from GPS departures (`prep_observations.py`), recomputes without a route lookup (`refresh.py`), the in-transit lateness check (`live_switch.py`) and `manage.py exclude_prep_mornings` |
+| `accounts` | User (email login, terms consent), Profile (home, prep time, default τ), sign-up, live password check, JWT; since 3.0 Kakao and Google sign-in (`SocialAccount`, `social.py`), logout with refresh-token revocation (`tokens.py`), password reset and change and optional email verification (`views_password.py`, `codes.py`, `EmailCode`), and saved homes (`saved_places.py`, `SavedPlace`); since 4.0 (back-iter4) the login lock (`login_lock.py`, `LoginAttempt`, also on the admin login form), the guide-seen fields on the profile, the learning-reset endpoint (`views_learning.py`) and the saved-home name rule (`label_key`) |
+| `events` | Event, Place, EventTag, weekly recurrence (`EventRecurrence`, `recurrence.py`), calendar import, alarm switch, the first-alarm-of-the-day rule and its same-day reset; home as destination; place search (addresses first, then place names), static maps, route candidates grouped by mode, live route, risk options; since 3.0 edits recomputed by what changed (`edits.py`), "not attended" (`EventSkipView`), the default route from past choices (`route_preference.py`), user event types (`tags.py`), reroutes (`EventRerouteView`) and retry-safe creation; since 4.0 (back-iter4) "this / following" edits and deletes of a weekly series (`recurrence.split_following`, `delete_following`, with row locks over the whole series), and the route history (`route_history.py`, `RouteHistoryView`) |
+| `planning` | AlarmPlan and the alarm computation (`compute_and_store`), distributions, estimators, risk options, plan history (PlanRevision); since 3.0 the safety buffer from lateness (`buffers.py`, BufferAdjustment), prep samples from GPS departures (`prep_observations.py`), recomputes without a route lookup (`refresh.py`), the in-transit lateness check (`live_switch.py`) and `manage.py exclude_prep_mornings`; since 4.0 (back-iter4) alarm control — the user's own time, confirmation and change proposals (`alarm_control.py`, its views and URLs under `events/{id}/alarm/`) — and the learning reset (`learning_reset.py`) |
 | `routing` | Kakao client, Seoul real-time arrivals, RouteCorrection; since 3.0 time-of-day factors, walking speed (`UserTravelProfile`) and the bike-road share of cycling routes |
-| `routines` | Routine blocks, per-event selection, block observations |
-| `observations` | Departure and arrival observations; alarm log (ring, snooze, dismiss, silence, switch changes); since 3.0 manual arrivals and reroutes (`TripReroute`) |
-| `prediction` | Learning from observations (`manage.py train_models`, daily on GitHub Actions), ModelArtifact |
-| `reports` | Weekly report and calibration, derived from observations; weekly summary (LLM or template), LLM call records; since 3.0 the `wake` and `buffer` blocks and a 15 s limit on the whole LLM call |
-| `common` | Error format, service-area checks, API request log middleware, log retention (`manage.py purge_logs`) |
+| `routines` | Routine blocks, per-event selection, block observations; since 4.0 (back-iter4) block records made before a learning reset are ignored |
+| `observations` | Departure and arrival observations; alarm log (ring, snooze, dismiss, silence, switch changes); since 3.0 manual arrivals and reroutes (`TripReroute`); since 4.0 (back-iter4) uploads recorded before a learning reset are accepted but not stored (`ignored`) |
+| `prediction` | Learning from observations (`manage.py train_models`, daily on GitHub Actions), ModelArtifact; since 4.0 (back-iter4) a last step that redoes the reset for users who reset during the run |
+| `reports` | Weekly report and calibration, derived from observations; weekly summary (LLM or template), LLM call records; since 3.0 the `wake` and `buffer` blocks and a 15 s limit on the whole LLM call; since 4.0 (back-iter4) sentences in the 해요 style and an LLM sentence check for it (`PROMPT_VERSION` 4) |
+| `support` (4.0, back-iter4) | In-app inquiries (`Inquiry`), their checks, the team mail sent after commit (`notify.py`) and the admin screen for answering them |
+| `common` | Error format, service-area checks, API request log middleware, log retention (`manage.py purge_logs`); since 4.0 (back-iter4) the 해요-style generic error messages, a separate cache for throttle records, and the purge of stale login attempts |
 
 Every view is scoped to the requesting user. Boxes below are modules; their members are the
 view classes or the main functions.
@@ -467,6 +548,7 @@ classDiagram
     PasswordCheckView
     MeView
     ProfileView
+    LearningResetView
   }
   class events_views {
     <<views>>
@@ -480,7 +562,45 @@ classDiagram
     PlaceStaticMapView
     PlaceReverseView
     RouteCandidateView
+    RouteHistoryView
     RouteLiveView
+  }
+  class planning_views {
+    <<views>>
+    AlarmTimeView
+    AlarmConfirmView
+    AlarmProposalView
+  }
+  class support_views {
+    <<views>>
+    InquiryCreateView
+  }
+  class planning_alarm_control {
+    <<module>>
+    +after_compute(event, plan, before)
+    +effective_alarm_at(plan, start_at)
+    +preset_chosen(event)
+    +clear_user_choices(event_ids)
+    +present(plan)
+  }
+  class planning_learning_reset {
+    <<module>>
+    +reset_learning(user)
+    +redo_after_nightly(run_started)
+    +drop_nightly_proposals(run_started)
+  }
+  class accounts_login_lock {
+    <<module>>
+    +begin(email)
+    +succeed(email)
+    +clear(email)
+  }
+  class events_route_history {
+    <<module>>
+    +history(user, sort, limit)
+  }
+  class support_notify {
+    <<module>>
   }
   class routines_views {
     <<views>>
@@ -520,6 +640,8 @@ classDiagram
     +expand(rule_id)
     +expand_for_user(user)
     +delete_occurrence(event)
+    +split_following(event)
+    +delete_following(event)
   }
   class reports_summary {
     <<module>>
@@ -605,7 +727,19 @@ classDiagram
   prediction_learning --> planning_history : plan in force at the first ring
   events_views --> events_recurrence : create, list, delete
   events_recurrence --> planning_services : first plan of a new occurrence
+  planning_views --> planning_alarm_control : own time, confirm, accept or reject
+  planning_services --> planning_alarm_control : after every computation
+  events_views --> planning_alarm_control : tau choice clears the own time
+  events_views --> events_route_history : GET routes/history
+  accounts_views --> accounts_login_lock : POST auth/token
+  accounts_views --> planning_learning_reset : POST auth/me/learning/reset
+  planning_learning_reset --> planning_services : remix without Kakao, through refresh.py
+  train_models --> planning_learning_reset : users who reset during the run
+  support_views --> support_notify : mail after commit
 ```
+
+The boxes added in 4.0 (`planning_views`, `support_views` and the five modules after them) are on
+`back-iter4` only and not deployed yet.
 
 `ApiRequestLogMiddleware` wraps every `/api/` request rather than any one view, so it has
 no edge above. It writes one `ApiRequestLog` row after the view returns, and a failure to
@@ -647,6 +781,20 @@ write never changes the response.
     request time, then adds the summary: a stored LLM sentence for the same figures, a new
     LLM call if allowed, or the template. ⑨ uses the same response.
 
+Added in 4.0 on `back-iter4` (not deployed yet; the app on `main` calls step 13 but not 12):
+
+11. Every computation in step 1, the 15-minute refresh and the nightly recompute ends in
+    `alarm_control.after_compute`, which keeps a time the user set, re-prices it, and decides
+    whether a move of the recommended time is applied at once or asked about (section 2.2.6).
+    Event responses carry the recommended time (`alarm_at`), the time that rings
+    (`effective_alarm_at`), the confirmation state and any open proposal. The app is meant to
+    register `effective_alarm_at`; the app on `main` still registers `alarm_at`.
+12. The user's answers go to `events/{id}/alarm/…` (own time, back to recommended, confirm,
+    accept, reject). None of them calls Kakao.
+13. A learning reset deletes the user's records and learned values in one transaction and
+    remixes the next 200 events from the stored raw route minutes, without Kakao. Uploads still
+    queued on the phone with an older timestamp are accepted and dropped.
+
 #### 2.2.4 Data model
 
 ```mermaid
@@ -679,6 +827,8 @@ erDiagram
   User ||--o| UserTravelProfile : "walking speed"
   User |o--o{ EventTag : "own types (none = built-in)"
   Event ||--o{ TripReroute : "switched in transit"
+  EventRecurrence |o--o{ EventRecurrence : "split from (4.0)"
+  User ||--o{ Inquiry : "asks (4.0)"
 
   User {
     bigint id PK
@@ -700,6 +850,9 @@ erDiagram
     int onboarding_prep_min
     datetime shadow_started_at
     string timezone
+    datetime intro_seen_at "first-run intro seen (4.0)"
+    datetime coachmark_seen_at "Home coachmark seen (4.0)"
+    datetime learning_reset_at "last learning reset (4.0)"
   }
   Place {
     bigint id PK
@@ -775,6 +928,21 @@ erDiagram
     int alt_faster_minutes
     json alt_route_path
     datetime computed_at
+    datetime user_alarm_at "own time (4.0)"
+    string user_alarm_reason "picked or kept (4.0)"
+    int user_alarm_probability "(4.0)"
+    datetime user_alarm_start_at "event start when set (4.0)"
+    datetime confirmed_alarm_at "time confirmed (4.0)"
+    datetime confirmed_at "(4.0)"
+    datetime held_alarm_at "kept while asking (4.0)"
+    string proposal_kind "recommended_moved or user_low_probability (4.0)"
+    datetime proposed_alarm_at "(4.0)"
+    datetime proposed_at "(4.0)"
+    string proposal_reason "(4.0)"
+    string proposal_reason_text "(4.0)"
+    int proposal_keep_probability "(4.0)"
+    int proposal_change_probability "(4.0)"
+    datetime rejected_alarm_at "not asked again (4.0)"
   }
   RoutineBlock {
     bigint id PK
@@ -907,6 +1075,8 @@ erDiagram
     bigint place_id FK
     bigint tag_id FK
     json excluded_dates "deleted occurrences"
+    date until "last day, null = no end (4.0)"
+    bigint split_from_id "rule it was split from, no DB constraint (4.0)"
   }
   RouteCorrection {
     bigint id PK
@@ -991,6 +1161,25 @@ erDiagram
     string travel_mode
     datetime rerouted_at
   }
+  LoginAttempt {
+    bigint id PK
+    string email UK "normalized; not a user FK (4.0)"
+    int failures "in a row"
+    datetime locked_until
+    datetime last_attempt_at
+  }
+  Inquiry {
+    bigint id PK
+    bigint user_id FK
+    text message "10-1000 characters"
+    string reply_email
+    string app_version
+    string device
+    string status "open answered closed"
+    text note "team note"
+    datetime created_at
+    datetime handled_at
+  }
 ```
 
 `User` also owns `AlarmPlan`, `BlockObservation`, `TripObservation`, `PlanRevision` and
@@ -1004,6 +1193,14 @@ versions keep working (N37). The same holds for 3.0: `BufferAdjustment`, `Social
 new columns. Time-of-day factors need no table: they are global `RouteCorrection` rows with
 `hour_bucket` 6, 9, 17 or 20.
 
+4.0 on `back-iter4` (not deployed yet) adds two tables, `LoginAttempt` and `Inquiry`, and only
+nullable or defaulted columns, in the migrations `accounts 0008_login_attempt_and_guide_seen`,
+`accounts 0009_profile_learning_reset_at`, `events 0015_recurrence_until`,
+`events 0016_recurrence_split_from`, `planning 0014_alarm_control` and `support 0001_initial`.
+Most columns carry a database default (`db_default`), so the deployed 0.20.0 code can keep
+writing to the same database while the migration is applied. The saved-home name rule needs no
+migration: it is checked in code, and names that already repeat stay as they are.
+
 **Rules beyond the columns**
 
 | Table | Constraints and rules |
@@ -1012,7 +1209,7 @@ new columns. Time-of-day factors need no table: they are global `RouteCorrection
 | Place | Shared across users; latitude and longitude in range; `kakao_place_id` unique when set |
 | EventTag | `key` unique; τ 0.5–0.999. class 0.90 · exam 0.99 · presentation 0.98 · train/flight 0.99 · part-time 0.95 · meetup 0.85 |
 | Event | (user, external_id) unique when imported from a calendar; τ override empty or 0.5–0.999; origin coordinates both or neither; index (user, start_at). τ = override → tag → profile. Only the chosen route key is stored, never its minutes. `alarm_on` and `is_first_alarm` are computed per response, not stored. `destination_is_home` requires an empty `place`; home is read from the profile at each computation, so no copy of it is stored. Origin and destination must be at least 50 m apart, both inside Korea. `lateness_sensitivity` (high ≥ 0.95, normal ≥ 0.85, else low) is derived from τ per response. `recurrence` and `recurrence_date` both set or both empty; (recurrence, recurrence_date) unique, so an occurrence is never created twice |
-| EventRecurrence | Keeps the time zone of the profile when created. Occurrences are created from today 00:00 to 7 days later, under a row lock on the rule; existing ones are never recreated or recomputed, and filling them in doesn't reset manual switches. `PATCH` and `DELETE` act on one occurrence; a deleted date goes into `excluded_dates`. Past occurrences stay for the report but leave the list |
+| EventRecurrence | Keeps the time zone of the profile when created. Occurrences are created from today 00:00 to 7 days later, under a row lock on the rule; existing ones are never recreated or recomputed, and filling them in doesn't reset manual switches. `PATCH` and `DELETE` act on one occurrence; a deleted date goes into `excluded_dates`. Past occurrences stay for the report but leave the list. Since 4.0 (back-iter4) `scope: "following"` ends the old rule the day before (`until`) and starts a new one from this occurrence (or edits the rule in place when this is its first occurrence) with its current values plus the edit, overwriting later occurrences that had been edited one by one and clearing their own alarm times; per-day marks ("not attended", the alarm switch) stay on their day. Past occurrences never change, and the whole series is locked in id order so two edits queue |
 | AlarmPlan | One per event. Status `ok` requires the times and minutes; index (user, alarm_at) |
 | RoutineBlock | (user, name) unique; min ≤ max ≤ 480; a block can't be its own precondition, and precondition cycles are rejected |
 | EventBlockSelection | (event, block) unique |
@@ -1031,6 +1228,8 @@ new columns. Time-of-day factors need no table: they are global `RouteCorrection
 | EmailCode (3.0) | Six digits stored only as a salted hash; valid 10 minutes; 5 wrong tries void it; a new request voids the old one; index (user, purpose) |
 | UserTravelProfile (3.0) | One per user. Learned only from walking events; applied as 1 + w × (ratio − 1) with w = n / (n + 5), clipped to 0.7–1.5, to walking routes and to the walking legs of transit |
 | TripReroute (3.0) | One row per switch the user accepted; index (event, rerouted_at). The event's chosen route and alarm stay. A switch after the GPS departure takes that trip out of travel learning (the decision-time minutes belong to the old route); switches made only before leaving are learned against the last new route's raw minutes |
+| LoginAttempt (4.0, back-iter4) | One row per normalized email (trimmed, lowercased; longer than 254 characters → `sha256:<hex>`), unique; no user FK, so unknown emails are counted the same way. Five failures in a row lock it for 15 minutes (`LOGIN_MAX_FAILURES`, `LOGIN_LOCK_SECONDS`); a success, a finished password reset or deleting the row in admin clears it; 15 minutes without a try forgets the count. Kept in the database, not the cache, because the production cache is cleared on restart. Rows neither locked nor tried in the last 15 minutes are purged daily with the logs |
+| Inquiry (4.0, back-iter4) | Message 10–1000 code points after trimming; reply email up to 254 characters, dot-atom local part, no control or invisible characters; app version and device are cut to 32 and 120 characters rather than refused. Status `open` → `answered` or `closed` in admin only, which also sets `handled_at`. Index (user, created_at). Deleted with the user |
 
 _3.0 changes to existing tables:_ `Event.include_prep` (null = prep only when leaving from
 home or a saved home) and `Event.skipped_at` ("not attended"; plans and observations are kept,
@@ -1042,6 +1241,27 @@ to 20). A `manual` `TripObservation` is accepted without a location, but only as
 GPS observation for the same event wins, and travel learning reads GPS only.
 `PlanRevision.trigger` adds `learning` for the recompute after training, and
 `PlanRevision.walk_minutes_raw` keeps the walking part for the walking-speed factor.
+
+_4.0 changes to existing tables (back-iter4, not deployed yet):_
+
+- `AlarmPlan` holds the alarm-control state: the user's own time with its reason (`picked` on the
+  wheel, `kept` after refusing a proposal), its probability and the event start it was set for; the
+  confirmed time; a time held while a proposal waits; the proposal itself; and the last refused
+  proposal, which isn't asked again within 5 minutes. `alarm_at` keeps meaning the recommended
+  time. Confirmation isn't a flag: the plan is confirmed only while `confirmed_alarm_at` equals
+  the time that rings (`CONFIRM_TOLERANCE` 0). The state goes away with the plan
+- `EventRecurrence.until` ends a series on a day (inclusive, in the rule's time zone); `expand`
+  creates nothing after it. `EventRecurrence.split_from` points to the rule a "following" edit
+  split off, so the rules of one series can be found and locked together. It has no database
+  constraint, so older code deleting the parent isn't blocked; a dangling id ends the chain
+- `Profile.intro_seen_at` and `coachmark_seen_at` are when the first-run intro and the Home
+  coachmark were finished; a `PATCH` that changes only these (or τ, time zone or home name) doesn't
+  recompute. `Profile.learning_reset_at` is the time of the last learning reset; uploads recorded
+  before it are dropped
+- `SavedPlace.label` may not be "집" or repeat another of the user's names, compared after NFKC,
+  removing format characters, collapsing spaces and ignoring case (`label_key`). `bulk` renames
+  instead of failing ("본가 2"), and a home moved off the default by `make-default` keeps its old
+  name or becomes "예전 집"
 
 **On the phone**
 
@@ -1060,8 +1280,10 @@ GPS observation for the same event wins, and travel learning reads GPS only.
 | `CalendarLinkStore` | SharedPreferences `jit_calendar_link` | The linked calendar ids and whether ⑱ was shown. Calendar ids mean something only on this phone, so they stay off the server and out of backups (2.1) |
 | `ArrivalStore` | SharedPreferences `jit_arrivals` | Arrivals already confirmed, so a restart doesn't lose them; dropped after 3 days or when more than 10 minutes in the future (3.0) |
 | `TripProgressStore` | SharedPreferences `jit_trip_progress` | The trip in progress (moving since, reroutes already offered, missed departure), so a restarted tracking service resumes; dropped for another event or after 6 h (3.0) |
-| `SavedHomesStore` | SharedPreferences `jit_saved_homes` | Other homes (up to 5), not yet synced with the server's saved places (3.0) |
+| `SavedHomesStore` | SharedPreferences `jit_saved_homes` | Other homes (up to 5) (3.0). Since `e024b4d` (11-06) the list is uploaded once with `saved-places/bulk` and then changed through the saved-places API |
 | `LastEmailStore` | SharedPreferences `jit_last_email` | The last email that signed in by password, filled in on ① (3.0) |
+| `FirstRunGuideStore` | SharedPreferences `jit_first_run_guide` | Whether this phone finished the first-run intro and the Home coachmark, and a pending coachmark, stamped with the owner and wiped on logout. Read together with the account's `intro_seen_at` and `coachmark_seen_at`, so an older server or no network still works (4.0) |
+| `WeeklyReportReminderStore` | SharedPreferences `weekly_report_reminder` | The reminder switch (on by default) and the last week notified, so the same Sunday isn't notified twice (4.0) |
 
 #### 2.2.5 API
 
@@ -1070,11 +1292,13 @@ password check, sign-up, token, social sign-in, logout and password-reset endpoi
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST auth/password/check` · `POST auth/register` · `POST auth/token` · `POST auth/token/refresh` · `GET auth/me` · `POST auth/logout` · `POST auth/me/logout-all` · `POST auth/social/{kakao,google}` · `POST` `DELETE auth/me/social/{provider}` · `POST auth/password/reset` · `POST auth/password/reset/confirm` · `POST auth/me/password` · `POST auth/me/email/verify` · `POST auth/me/email/verify/confirm` |
+| Auth | `POST auth/password/check` · `POST auth/register` · `POST auth/token` · `POST auth/token/refresh` · `GET auth/me` · `POST auth/logout` · `POST auth/me/logout-all` · `POST auth/social/{kakao,google}` · `POST` `DELETE auth/me/social/{provider}` · `POST auth/password/reset` · `POST auth/password/reset/confirm` · `POST auth/me/password` · `POST auth/me/email/verify` · `POST auth/me/email/verify/confirm` · `POST auth/me/learning/reset` (4.0) |
 | Profile | `GET` `PATCH` `PUT profile` · `GET` `POST saved-places` · `POST saved-places/bulk` · `PATCH` `DELETE saved-places/{id}` · `POST saved-places/{id}/make-default` |
 | Events | `GET` `POST events` · `GET` `PATCH` `DELETE events/{id}` · `POST events/{id}/recompute` · `GET events/{id}/risk-options` · `POST` `DELETE events/{id}/skip` · `POST events/{id}/reroute` · `POST events/import` · `GET` `POST events/tags` · `PATCH` `DELETE events/tags/{key}` · `GET` `PUT events/{id}/blocks` |
+| Alarm control (4.0) | `PUT` `DELETE events/{id}/alarm/time` · `POST events/{id}/alarm/confirm` · `POST events/{id}/alarm/proposal/accept` · `POST events/{id}/alarm/proposal/reject` |
 | Places | `GET places/search` · `GET places/staticmap` · `GET places/reverse` |
-| Routes | `GET routes/candidates` · `POST routes/live` (current position, while moving) |
+| Routes | `GET routes/candidates` · `POST routes/live` (current position, while moving) · `GET routes/history` (4.0) |
+| Support (4.0) | `POST support/inquiries` |
 | Observations | `POST observations/batch` · `GET observations` · `POST alarm-logs/batch` |
 | Routines | `GET` `POST routines/blocks` · `GET` `PATCH` `DELETE routines/blocks/{id}` · `POST routines/observations/batch` |
 | Reports | `GET reports/weekly` · `GET reports/calibration` |
@@ -1178,6 +1402,73 @@ Added or changed in 3.0 (the app uses all of these except where noted):
 - `reports/weekly` adds the `buffer` block (this week's change and its reason) and the `wake`
   block (alarms rung, snoozes, median minutes to wake, per weekday; the app doesn't draw it yet)
 
+After the 3.0 snapshot, the app commits of 11-06 and 11-07 (merged in `86ba415`) started using
+several of the endpoints marked above as not yet called: saved places (`bulk`, then the single
+calls, `origin_place_id`), creating event types, `client_request_id`, the `wake` block,
+`context: "pre_departure"` and email verification.
+
+Added or changed in 4.0. **All of it is on `back-iter4` (`APP_VERSION` 0.21.0) and not deployed
+yet**; the shared server answers 404 or leaves the new fields out until `main` is deployed.
+Contracts are in [`docs/iter4/`](https://github.com/snuhcs-course/swpp-2026-project-team-18/tree/back-iter4/docs/iter4)
+(`server-*.md`, Korean):
+
+- **Alarm control** (`server-alarm-control.md`). Every event response's `alarm_plan` adds
+  `alarm_source` (`recommended` or `user`), `recommended_alarm_at` (the same as `alarm_at`),
+  `effective_alarm_at` (the time that rings), `effective_on_time_probability`, `user_alarm_at`,
+  `user_alarm_reason`, `user_alarm_probability`, `alarm_confirmed`, `alarm_confirmed_at` and
+  `alarm_proposal` (null, or `kind`, `current_alarm_at`, `proposed_alarm_at`, `move_minutes`,
+  `reason`, `reason_text`, `keep_probability`, `change_probability`, `created_at`, `answer_by`).
+  The new endpoints return the event and never call Kakao; another user's event is 404, and a plan
+  that isn't `ok` is 409 `alarm_unavailable`.
+  - `PUT events/{id}/alarm/time {alarm_at}` sets the user's own time and counts as confirmed;
+    400 `invalid_alarm_time`, `alarm_time_past`, `alarm_time_too_late` (later than start − 5 min)
+    or `alarm_time_too_early` (earlier than start − 24 h), with `details.earliest` and `latest`. A
+    time without an offset is read in the user's time zone; picking the recommended minute stays
+    `recommended`
+  - `DELETE events/{id}/alarm/time` goes back to the recommended time, confirmed
+  - `POST events/{id}/alarm/confirm {alarm_at?}` confirms the time that rings; 409 `alarm_changed`
+    (with `details.effective_alarm_at`) when the time sent is no longer the one that rings
+  - `POST events/{id}/alarm/proposal/accept` and `/reject {proposed_alarm_at?}`; 409
+    `no_alarm_proposal`, `alarm_proposal_changed` or `alarm_proposal_expired` (the deadline passed
+    and the server already decided)
+  - `PATCH events/{id}` with `tau_override` clears the own time and any proposal but doesn't
+    confirm; a new `start_at` clears them too
+  - `GET events/{id}/risk-options` adds `recommended_key` (the option matching the event type's
+    default τ, or null) and `default_tau`
+- **Recurring scope** (`server-recurrence-scope.md`). `PATCH events/{id}` takes `scope`: `this`
+  (or none) as before, or `following`, which alone accepts `repeat_weekdays`. `DELETE events/{id}`
+  takes `?scope=following`. The response is still this occurrence; the app reloads the list. 400
+  with `details.scope`, `details.repeat_weekdays` or `details.start_at` (moving the occurrence
+  earlier, or past the series' end) changes nothing
+- **Login lock** (`server-login-lock.md`). `POST auth/token`: 401 now carries
+  `details.remaining_attempts` (4 → 1); the fifth wrong password and every try while locked get
+  **423** `account_locked` with `details.locked_until`, `retry_after_seconds` and `Retry-After`. A
+  separate IP throttle (`login`, 60 per hour) answers 429 `throttled` and isn't counted as a
+  failure. `POST auth/password/reset/confirm` clears the lock. 423 was chosen over 429 because the
+  app already maps every 429 to "too many requests", which would hide the unlock time
+- **Guide seen** (`server-first-run-guide.md`). `GET` `PATCH profile` add `intro_seen_at` and
+  `coachmark_seen_at`; `null` clears them. `PATCH profile` now saves only the fields sent, under a
+  row lock on the profile, and checks the home coordinates only when they are sent
+- **Learning reset** (`server-learning-reset.md`). `POST auth/me/learning/reset` (no body) →
+  200 `{deleted: {8 counts}, recomputed_plans, changed_plans, skipped_plans, reset_at}`; 5 per hour
+  per user (`learning_reset`, 429). `observations/batch`, `alarm-logs/batch` and
+  `routines/observations/batch` add `ignored` for records older than the reset, still 2xx
+- **Inquiry** (`server-inquiry.md`). `POST support/inquiries {message, reply_email, app_version,
+  device}` → 201 `{id}`; 400 `invalid` with per-field messages; 5 per hour per user
+  (`support_inquiry`, 429). Signed-in users only
+- **Saved-home names** (`server-saved-place-labels-and-report-tone.md` 1). `POST` and `PATCH
+  saved-places` answer 409 `saved_place_label_duplicate` (with `details.label`) for "집" or a name
+  the user already has, and 400 for an empty name; `bulk` renames and lists the changes in
+  `renamed`. The saved-place error messages are in the 해요 style
+- **Route history** (`server-route-history.md`). `GET routes/history?sort=recent|frequent&limit=1-20`
+  (default `recent`, 5) → `{sort, days: 90, results: [{origin, destination, route_key, travel_mode,
+  route_summary, travel_minutes, rerouted, trip_count, last_trip_at, last_event_id}]}`; reads the
+  database only. No screen uses it yet
+- **Wording** (`server-saved-place-labels-and-report-tone.md` 2). The weekly summary, buffer
+  reasons, `risk-options` `unavailable_reason`, `alarm_plan.status_label` and the generic error
+  messages are in the 해요 style; codes and fields don't change
+- `GET health` reports `version` 0.21.0, which turns on the app's recurring scope sheet
+
 #### 2.2.6 Alarm computation and learning
 
 ```
@@ -1228,6 +1519,51 @@ distribution = total's CDF in about 10 equal bins from 0, plus p50 and p90
   trips. A τ outside the three presets (an exam's 0.99) is shown as in use with no option
   selected until the user picks one.
 - Choosing an option is a `PATCH` of the existing `tau_override`; no new field was needed.
+- Since 4.0 the app's alarm-time sheet (replacing ⑤) reads the same `distribution` to show the
+  probability of any wheel time, interpolating within a bin. On back-iter4 the server prices an own
+  time with the same distribution and formula (`P(prep + travel ≤ start − T)`, the buffer counting
+  as usable time), so the preview and the saved value agree within a few points. `recommended_key`
+  marks the option of the event type's default τ.
+
+**Alarm control (4.0, back-iter4, not deployed yet).** `planning/alarm_control.py`, run by
+`alarm_control.after_compute` at the end of every computation (`services._upsert`,
+`refresh._remix`) under a row lock on the plan:
+
+```
+rings      = own time (user_alarm_at)  →  held time while a proposal waits  →  recommended (alarm_at)
+confirmed  = confirmed_alarm_at == rings                 (CONFIRM_TOLERANCE 0 min)
+own time   = now ≤ T ≤ start − 5 min and T ≥ start − 24 h; set by PUT, kept across recomputes
+1. start changed           → drop own time, proposal and refusal  (before anything else)
+2. proposal past deadline  → settle it (below)
+3. plan not ok             → drop the proposal, keep the own time for later
+4. own time set            → re-price it; ask (user_low_probability) only if its probability < 70
+                             and the new recommendation is > 5 min earlier and not refused before
+5. recommended time        → if the trigger is the route refresh or the nightly learning, the old
+                             time was confirmed and the new one moves > 5 min: keep the old time and
+                             ask (recommended_moved); otherwise apply at once
+answer_by  = min(current, proposed) − 10 min
+no answer  → the earlier of the two: moving earlier is applied (unconfirmed), moving later keeps
+             the time (a refused recommendation becomes an own time, "kept"); never to a time less
+             than 1 min ahead — then the current time stays
+```
+
+- Only the two automatic triggers ask. Any recompute the user caused (an edit, profile, blocks,
+  routine, type, learning reset) applies the new time at once and leaves it unconfirmed.
+- Confirmation is explicit only: `confirm`, setting or clearing an own time, accepting or
+  refusing. Choosing one of the three options (`tau_override`) clears the own time and proposal
+  without confirming (review H3-4): the app on `main` doesn't call `confirm`, so proposals can't
+  arise for it and the server's state never drifts from the alarm on the phone.
+- Refusing a recommendation pins the time as an own time (`kept`); otherwise the 15-minute refresh
+  would ask the same question again and again. [추천 시각으로 되돌리기] (`DELETE …/alarm/time`)
+  releases it.
+- The server has no scheduler or push, so the deadline is applied when the plan is next read
+  (responses show the settled state without writing) or recomputed, judged as of the deadline,
+  not of the read. The app is to schedule the same switch on the phone at `answer_by`.
+- The first alarm of the day and the nightly "about to ring" guard (3 hours) use the time that
+  rings, not the recommended one. Plan history and travel learning still use the recommended
+  plan.
+- The thresholds are constants: `PROPOSAL_THRESHOLD` 5 min, `ANSWER_LEAD` 10 min,
+  `USER_PROBABILITY_FLOOR` 70, `CONFIRM_TOLERANCE` 0, `SETTLE_MIN_AHEAD` 1 min.
 
 **Weekly summary (2.0).** `reports/summary.py`, on top of the figures that
 `reports/services.py` computes:
@@ -1247,7 +1583,10 @@ pass → store and return (llm);  fail → template, outcome recorded
 - `check_text` requires 40–400 characters with Korean text, and rejects the word "학습"
   (learning), URLs, numbers spelled out in words, dates and clock times. Every number in
   the sentence must be one of the figures in `facts`. The template passes the same check
-  (tested).
+  (tested). Since 4.0 (back-iter4) the prompt asks for the polite 해요 style, and the check also
+  rejects (`not_haeyo`) a summary in which any sentence doesn't end in "요" or "죠", which falls
+  back to the template like any other failure; `PROMPT_VERSION` went from 2 to 4, so stored
+  sentences are written again once per user and week.
 - A thin or unfinished week gets the template on purpose: an LLM writing "target met"
   over a week the screen marks as too thin would contradict the screen.
 - Back-off after a failure: 10 min for a timeout, network error, 429 or 5xx; 60 min for a
@@ -1368,7 +1707,24 @@ Added or changed in 3.0:
   comes after the real arrival), and a tap more than 1 hour after the event start or more than
   5 minutes ahead of the server's clock is ignored
 - Not built yet: a server job that closes trips left open (N51; the app drops stale trip state
-  instead), and syncing the app's other homes with `saved-places` (US-35)
+  instead), and syncing the app's other homes with `saved-places` (US-35; done in `e024b4d` on
+  11-06, after the 3.0 snapshot)
+
+Added in 4.0 (back-iter4, not deployed yet):
+
+- **Learning reset** (`planning/learning_reset.py`). One transaction stamps
+  `Profile.learning_reset_at`, deletes the user's trip observations, alarm logs, reroutes (except
+  for events that may be under way, 6 hours either side of the start), block observations, buffer
+  changes, weekly summaries, personal model artifacts and walking speed, then remixes up to 200
+  upcoming events from the stored raw route minutes, without Kakao. Mornings already started and
+  alarms within 10 minutes (`RESET_MARGIN`) are left as they are and counted in `skipped_plans`.
+  The shared `RouteCorrection` rows can't be split per user; the next nightly training rebuilds
+  them without the deleted trips. If a reset falls inside a training run, `train_models` deletes
+  the personal values it just wrote for that user and remixes again (`redo_after_nightly`), and the
+  first night's "change?" proposals for that user are withdrawn and applied
+  (`drop_nightly_proposals`). Own alarm times stay
+- **Haeyo wording.** Buffer reasons now read like "최근 6번 중 3번 늦었어요 … 여유 시간을 10분에서
+  14분으로 늘렸어요" instead of the clipped "~함" style; the decision rules didn't change
 
 #### 2.2.7 Implementation decisions
 
@@ -1383,6 +1739,7 @@ Added or changed in 3.0:
 | Server, cache | Static-map daily budget | Counts upstream calls, at most 900 a day (N12) |
 | Server, database | Weekly summary sentence | One per user and week, reused while the facts hash (prompt version, model, figures) is the same; the figures themselves are never cached |
 | Server, cache | LLM back-off | After a failure the LLM isn't called for 10 or 60 min; a sentence that failed the check isn't requested again for 12 weeks unless the figures change |
+| Server, cache | Throttle records (4.0, back-iter4) | A file cache of their own (`CACHES["throttle"]`, `/tmp/jit-throttle`, 5,000 entries). They used to share the static-map cache (300 entries), whose evictions could wipe a "5/hour" record and reset the limit |
 
 In production the server cache is Django's file-based cache in `/tmp`, shared by the two
 gunicorn workers of one instance and reset on redeploy (N42). There is no route cache yet
@@ -1412,6 +1769,24 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
   owner's data on read. Logout wipes in order: stop tracking → cancel alarms → trip queue
   → block queue → morning session → live route → in-memory trip state, then tokens and
   the Room cache, then cancels the workers.
+- **Weekly report reminder (4.0).** `WeeklyReportReminder.scheduleNext` sets the next Sunday
+  12:00 (phone time) with `AlarmManager.setWindow(RTC_WAKEUP, t, 15 min)`: no exact-alarm
+  permission and little battery. It is set again at app start, after boot, time or time-zone
+  changes (`BootReceiver`), after each notification and when the switch is turned on. The receiver
+  hands over to `WeeklyReportReminderWorker`, which loads this week's report and words the
+  notification ("이번 주 리포트가 나왔어요" · "5번 중 4번 제시간에 도착했어요"). It has no network
+  constraint, because waiting for a network could miss the day; if the report can't be loaded it
+  still notifies, without numbers. Nothing is sent after Sunday 18:00, for a week with no past
+  event, or while signed out; a sent week is remembered so the same Sunday isn't notified twice.
+  The channel `jit.weekly_report` is high importance, so it shows as a banner; tapping it opens the
+  Report tab on that week (`MainActivity.reportIntent`)
+- **First-run guide state (4.0).** The intro and coachmark count as seen when either the phone
+  (`FirstRunGuideStore`) or the account (`intro_seen_at`, `coachmark_seen_at`) says so
+  (`GuideSeenRules`). The app writes both when the user finishes; something seen only on the phone
+  is uploaded once when Home loads. The phone copy lets an older server or no network work
+- **Server-version gate (4.0).** `ServerVersion.isAtLeast(health.version, "0.21.0")` decides
+  whether the recurring scope sheet appears. An unreadable version counts as too old, the
+  opposite of the "server is behind" warning, which stays silent when unsure
 
 **Logging and retention (2.0)**
 
@@ -1439,6 +1814,12 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 | Server | A new event and the same day's switches | `reset_alarm_overrides` runs inside the creation transaction and locks that day's rows (`select_for_update`); if the plan computation fails, the event and the reset are both rolled back |
 | Server | LLM limits across workers and restarts | Each call first inserts an `LlmCall` row (`pending`), and the limits count today's rows, so they hold across both workers and survive a sleeping or redeployed server, which a `/tmp` counter wouldn't |
 | Server | Two workers share the static-map budget | The file cache is shared but its increments aren't atomic, so the count is approximate (N42) |
+| Server | Wrong passwords sent at once (4.0, back-iter4) | `login_lock.begin` counts the try as a failure first, under a row lock (`select_for_update`, `get_or_create` for a new email), and checks the password after; a success deletes the row. Twelve parallel wrong tries on a local Postgres gave failures 1–5 once each and seven 423s. `ATOMIC_REQUESTS` would roll the count back with the error response, so a system check (`accounts.E001`) refuses to start with it |
+| Server | Two "following" edits of one series (4.0, back-iter4) | Every rule of the series is locked in id order (`lock_series`), then the occurrence; if the series changed meanwhile it is read and locked again, up to five times, then 400 `scope`. A "this" edit saves only the fields it changed, so it can't move an occurrence back to the old rule |
+| Server | A recompute and a user's alarm answer at the same time (4.0, back-iter4) | `after_compute` locks the plan row and re-reads the user's state before changing it, because recomputes read plans early (the nightly one reads 50 at once) |
+| Server | Profile and saved-home writes at the same time (4.0, back-iter4) | `PATCH profile` and every saved-place write lock the user's profile row first and save only the fields sent; before, a guide-seen `PATCH` could put back an old home, and two saved-home `POST`s could both pass the name or limit check |
+| Server | Learning reset (4.0, back-iter4) | Deletion and remix in one transaction (a failure rolls back the deletion too); two resets of one user queue on the profile row lock |
+| Server | Inquiry mail (4.0, back-iter4) | Sent from a daemon thread after the commit (`transaction.on_commit`), so a slow SMTP server never delays the 201; a mail lost in a redeploy isn't retried, since the inquiry is already stored |
 
 **In-house versus third-party**
 
@@ -1447,7 +1828,9 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 | Maps | Server-rendered Kakao static map images with our own pan and zoom | Kakao Map SDK | No app key or signing-key hash in the APK; the server caches images and budgets calls |
 | Distributions | `planning/distributions.py` (Normal, Empirical, Mixture) | numpy | A small amount of code; no extra dependency or image size |
 | Learned parameters | JSON artifact | A TensorFlow Lite model | Only a few parameters per route and block; the same formulas can run anywhere and stay unit-testable |
-| Navigation | Own stack (`AppRoute`) | Navigation Compose | Few screens with a near-linear stack; no routes, argument serialization or deep links needed yet. To be revisited when tabs arrive |
+| Navigation | Own stack (`AppRoute`); since 4.0 one stack per tab (`NavState.tabStacks`) | Navigation Compose | Few screens with a near-linear stack; no routes, argument serialization or deep links needed yet. When the tabs arrived in 4.0 the own stack was kept and extended to a map of four stacks in `NavState`, tested in `NavStateTest`; screens and their routes didn't have to change |
+| Weekly reminder | Local `AlarmManager` alarm and a worker (4.0) | FCM push from the server | The server has neither a scheduler nor FCM token registration; the app only declares the dependency. A local alarm needs no server change, and the phone's own time zone decides "Sunday noon" |
+| Rules shown before saving (4.0) | The app repeats a few simple server rules to explain a disabled button at the field (nickname 1–20 code points in `NicknameRule`, inquiry 10–1000 in `Inquiry`) | Only the server's check | The heuristic evaluation found that a failed nickname change didn't say why. The server stays the judge: its 400 reason is shown under the same field |
 | Dependency injection | Manual (`ApiClient` object, constructor defaults) | Hilt | Kept small for Iteration 1; Hilt or an app container is to be decided with the design-pattern refactoring |
 | Password rules | Server validators, checked while typing | Rules in the app | One set of rules; the app's copy had drifted |
 
@@ -1482,6 +1865,11 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 | Overwriting the plan with `route_failed` when a recompute's route lookup failed | Found on 10-21 while looking into an alarm that didn't ring (its cause is not confirmed): the 15-minute route refresh recomputes before the alarm, and one failed lookup emptied `alarm_at`, so the app would cancel the registered alarm | A recompute keeps the last good plan; only input changes clear it (2.1, PR #4) |
 | Learning travel from the current plan's `travel_minutes` | Those minutes already include the correction, so it would be applied twice | Learn from the raw Kakao minutes of the plan in force at the first ring (2.1) |
 | Rejecting a whole alarm-log batch when one of its events no longer exists | Found in review: the app would drop the other events' ring, snooze and dismiss records in that batch; the same rule is a suspected cause of lost trip records | Records of a missing event are stored with a null event; another user's event still makes the batch 404 (2.0) |
+| "Seen" for the first-run guide kept only on the phone (4.0, first version on 11-11) | It would show the intro again on another phone or after a reinstall | Kept on the account too (decided the same day), with the phone copy as the fallback |
+| An unanswered proposal decided 10 minutes before the current alarm (4.0, back-iter4) | Found in review (H3-1): holding 7:40 while proposing 7:15 put the deadline at 7:30, after 7:15 had passed, so the switch went to a past time | Deadline = the earlier of the two times − 10 minutes (`answer_by`), and never a switch to a time less than 1 minute ahead |
+| Choosing one of the three options counted as confirming the alarm (4.0, back-iter4) | Found in review (H3-4): the app on `main` picks options but never confirms, so later refreshes would raise "change?" questions nobody sees and a kept time could drift from the alarm on the phone | Choosing an option clears the own time and proposal without confirming |
+| `PATCH profile` saving every field (4.0, back-iter4) | Found in review (H4-1, H4-2): a guide-seen `PATCH` could put back an old home sent at the same moment, and two quick guide `PATCH`es could null each other | Save only the fields sent, under a row lock |
+| Throttle records in the static-map cache (4.0, back-iter4) | Found in review (X-1): map images evicted throttle records at random, so "5 per hour" limits restarted from zero | A separate file cache for throttles |
 
 ---
 
