@@ -24,7 +24,7 @@ tool outside the project and are left out. _Kim Sooyeon (app, `47ee685`, `d296ce
 | --- | --- | --- |
 | Kim Jinho · Claude Code | HE follow-up: the evaluator sheets turned into eleven themes, each with the code location of the finding on `main` `86ba415` | `HE-feedback.md` (team folder); Testing, Iteration 4, section 7; prompt log 1 |
 | Kim Jinho · Claude Code + Figma MCP, multi-agent | The Figma section "피드백 적용": 35 redesigned frames, a shared components board (44 icons, `fb/*` components), an overview board with 13 open decisions. One agent drew the new Home, nine drew the rest, five other agents reviewed at real size | Figma `535:9`, overview `560:1897`; prompt log 2 |
-| Kim Jinho · Claude Code, multi-agent | A bug hunt behind the HE findings: 57 candidates, 51 fixed (48 distinct), then 8 reviewers with one adversarial verifier each found 28 problems in the fixes, all fixed. Unit tests 1,041 → 1,253, 67 device tests and the local replay E2E passed | Local worktree `front-iter4` (staged, not pushed — section 6); prompt log 3 |
+| Kim Jinho · Claude Code, multi-agent | A bug hunt behind the HE findings: 57 candidates, 51 fixed (48 distinct), then 8 reviewers with one adversarial verifier each found 28 problems in the fixes, all fixed. Unit tests 1,041 → 1,253, 67 device tests and the local replay E2E passed | Branch `fix/iter4-he-bugs` (`656c280`, pushed 11-16, not merged — section 6); prompt log 3 |
 | Kim Jinho · Claude Code | This iteration's `iteration-4-demo` README, the Testing page for Iteration 4, this report, and the v4.0 drafts of the Requirements and Design pages; all four test suites run locally on the merged snapshot | `iteration-4-demo`; wiki commit of 11-16; prompt log 4 |
 | _Kim Sooyeon · tool_ | _App: tabs, Home, trip, report and me tabs, intro, help, wheels, alarm-time sheet, nickname, learning reset, contact, Sunday reminder_ | `4ae1b27`, `47ee685`, `d296ce4` |
 | _Park Junha · tool_ | _Server: BE-A2, A3, H3, H4, H4b, H9, R1, RESET (each with a review round) and route history_ | `back-iter4` (`285495d` … `86a1293`) |
@@ -43,7 +43,7 @@ checked their positions and sizes afterwards. AI-written code is marked by
    다음 각 피드백을 정리해서 기록해줘" → eleven themes with a severity matrix and code locations
 2. [11-08 11:33] Kim Jinho: "피드백들을 전부 참고해서, 오른쪽에 새 섹션을 만들어줘, "피드백 적용"등의
    이름으로. … 기존 화면들은 일단 건드리지 말고" → Figma `535:9`, 35 frames
-3. [11-08 16:18] Kim Jinho: "버그들은 일단 다 개선해줘" → 51 fixes and 28 review fixes, staged
+3. [11-08 16:18] Kim Jinho: "버그들은 일단 다 개선해줘" → 51 fixes and 28 review fixes, pushed on 11-16 as `fix/iter4-he-bugs`
 4. [11-16 14:13] Kim Jinho: "깃허브에는 iteration-4-demo를 넣어서, 이번 iteration-4-demo에 들어가야할
    내용을 LectureNotes를 쭉 참고하고, 이전에 올라가있는 내용들도 전반적으로 쭉 참고해서 작성해둬." →
    this report, the demo README and the Testing page
@@ -90,10 +90,11 @@ _Kim Sooyeon's and Park Junha's prompts: to be added (prompt log 5 onwards)._
 
 ## 6. Manual Fixes and Why
 
-- **Not pushed** (Kim Jinho): the 11-08 bug fixes stay staged in a local worktree on `86ba415`.
-  The app owner built the HE screens on `main` in the meantime (`47ee685`, `d296ce4`), and both
-  touch the same screens (sign-up nickname, back handling, the add screen), so the fixes have to be
-  reconciled by hand with her before anything is pushed.
+- **Left unmerged for eight days** (Kim Jinho): the 11-08 bug fixes stayed staged in a local
+  worktree on `86ba415` until 11-16, when they were pushed as `fix/iter4-he-bugs` (`656c280`, the
+  1,253 unit tests passing again). The app owner built the HE screens on `main` in the meantime
+  (`47ee685`, `d296ce4`); a trial merge shows 16 conflicting files (sign-up, `HomeViewModel`,
+  `EventRepository`, the removed risk-choice screen), so the merge is done by hand with her.
 - **Wiki and demo branch** (Kim Jinho): every page was read before the push; the UAT results, the
   demo video and the members' own sections are left for the people who have them.
 - _Kim Sooyeon, Park Junha: to be added._

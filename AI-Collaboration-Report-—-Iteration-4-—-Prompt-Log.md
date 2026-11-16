@@ -75,8 +75,9 @@ disabled while a request runs on the social-terms and reset screens (K2), and no
   to refute every finding, confirmed 28 problems in the fixes, all fixed. Unit tests 1,041 → 1,253,
   lint without new warnings, 67 device tests, and the local replay E2E from sign-up to the weekly
   report passed twice. 90 files, +7,687 −444, all in `APP/app/src`
-- **Not done:** the change is staged in the local worktree `front-iter4` and was not committed or
-  pushed (report section 6)
+- **Afterwards:** the change stayed staged in the local worktree until 11-16, when it was pushed
+  as the branch `fix/iter4-he-bugs` (`656c280`); it is not merged into `main` yet (report
+  section 6)
 
 ## 4. [11-16 14:13 → ] The Iteration 4 demo branch and wiki
 

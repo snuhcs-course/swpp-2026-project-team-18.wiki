@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 4.0 (draft) | 2026-11-16 | Structure for Iteration 4. Results of a local run on `front-iter4` `a52d9b2` (the app of `main` `d296ce4` plus the server of `back-iter4` `86a1293`, server 0.21.0, not deployed): test counts and coverage by layer, the tests added since Iteration 3, CI runs 93–94, AI module changes, the UAT plan as submitted on 11-13 with the result table to fill in after the sessions of 11-16 and 11-18, and the heuristic evaluation findings written as issue → change → result |
 | 4.0.1 (draft) | 2026-11-16 | Corrections after an independent check against the code: which commit brought the duration wheel, the prep screen and the contact sheet (`d296ce4`); review rounds with their own test file (2 of 8); the breakdown of the 136 tests added to existing files; why `EndpointErrorsTest` was removed; `reminder` counted as "Other", not Platform; the probability preview uses the prep + travel distribution; "~함 / ~음" texts also remain on the new Home |
+| 4.0.2 (draft) | 2026-11-16 | Section 5.3: the evaluation set for the weekly summary, with its cases, assertion method and thresholds, declared before the set is built or run |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -187,12 +188,28 @@ The plan (modules, metrics, targets, edge cases) is unchanged from
   a week.
 - **The guideline asks for a frozen evaluation set** of at least 30 cases committed with its
   thresholds before the results. The repository has no such file yet; the LLM summary is tested
-  with constructed cases inside `test_summary.py` and the learning with constructed fixtures.
-  To do before Iteration 5: commit an evaluation set for the weekly summary (at least 30 weeks of
-  figures with the expected checks: numbers only from the figures, 해요체, length, fallback) and
-  declare its thresholds in this section before running it.
+  with constructed cases inside `test_summary.py` and the learning with constructed fixtures. The
+  plan and the thresholds for the weekly summary are declared in 5.3 below, before any run.
 - The training log of the daily runs of 11-07 – 11-15 (row counts per step, as in Iteration 3,
   section 5.2) was not collected for this draft.
+
+### 5.3 Evaluation set for the weekly summary — plan and thresholds (declared 2026-11-16)
+
+Declared before the set exists and before any run. The cases, the command and these thresholds
+are committed to the repository together, by the server owner, before the first run; after that,
+cases may be added but not removed or edited, and any addition is listed here.
+
+| Item | Plan |
+| --- | --- |
+| Module | The LLM weekly summary (`reports/summary.py`, `reports/llm.py`): one paragraph from a finished week's figures, with a template sentence whenever the LLM is not allowed, fails or is rejected |
+| Set | `backend/apps/reports/eval/weekly_summary_cases.json`, at least 35 cases, each the weekly figures (`FACT_KEYS`) plus the expected behavior |
+| Cases | 10 ordinary finished weeks (3–7 arrivals, mixed results) · 5 weeks with many late arrivals · 5 weeks where the safety buffer moved up or down · 5 weeks with missing records or skipped events · 5 edge weeks (all on time, none on time, rates like 83.3%, one late day of 30+ minutes) · 5 weeks the LLM must not be called for (week not finished, fewer arrivals than `THIN_ARRIVALS`, older than `LLM_MAX_WEEKS_BACK`) |
+| Ground truth | The figures are constructed by the team, so the expected facts are known exactly. No real user data is used |
+| Assertion per case | Rule checks of `check_text`: at most 400 characters, Korean, no URL, every number taken from the figures, no dates or clock times, no "학습", every sentence in 해요체. A rejected or failed LLM answer must be replaced by the template. For the five not-allowed weeks: the template, and no LLM call. Plus a human rating of 10 allowed cases by two team members, 1–5 for "accurate and useful". No exact string match |
+| Thresholds | LLM answers accepted by `check_text` on the first call ≥ 80% · shown summaries that pass the checks or are the template = 100% · invented numbers in shown summaries = 0 · template without an LLM call for not-allowed weeks = 100% · mean human rating ≥ 4.0 |
+| Settings to record | `OPENAI_MODEL` at the time of the run (model name and version), no `temperature` or `max_tokens` sent (`llm.py:20`, reasoning models reject them), `PROMPT_VERSION` 4, 8 s per stage and 15 s per call (`llm.py:64–66`), commit hash |
+| Command | `python manage.py eval_weekly_summary` (to be written with the set; prints each metric against its threshold) |
+| Owner | Park Junha (set and command); results recorded here in Iteration 5 |
 
 ---
 
