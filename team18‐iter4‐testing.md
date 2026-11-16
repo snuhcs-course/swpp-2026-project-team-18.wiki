@@ -209,7 +209,7 @@ cases may be added but not removed or edited, and any addition is listed here.
 | Thresholds | LLM answers accepted by `check_text` on the first call ≥ 80% · shown summaries that pass the checks or are the template = 100% · invented numbers in shown summaries = 0 · template without an LLM call for not-allowed weeks = 100% · mean human rating ≥ 4.0 |
 | Settings to record | `OPENAI_MODEL` at the time of the run (model name and version), no `temperature` or `max_tokens` sent (`llm.py:20`, reasoning models reject them), `PROMPT_VERSION` 4, 8 s per stage and 15 s per call (`llm.py:64–66`), commit hash |
 | Command | `python manage.py eval_weekly_summary` (to be written with the set; prints each metric against its threshold) |
-| Owner | Park Junha (set and command); results recorded here in Iteration 5 |
+| Owner | Park Junha (set and command); human ratings by Kim Jinho and Kim Sooyeon, who don't build the set; results recorded here in Iteration 5 |
 
 ---
 
