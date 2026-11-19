@@ -189,8 +189,110 @@ and tell me.)
 
 ## 5. Kim Sooyeon (app)
 
-_To be added by Kim Sooyeon: the prompts behind `4ae1b27`, `47ee685` and `d296ce4`, verbatim, with
-a gloss and the output of each._
+Prompts verbatim, with an English gloss; times are KST. Pasted to-do text is shortened to `(…)`,
+and reconnect messages ("다시 켜짐", "재개하라") are left out.
+
+### 5a. [11-10 16:55 → 11-12 11:47] Tabs, Home, trip, help and the wheel → `47ee685`
+
+> 일단 현재 앱 형태에서 추가 가능하게끔 코드 작성해줘. 전반적인 UI는 확인한 다음에 진행할 거야.
+
+(Write the code so it can be added in the current app; the overall UI comes after I check it.)
+
+> 추가로 수정된 게 있어서 figma 수정사항 다시 한 번 확인해
+>
+> H2-2. 첫 화면이 한눈에 들어오지 않는다 (심각도 3) — 하단 탭 이 파트에서 홈 프레임, 이동 프레임 구현 시작.
+
+(Figma changed again, check it. Start the Home and trip frames of H2-2.)
+
+> 리포트 기존 게 좀 남아있는 것 같은데? figma에 해둔 거랑 좀 달라
+>
+> 첫 실행 안내에서도 알람 시각은 직접 바꿀 수 있어요 파트에서 알람 시각 관련 버튼 나오는 부분도 figma랑 다름. 도움말 화면 홈 화면에서 오른쪽 위에 ? 버튼 없어서 그 화면에 들어갈 방법이 없음.
+>
+> 적용하고 빌드해
+
+(The report still has old parts and differs from Figma; the intro's alarm button differs; there is no ? on Home to reach help. Apply and build.)
+
+> 직접 입력 모드는 구현 안 할 거니 todo에서 제외하라
+>
+> 알람 설정 화면에서 기존에 시계 다이얼로 시간 고르던걸 휠 컴포넌트(아이폰처럼) 변경하는 것 구현하라.
+
+(Drop manual entry from the to-do. Replace the clock dial with an iPhone-style wheel.)
+
+- **Handed to AI:** the Compose code for each frame, reading Figma `535:9` through the MCP server, unit and device tests
+- **Output:** four tabs, Home and trip, the report tab, intro, help and the on-time sheet, the Sunday reminder, the time wheel (`47ee685`). Not committed by the AI
+
+### 5b. [11-12 15:07 → 11-13 12:27] Prep-time wheel, nickname, reset, contact, alarm-time sheet → `d296ce4`
+
+> 내 정보에 "기록 초기화" 메뉴 구현하고 백엔드 요청 항목에 추가해줘
+>
+> 준비 시간 구현한 화면에서 '누르면 휠로' 라고 나와있는 문구 삭제해줘. 도움말 화면에서 문의하기 버튼도 구현해주고. 관련해 백엔드에 요청할 항목도 있을테니 작성해줘.
+
+(Add "reset history" to the me tab and a backend request. Remove the "tap for the wheel" hint, add a contact button in help, and write its backend request.)
+
+> 홈 화면에서 정시 도착 확률 nn% 맨 위 알람에 뜨는 것 구현 안 된 것 같아. 이동 탭에서도 마찬가지고.
+>
+> 홈 화면 맨 위 다음 알람 칸에 위치 뒤에 제목만 나오게 해줘 시간 말고
+
+(The on-time % is missing on Home and the trip tab. Show only the title after the place on the top card, not the time.)
+
+- **Handed to AI:** the screens, and moving its own backend edits into backend requests
+- **Output:** prep-time wheel, nickname field, learning reset, contact, the alarm-time sheet (`d296ce4`)
+
+### 5c. [11-16 12:07 → 11-17 22:31] Alarm detail, add sheet, route switch, real-phone bugs → `76e7799`, `e598e97`
+
+> 회원가입 시 비밀번호 확인 칸의 UI가 별로야. 입력할 때부터 안 맞으면 빨간색으로 표시되고, 완전 일치했을 때 체크 표시가 떠야돼.
+>
+> figma HE 2-8 화면들 참고해서 일정 추가 화면 수정해줘.
+>
+> 이 화면을 홈 위 바텀시트로 띄우는 것과, 그 뒤의 "알람 정하는 중" · "알람 확인" 시트도 진행해야지. 2-8 사진 관련된 건 다 구현하라.
+
+(Live mismatch and a check mark on password confirm. Rework Add Event per HE 2-8, as a sheet over Home with the "deciding" and "confirm" sheets.)
+
+> 소개원실 오프라인 시 눌러서 다시 시도 버튼 수정하는 거 진행하자. figma 2-6에 나온 사진처럼
+>
+> 소개원실 시각 바꾸기 눌렀을 때 예시로 뜬 3개 시각 말고 다른 시각을 휠로 설정하려고 하면 세팅이 불가하게 세팅되어있어. 가능해야 해. 그리고 3가지 시각 뜬 게 다 100%로 뜨는 게 이상해.
+
+(Redo the offline retry button as in Figma 2-6. A wheel time other than the three options can't be saved; it must be. All three options showing 100% is odd.)
+
+> 지금 시각 전에 울리는 알람 세팅 시 생성은 안 되는데 생성이 됐다는 문구가 밑에 뜨게 돼. 이 문제 해결하라
+>
+> 알람 상세 페이지 이런 화면으로 수정하자. figma 참조.
+>
+> 개발자 말투 나오는 건 전부 수정됐어?
+
+(A past-time alarm shows "created". Redo alarm detail per Figma. Is all developer tone fixed?)
+
+> 더 빠른 경로가 있으면 지도에 표시하는 것에서 그치지 않고 그 경로를 선택할 수 있게 버튼을 만들어야 하는 것 아니야? (…) 알람 울리는 시각이 현재보다 전이면 알람 세팅 자체가 안 돼야 해.
+
+(A faster route needs a button to pick it. An alarm before now must not be set at all.)
+
+> 오늘 울렸던 죽과이 알람이 출발 처리가 안 됐어. 왜 그랬는지 확인하고, (…)
+>
+> 앱이 왜 꺼져 근데? 꺼져도 다시 이어야지
+
+(Today's alarm never recorded a departure; find out why. Why did the app stop? It must resume.)
+
+> 경로 바꾸기 했는데 이동탭에서 여전히 이전 경로가 보이는 문제 존재. (…)
+>
+> 이 경로로 바꾸기 버튼이 홈 화면에서는 굳이 안 떠도 될 것 같아. (…) 알람 상세 페이지에 경로 지도가 도보로 이동하는 건 반영이 안 된 경로를 보여주는 것 같아. (…)
+
+(A switched route still shows the old one in the trip tab. Drop the switch button from Home; the map leaves out the walking legs.)
+
+- **Handed to AI:** the screens from Figma `545:920` and HE 2-8, the causes of each phone bug from the code and the device log
+- **Output:** alarm detail, add and edit sheets, offline retry, the tone sweep (`76e7799`); route switching, the past-time rule, tracking resumed after a force stop (Android cannot run a force-stopped app until it is opened), walking legs on the map. The 90% cap from this section was withdrawn in 5d
+
+### 5d. [11-18] Late alarms and a real-trip bug report → `<commit>`
+
+> 일정 시작보다 늦은 알람 시각을 저장 자체를 막아줘. 알람 울릴 때 뜨는 시각이 뭘 의미해?
+
+(Block saving an alarm later than the event start; what does the time on the ringing screen mean?)
+
+> 오늘 센터필드 갔던 거 보니까 잘 가고 있는데 갑자기 경로 이탈이라고 뜨기도 했고(지하철 다 이동 끝나고 걸어가는 도중), 처음에 이동 중인 건 트래킹이 되는데 위치를 아직 받지 못했다고 오랜 시간 동안 떴어(오프라인임) 그리고 알람 상세 페이지에 '알람이 맞춰져 있어요' '직접 정한 시각' 이런 문구 필요 없을 것 같아.
+
+(On today's trip: "off route" while walking after the subway, and "no location yet" for a long time while offline. Drop two labels from alarm detail.)
+
+- **Handed to AI:** the alarm save path and the ringing screen code; the off-route check and the location-freshness text, with the user's account of the trip
+- **Output:** late alarms can no longer be saved, and the three times on the ringing screen were explained (set ring time, event start, arrival); the off-route check now covers the walking legs, the stale-location text was fixed, and the two labels were removed from alarm detail (`<commit>`)
 
 ## 6. Park Junha (server)
 

@@ -5,17 +5,17 @@
 | 0.1 (draft) | 2026-11-16 | Structure; Kim Jinho's part (PM), sections 1–7 and prompt log 1–4; repository facts on `front-iter4` `a52d9b2` |
 | 0.2 (draft) | 2026-11-16 | One more error in section 4 (the first wiki drafts, caught by reviewer agents) and a takeaway; route history was not reviewed |
 | 0.3 | 2026-11-19 | Kim Jinho's part from 11-16 to 11-19: the TA meeting deck, the UAT APKs and cycle 2, answers to the TA's questions on the learning, and the Iteration 4 final merge (`main` `16b232e`); prompt log 4a–4c |
+| 0.4 | 2026-11-19 | Kim Sooyeon's part (app): sections 1–6 and prompt log 5a–5d |
 
 Written by: Kim Jinho (PM) · Contributors: Kim Jinho, Kim Sooyeon (app), Park Junha (server)<br>
-Tools used: Claude Code (Opus 5.5) in VS Code with the Figma MCP server and multi-agent workflows (Kim Jinho); _Kim Sooyeon's and Park Junha's tools to be added by them_<br>
+Tools used: Claude Code (Opus 5.5) in VS Code with the Figma MCP server and multi-agent workflows (Kim Jinho); Claude Code with the Figma MCP server, the GitHub MCP server for CI logs, and an Android emulator for the device tests (Kim Sooyeon); _Park Junha's tools to be added by them_<br>
 Full prompt log: [AI Collaboration Report — Iteration 4 — Prompt Log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-4-%E2%80%94-Prompt-Log)
 
 **How we reviewed the history.** Kim Jinho: his three Claude Code sessions on the project
 (11-08 app check and HE sheet; 11-08 Figma redesign and bug fixes; 11-16 – 11-19 this iteration's
 demo and wiki, the TA meeting deck, UAT cycle 2 and the final merge), prompts and replies, checked against the Figma section `535:9`, the local worktree
 `front-iter4` and the commits on GitHub. His other sessions in this period were about a personal
-tool outside the project and are left out. _Kim Sooyeon (app, `47ee685`, `d296ce4`) and Park Junha
-(server, `back-iter4`) add their review here._ Raw sessions are not attached.
+tool outside the project and are left out. Kim Sooyeon: Claude Code sessions on the app from 11-10 to 11-18 (the tab skeleton and HE screens behind `47ee685` and `d296ce4`; the alarm detail, add sheet and route screens behind `76e7799` and `e598e97`; the 11-18 work after `e598e97`), prompts and replies, checked against the Figma section `535:9`, the local worktree and the commits. Sessions outside this PC are not included. _Park Junha (server, `back-iter4`) adds their review here._ Raw sessions are not attached.
 
 ---
 
@@ -30,7 +30,10 @@ tool outside the project and are left out. _Kim Sooyeon (app, `47ee685`, `d296ce
 | Kim Jinho · Claude Code | The Iteration 4 TA meeting deck in the course template's page order (python-pptx on the Iteration 3 theme, rendered with PowerPoint to check every slide); a screenshot of the schedule sheet; local response-time measurements on a throwaway 0.21.0 server | Team folder `ta-meeting`; prompt log 4a |
 | Kim Jinho · Claude Code | UAT: the APK for cycle-1 stragglers (0.14.0, `d296ce4`), the cycle-2 sheet rewritten as one 21-step flow of about 40 minutes with the UI strings checked in the code, and the cycle-2 APK (0.15.0, `fffab60`) | Team folder `uat/cycle2`; Testing, Iteration 4, sections 6.2–6.3; prompt log 4a |
 | Kim Jinho · Claude Code, one sub-agent | The Iteration 4 final merge: `back-iter4` `82e044e` and `front-iter4` `e598e97`, `4ecf9bc` into `main` (a fast-forward after all four suites passed locally; the pull request could not be opened from the PM's tools), the version 0.15.1; the wiki pages and the demo README updated to the merged code (a sub-agent rechecked the Requirements and Design statuses against it) | `main` `16b232e`; prompt log 4c |
-| _Kim Sooyeon · tool_ | _App: tabs, Home, trip, report and me tabs, intro, help, wheels, alarm-time sheet, nickname, learning reset, contact, Sunday reminder_ | `4ae1b27`, `47ee685`, `d296ce4` |
+| Kim Sooyeon · Claude Code + Figma MCP | The HE redesign in code: four tabs, Home, trip, report and me tabs, first-run intro, help and the on-time sheet, the time wheel, the nickname field, learning reset, contact, the Sunday reminder | `4ae1b27`, `47ee685`, `d296ce4`; prompt log 5a–5b |
+| Kim Sooyeon · Claude Code + Figma MCP | Alarm detail (Figma `545:920`), the alarm-add sheet and the event edit page in the same layout, the offline retry button (HE 2-6), the developer-tone sweep (HE 2-1), the route choice screen | `76e7799`, `e598e97`; prompt log 5c |
+| Kim Sooyeon · Claude Code | Server 0.21.0 connected in the app: custom alarm time, revert to recommended, confirm, the "change alarm?" proposal card with heads-up and deadline (C1); login lock countdown and remaining attempts (C2); saved-home name clash in the name field with the server's normalization (C3); learning reset queue cleanup (C4); 254-character reply email (C5); route field filled from the last chosen route (C8) | `<commit>` (after `e598e97`); prompt log 5d |
+| Kim Sooyeon · Claude Code | Bugs found on real trips and fixed: tracking resumed after a force stop, walking legs on the route map, a false "off route" on the final walk, a stale "no location yet" underground, the weekly summary that was fetched but never drawn, one 12-hour clock format across the app | `<commit>`; prompt log 5c–5d |
 | _Park Junha · tool_ | _Server: BE-A2, A3, H3, H4, H4b, H9, R1, RESET (each with a review round) and route history_ | `back-iter4` (`285495d` … `86a1293`) |
 
 **Not handed to AI:** which HE themes go first and the frontend/backend split (the PM), the team
@@ -59,7 +62,11 @@ checked their positions and sizes afterwards. AI-written code is marked by
 6. [11-19 10:23] Kim Jinho: "새로운 커밋들은 다 main으로 넣어주고, 이거에 맞춰서 문서들도 다 업데이트해줘." →
    the final merge and this iteration's pages at 4.1
 
-_Kim Sooyeon's and Park Junha's prompts: to be added (prompt log 5 onwards)._
+7. [11-11 11:03] Kim Sooyeon: "(하단 탭 todo) 골격 구현 시작. commit하지 말고 로컬로 유지." → the four-tab skeleton, kept local; this became the rule for the whole iteration
+8. [11-18 19:28] Kim Sooyeon: "상한을 풀어 99/96/82를 그대로 보여줘. 그리고 너가 임의로 숫자를 만들어서 넣는 일은 튜토리얼 말고 절대 해서는 안 돼." → the cap removed, and every number on screen checked for where it comes from
+9. [11-18 22:00] Kim Sooyeon: "오늘 센터필드 갔던 거 보니까 잘 가고 있는데 갑자기 경로 이탈이라고 뜨기도 했고(지하철 다 이동 끝나고 걸어가는 도중) …" → off-route measured on the whole journey, not only the transit line
+
+_Park Junha's prompts: to be added (prompt log 6)._
 
 ## 3. What AI Did Well
 
@@ -80,6 +87,9 @@ _Kim Sooyeon's and Park Junha's prompts: to be added (prompt log 5 onwards)._
   `front-iter4` showed that the 8 contract suites don't cover any 0.21.0 endpoint yet, and that the
   repository has no frozen evaluation set for the AI modules — both now open items in the Testing
   page.
+- **Checking the cause in the code instead of guessing** (Kim Sooyeon). "The three quick options all show the same probability" was not an app bug: the server computes `cdf(quantile(τ) + buffer)` (`estimators.compute_alarm_math`), so a narrow duration distribution puts all three near 100. It went to the backend as BE-P100 instead of being patched in the app. "The weekly report only says 거의 맞았어요" turned out to be the app never drawing the server's summary: the summary card was dropped in `47ee685` and the text was fetched but shown nowhere.
+- **Asking "is it already done?" before building** (Kim Sooyeon, 11-18). Each backend item was checked in the code before work started. For C8 (route history) the AI found that the server already returns a `preferred_key` from the last route chosen to the same destination, so the app filled the route field from it instead of building a second copy of the rule; the differences (origin, 90 days, the route actually taken) went to the backend as BE-PREF.
+- **Real trips found what tests could not** (Kim Sooyeon). After a trip to Centerfield: the route line from the server ends at the last station, so walking from the station to the destination crossed the 300 m off-route limit; and the "no location yet" line only looked at fixes from the last two minutes, so it stayed on in the subway after many fixes. Both were fixed with tests that reproduce them (`JourneyProgressTest`).
 
 ## 4. Hallucinations and Errors
 
@@ -93,6 +103,10 @@ _Kim Sooyeon's and Park Junha's prompts: to be added (prompt log 5 onwards)._
 | 11-18: after the cycle-1 sheet changed, the AI wrote "11/17 추가 진행" (run again on 11-17) next to three cases; the sheet has only the date 11-16 | The AI's own render of the slide | Removed before the PM saw it |
 | 11-19: the new app code on `front-iter4` failed lint (`MissingPermission`, `AlarmNotifications.kt:177`, a `Partly AI-generated` function); CI would have failed on `main` | Running the CI app command locally before the merge | A permission check in the codebase's own pattern, committed with the merge (`491d60b`) |
 | 11-08: the Figma redesign included a direct-input mode for the time wheel (`546:607`) | The team decided on 11-12 not to build it | The frame stays as a record; the app has only the wheel |
+| 11-16: the AI said both failing device tests on `main` were timing problems (a missing `waitForIdle`). The nickname test actually re-typed the same text "수연", so no change was signalled | Running the test after the "fix" still failed; the real cause was found in the test | The test now types "수연이"; the other test needed `performScrollTo()` |
+| 11-16/17: asked why the three options all show 100%, the AI explained the server cause and, when Kim Sooyeon said to unify anyway, capped the display at 90% without saying that this hides the difference: server values 100/98/88 showed as 90/90/88 | Kim Sooyeon saw the three options still look the same on 11-18 | The cap removed; numbers on screen are now the server's own. Rule set: the app never makes up a number outside the tutorial |
+| 11-18: the alarm-time sheet showed 90% for an alarm set after the event start. `availableMinutes` treated any alarm later than the start as "the night before" and added a day (9:30 for a 9:00 event → 23.5 hours left) | Kim Sooyeon set such an alarm on the phone | Alarms up to 12 hours after the start are now "after the start": 0%, a warning, and saving is blocked. The same bug had been sending the previous day's 9:30 to the server |
+| 11-18: the AI said aligning the AI-summary threshold and the "too few records" verdict needed nothing in the app. The two count differently (arrivals in the week vs arrivals per probability bucket), and the app computes "N more trips" from the bucket | The AI's own check of `services.py` and `ReportMapping.kt:216` | Corrected the same evening; logged with the backend request BE-LLM1 |
 
 ## 5. Prompt Revisions
 
@@ -101,6 +115,8 @@ _Kim Sooyeon's and Park Junha's prompts: to be added (prompt log 5 onwards)._
   of bug first and fixed only the confirmed ones, test first. The prompt was not revised, but the
   scope it produced (90 files, +7,687 lines) was larger than one review could hold, and it overlapped
   with the app owner's work on `main` (section 6). Next time: name the scope and the branch owner.
+- **"Don't make up numbers"** (Kim Sooyeon; prompt log 5d). The first prompt, "그래도 통일해" (unify anyway), asked for a look and got a number that was not true. The revised prompt named the rule instead of the look: "너가 임의로 숫자를 만들어서 넣는 일은 튜토리얼 말고 절대 해서는 안 돼". With it the AI listed every number the app computes itself (the departure time on the route card, the probability between the three options, the trip ETA) for a decision.
+- **"Skip what is already built"** (Kim Sooyeon; prompt log 5d). "C3도 진행해. 이미 구현됐으면 빼고" made the AI check the code before each item. It saved the C8 work above, and it reported "nothing was done yet" for C3–C5 instead of rewriting existing code.
 
 ## 6. Manual Fixes and Why
 
@@ -114,7 +130,12 @@ _Kim Sooyeon's and Park Junha's prompts: to be added (prompt log 5 onwards)._
 - **The TA meeting deck** (Kim Jinho): the PM reordered and removed slides by hand and recorded the
   demo video; the AI then fixed only what he named (two testing slides, the cycle-2 colors, the
   embedded video) and renumbered the pages.
-- _Kim Sooyeon, Park Junha: to be added._
+- **The 90% cap withdrawn** (Kim Sooyeon): a nicer-looking number that is not true is worse than an odd one.
+- **Past-time alarms** (Kim Sooyeon): the AI's first fix kept the event and showed a message. Kim Sooyeon judged that the alarm must not exist at all; now the just-created event is deleted and the inputs stay.
+- **Alarms after the event start** (Kim Sooyeon): first shown as 0% with a warning, then blocked on save.
+- **The route choice screen** (Kim Sooyeon): the first build followed the Figma frame but was too large to show two cards; the duration went from 28 sp to 20 sp and the badges moved next to it in their old colors.
+- **Server rules stay on the server** (Kim Sooyeon): the AI was not allowed to edit `backend/`; when a rule had to change (BE-P100, BE-PREF, BE-LLM1), it was written as a backend request instead of being copied into the app.
+- _Park Junha: to be added._
 
 ## 7. Takeaway for Iteration 5
 
@@ -129,3 +150,6 @@ _Kim Sooyeon's and Park Junha's prompts: to be added (prompt log 5 onwards)._
 - Have a fresh-context reviewer check AI-written documentation against the code before it is
   pushed, not after.
 - Commit the AI module's evaluation set and thresholds before the next results.
+- When a number on screen looks wrong, change where it comes from, not how it is shown.
+- Use the app on a real trip before calling a tracking feature done.
+
