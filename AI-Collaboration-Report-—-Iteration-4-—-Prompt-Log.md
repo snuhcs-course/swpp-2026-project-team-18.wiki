@@ -1,7 +1,7 @@
 # AI Collaboration Report — Iteration 4 — Prompt Log
 
 Prompts for [AI Collaboration Report — Iteration 4](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-4),
-quoted verbatim as Kim Jinho sent them to Claude Code (sections 1–4), with an English gloss.
+quoted verbatim as Kim Jinho sent them to Claude Code (sections 1–4c), with an English gloss.
 Times are KST. Outputs are summarized with where to check them. Two things are elided and marked
 `[…]`: a link to the shared evaluation sheet, and a sentence about a personal project outside the
 course; local paths are shortened to the team folder. Kim Sooyeon's and Park Junha's prompts
@@ -112,6 +112,78 @@ think we also need the iteration-4 wiki; write it all.)
   1,221 passed, contract 241 passed and 34 skipped, device 55 of 56 passed (`SignupScreenTest`
   fails, which likely explains CI run 94)
 - **Left for the team:** the UAT results, the demo video, Kim Sooyeon's and Park Junha's sections
+
+---
+
+## 4a. [11-16 17:40 → 11-17 19:45] The TA meeting deck, the UAT APKs and cycle 2
+
+> 여기에 보면 템플릿으로 올라온 피피티가 있어. 템플릿에선 페이지 순서랑 페이지별로 들어가야할 정보만 참고해서, 우리의 …\ta-meeting\JustInTime-iter4.pptx 를 수정하자.
+>
+> 스케쥴을 […] 여기서 iter4의 내용을 그대로 스크린샷 떠서 오면 되는데, 컬럼은 Iteration No. ~ Actual End Date 까지의 컬럼들을 넣어줘.
+>
+> 슬라이드별로 필요한 정보가 있으면 물어봐
+
+(The template deck is here. Use it only for the page order and what each page should hold, and
+revise our JustInTime-iter4.pptx. Take a screenshot of the iteration-4 rows of the schedule sheet,
+columns Iteration No. to Actual End Date. Ask if a slide needs information.)
+
+> 16일에도 커밋한게 있을텐데? 그때의 커밋으로 apk를 만들어야하는거 아니야?
+
+(There were commits on the 16th too. Shouldn't the APK be built from one of those?)
+
+> 이게 우리 UAT cycle 2의 시트야. […] UAT 사이클2에서의 내용을 쭉 작성해주고, 어떤 식으로 바꿨는지를 정리해서 ppt에 담아줘
+
+(This is our UAT cycle-2 sheet. […] Write the cycle-2 content, and put how we changed it into the
+deck.)
+
+- **Handed to AI:** the deck (python-pptx on the Iteration 3 theme; every slide rendered with
+  PowerPoint and looked at); the sheet screenshot (Playwright, without signing in); response times
+  on a throwaway local 0.21.0 server with real Kakao calls; two debug APKs; the cycle-2 rows
+- **Asked back:** the AI asked about the demo video, the cycle-1 difficulties, the cycle-2 scope,
+  the alpha resources and the cycle-2 build before writing those slides
+- **Output and check:** to the question about the 16th, the AI showed that the app code of the
+  11-16 commits (`a52d9b2`, `a175b4d`) is the same as `d296ce4`, so the cycle-1 APK stayed on the
+  submitted code. The cycle-2 APK is 0.15.0 from `main` `fffab60`. The cycle-2 sheet replaces
+  "Detect Movement and Arrival" with "Alarm Control" and fits 21 steps into about 40 minutes; every
+  expected text was looked up in the `fffab60` code. The Google Sheets were only read, never edited
+
+## 4b. [11-18 09:20 → 19:21] Slides fixed, and the TA's questions on the learning
+
+> 이 슬라이드는 이걸 물어보는게 맞아? feature testing이라 하면, 우리 앱의 기능들을 테스트했냐 물어보는거 아니야?
+
+(Is this what the slide asks for? Doesn't "feature testing" ask whether we tested our app's
+features?)
+
+> 저번 평가때 조교님이 하셨던 질문이야: […] 관련해서 대답이 있어? 나한테만 일단 알려줘봐
+
+(These are the TA's questions from the last evaluation [accuracy of the pre-departure route
+suggestion; more on the learning, with metrics and the gain over a baseline; a dataset to compare
+results in the same situation]. Do we have answers? Tell only me for now.)
+
+- **Output:** the Feature Testing slide redrawn as a feature × test-type table from the test files;
+  an answer, from the code and the testing pages, that the metrics and baselines (N13, N14, AT-21)
+  were declared in Iteration 3 but never measured, with too few real trips (5 usable on 11-05); a
+  proposal for a frozen set of constructed mornings run with and without learning. Kept in the
+  chat, as asked
+
+## 4c. [11-19 10:23 → ] The Iteration 4 final merge and documents
+
+> 새로운 커밋들은 다 main으로 넣어주고, 이거에 맞춰서 문서들도 다 업데이트해줘. 처리할 수 있는건 너가 다 처리하고 알려줘
+
+(Put all the new commits into main, and update all the documents to match. Do everything you can
+and tell me.)
+
+- **Handed to AI:** merging `back-iter4` `82e044e` and `front-iter4` `e598e97`, `4ecf9bc` onto
+  `main` `fffab60`; the version 0.15.1 / 16; the four suites locally (the device tests on a second
+  emulator, so the one the PM was using stayed untouched); moving `main`; the wiki pages and the
+  demo README
+- **Output and check:** local lint failed on the new `AlarmNotifications.kt:177`
+  (`MissingPermission`); fixed with the inline permission check the codebase already uses, then
+  all suites were run again. The pull request couldn't be opened (the GitHub connector needed a new
+  sign-in), so `main` was fast-forwarded to the verified branch: `16b232e`. One sub-agent rechecked the Requirements and Design statuses against
+  the merged code; its edits were read before the push. Not done by the AI: the members' own
+  sections of this report, the cycle-2 results (the sheet is still empty), and the hours in the
+  schedule sheet
 
 ---
 

@@ -15,6 +15,7 @@
 | 4.0.1 (draft) | 2026-11-16 | Corrections after an independent check against the code: an own time raises a proposal on any recompute (2.2.6); `recommended_key` falls back to the profile's default τ; an own time must be after now; which packages are new in 4.0; which new columns carry `db_default`; why login lock answers 423 |
 | 4.0.2 (draft) | 2026-11-16 | Section 2.3: the planned Iteration 5 refactoring of `HomeViewModel` (target, pattern, rationale), to be agreed with the app owner |
 | 4.0.3 (draft) | 2026-11-16 | Server 0.21.0 deployed on 11-16 (`back-iter4` merged into `main` `a175b4d`): the "not deployed yet" notes replaced, the contracts link points at `main` |
+| 4.1 | 2026-11-19 | Iteration 4 final. The page now reflects the Iteration 4 final code on `main` `16b232e` (app 0.15.1, server 0.21.0). App (section 2.2.1, "Added or changed in 4.1"): the three app commits after `d296ce4` — `fffab60` (11-17) and `e598e97`, `4ecf9bc` (11-18) — add the "알람 추가" (add alarm) bottom sheet with its required-field rule, past-time rule and origin sheet, the alarm confirmation sheet, the user's own alarm time with revert and confirm (`UserAlarmRule`), change proposals as a card with a heads-up and a deadline alarm on the phone (`AlarmProposal`, `ProposalCard`, `ProposalHeadsUp`, `ProposalDeadlineReceiver`), the login-lock countdown (`LoginLock`), saved-home name checks (`SavedHomeLabel`), recent destinations from the route history (`RouteHistoryApi`, `RecentDestinations`), ④ and ⑬ Route choice redrawn (`AlarmDecisionLogic`, `RouteChoiceLogic`, `RoutePrefill`), trip tracking that resumes after the app is killed (`ActiveTripStore`, `TripResume`, `TripWatchdog`), an offline copy of the way there (`RouteSegmentsStore`), one clock format (`ClockText`) and plain wording on most older screens; no new package. The class diagrams and the API and alarm-control notes (2.2.5, 2.2.6) say what the app now calls; 2.3 gives `HomeViewModel`'s size and direct `ApiClient` calls at the final code. Server: one fix, `82e044e` in `planning/risk_options.py` (quick picks get a probability when only one of prep and travel has a spread); the version string stays 0.21.0 |
 
 ---
 
@@ -176,7 +177,12 @@ reminder/        Sunday-noon weekly report reminder — setWindow alarm, receive
 
 Screens added in 4.0 go into four new packages, `ui/trip`, `ui/me`, `ui/help` and `reminder`, and
 into existing ones: `ui/nav` (tab bar), `ui/onboarding` (until 4.0 an empty placeholder) and
-`ui/settings` (Homes, Permissions).
+`ui/settings` (Homes, Permissions). 4.1 adds no package: its new files go into `ui/events` (the add
+sheet and its rules, the origin and alarm confirmation sheets, route choice logic and prefill),
+`ui/alarm` (④'s logic, the proposal card), `ui/home` (the add-sheet rule), `ui/common` (form
+pieces, label layout, sheet scroll guard), `alarm` (proposal heads-up and deadline), `sensing`
+(trip watchdog), `data/local` (active trip, route segments), `data/remote` (route history) and
+`domain/model`.
 
 New in 2.1: `ui/calendar/CalendarLinkScreen` (⑱) and `CalendarSourceList` (the calendar list
 shared by ⑱, ⑯ and import), `data/local/CalendarLinkStore`, `ui/home/OnboardingQueue` (⑭ → ⑮ →
@@ -223,6 +229,12 @@ classDiagram
     +loadRiskOptions(eventId)
     +openAlarmTimeSheet(eventId)
     +saveAlarmTimeOption(eventId, key)
+    +saveAlarmTimeCustom(eventId, minutes)
+    +revertAlarmTime(eventId)
+    +confirmAlarm(eventId, ringAt)
+    +answerProposal(eventId, proposal, accept)
+    +openAddEvent()
+    +restartOngoingTracking()
     +deleteEvent(id, scope)
     +onAddDestinationHome()
     +openRoutePreview(key)
@@ -252,6 +264,10 @@ classDiagram
     +recomputePlan()
     +loadRiskOptions()
     +saveRiskOption(tau)
+    +setUserAlarm(id, alarmAt)
+    +clearUserAlarm(id)
+    +confirmAlarm(id, alarmAt)
+    +answerAlarmProposal(id, accept)
     +routeCandidates()
     +liveRoute()
     +importCalendar()
@@ -291,6 +307,7 @@ classDiagram
     +reports: ReportsApi
     +health: HealthApi
     +support: SupportApi
+    +routeHistory: RouteHistoryApi
   }
   class FirstRunGuideStore {
     +introShown()
@@ -337,7 +354,7 @@ classDiagram
   OfflineCache --> JitDatabase
   JitDatabase --> CacheDao
   HomeViewModel --> FirstRunGuideStore : intro and coachmark seen on this phone
-  HomeViewModel ..> ApiClient : learning reset and inquiry, without a repository (4.0)
+  HomeViewModel ..> ApiClient : learning reset and inquiry (4.0), route history (4.1), without a repository
 ```
 
 **Alarm, trip tracking and background work**
@@ -421,6 +438,26 @@ classDiagram
   class WeeklyReportReminderWorker {
     <<Worker>>
   }
+  class ProposalDeadlineReceiver {
+    <<BroadcastReceiver>>
+  }
+  class ProposalHeadsUp {
+    <<object>>
+    +notifyNew(events)
+  }
+  class ActiveTripStore {
+    +current()
+    +save(schedule)
+    +clear(eventId)
+  }
+  class TripWatchdog {
+    <<object>>
+    +schedule(deadline)
+    +resumeIfCut(reason)
+  }
+  class TripWatchdogReceiver {
+    <<BroadcastReceiver>>
+  }
   AlarmScheduler --> ScheduledAlarmStore
   AlarmScheduler ..> AlarmReceiver : PendingIntent
   AlarmReceiver --> AlarmActivity : full-screen intent
@@ -454,6 +491,17 @@ classDiagram
   WeeklyReportReminder ..> WeeklyReportReminderReceiver : setWindow, Sunday noon
   WeeklyReportReminderReceiver --> WeeklyReportReminderWorker : enqueue
   WeeklyReportReminderWorker --> WeeklyReportReminder : notify, then the next Sunday
+  AlarmScheduler ..> ProposalDeadlineReceiver : exact alarm at answer_by (4.1)
+  ProposalDeadlineReceiver --> AlarmScheduler : settleProposal, the earlier time
+  PlanSyncWorker --> ProposalHeadsUp : new proposal
+  RouteRefreshWorker --> ProposalHeadsUp : new proposal
+  TripTrackingService --> ActiveTripStore : save on start, clear on a normal stop
+  TripTrackingService --> TripWatchdog : check every 10 min
+  TripWatchdogReceiver --> TripWatchdog : resumeIfCut
+  BootReceiver --> TripWatchdog : resumeIfCut after a reboot or update
+  HomeViewModel --> TripWatchdog : resumeIfCut on opening
+  TripWatchdog --> ActiveTripStore
+  TripWatchdog --> TripTrackingService : resume
 ```
 
 **Added or changed in 3.0**
@@ -512,18 +560,37 @@ section "피드백 적용")
 | First run | `IntroScreen`, `IntroPages`, `HomeCoachmark`, `CoachmarkLogic`, `GuideSeenRules`, `FirstRunGuideStore` | Three intro pages after ⑱ during sign-up (`OnboardingQueue`), then a coachmark over the next-alarm card, [+ 일정 추가] and the Trip tab, drawn outside the `Scaffold` so it covers the tab bar. "Seen" is kept on the phone and on the account (`intro_seen_at`, `coachmark_seen_at` by `PATCH profile`); either one counts, so an older server or no network still works |
 | Help | `HelpScreen`, `HelpFaq`, `OnTimeSheet` (`OnTimeProbabilitySheet`), `ContactSheet`, `Inquiry` | Eight questions with search and one open at a time; the on-time sheet draws 10 circles, rounding the probability down; the contact sheet posts `support/inquiries` (10–1000 characters, a reply email) |
 | Pickers | `TimeWheel` (`JitTimeWheel`, `JitTimeWheelSheet`), `DurationWheel` (`JitDurationWheelSheet`) | Scroll wheels with snapping replace the Material clock dial (`JitTimePickerDialog` deleted): 1-minute steps for an event's start, 5 for the alarm time, and hours and minutes within 5–240 for prep. ⑮ prep was redrawn around them |
-| Alarm time | `AlarmTimeSheet`, `AlarmTimeChoice`, `ProbabilityRule`, `ProbabilityColors` | Replaces ⑤ (`RiskChoiceScreen` and `AppRoute.RiskChoice` deleted). Three quick choices, 여유 있게 · 보통 · 빠듯하게 (the server's safe 0.97, normal 0.90, gamble 0.65, saved as `tau_override`), and a 5-minute wheel whose probability is read from the risk-options distribution. [맞추기] is enabled only when the wheel matches one of the three, because the app doesn't call the server's own-time API yet. One color rule everywhere: under 70% red first, at or above the goal green, otherwise orange |
+| Alarm time | `AlarmTimeSheet`, `AlarmTimeChoice`, `ProbabilityRule`, `ProbabilityColors` | Replaces ⑤ (`RiskChoiceScreen` and `AppRoute.RiskChoice` deleted). Three quick choices, 여유 있게 · 보통 · 빠듯하게 (the server's safe 0.97, normal 0.90, gamble 0.65, saved as `tau_override`), and a 5-minute wheel whose probability is read from the risk-options distribution. Until 4.1 [맞추기] was enabled only when the wheel matched one of the three, because the app didn't call the server's own-time API yet. One color rule everywhere: under 70% red first, at or above the goal green, otherwise orange |
 | Recurring edits | `RecurrenceScopeSheet`, `RecurrenceScope`, `ServerVersion.isAtLeast` | Saving or deleting an occurrence asks "이 일정만 / 이후 일정 모두"; after a weekday change only "이후 일정 모두" is offered. `PATCH` carries `scope` (and the new weekdays), `DELETE` `?scope=following`. Shown only when `/api/health` reports 0.21.0 or later, so it is off against today's shared server |
 | Event types | `TagAddDialog`, `EventRepository.renameTag` / `deleteTag` | Own types can be renamed and deleted from the type list (`PATCH` `DELETE events/tags/{key}`) |
 | Sign-up | `NicknameField`, `NicknameRule`, `SignupErrorCard` | 1–20 characters counted as code points like the server; the reason under the field, and the server's 400 reason there and in a card |
 | Learning reset | `LearningResetDialog`, `LearningReset` | Me › account › 기록 초기화: what is erased and what stays, then `auth/me/learning/reset`; a 404 from a server without it says "아직 서버에서 지원하지 않아요" |
 | Weekly reminder | `reminder/` (`WeeklyReportReminder`, `…Receiver`, `…Worker`, `…Logic`) | A heads-up notification on Sundays at 12:00 that opens the Report tab on that week; details in section 2.2.7 |
 
-Not in the app yet, although the server has it since 0.21.0: ringing at `effective_alarm_at`, the
-own-time save, confirmation and change proposals, the login-lock screen, saved-home name errors at
-the name field, the 254-character limit on the inquiry email, and the route history buttons.
-`HomeViewModel` grew to about 5,500 lines, and it calls `ApiClient` directly for the learning reset
-and the inquiry instead of going through a repository.
+Not in the app at `d296ce4`, although the server had it since 0.21.0: ringing at
+`effective_alarm_at`, the own-time save, confirmation and change proposals, the login-lock screen,
+saved-home name errors at the name field, the 254-character limit on the inquiry email, and the
+route history. All of these are in the app since 4.1 (below), except the most-used routes.
+
+**Added or changed in 4.1** (`main` `16b232e`: `fffab60` of 11-17, the merge of `front-iter4`
+`76e7799`, then `e598e97` and `4ecf9bc` of 11-18; app 0.15.1)
+
+| Area | Components | What they do |
+| --- | --- | --- |
+| Add alarm | `AddEventSheet`, `AddEventScreen` (`inSheet`), `AddRequired` / `AddRequiredRule`, `SameEndpoints`, `PastTimeRule`, `AddSheetRule`, `OriginSheet`, `JitForm` | A new event is made in a `ModalBottomSheet` over the current tab's root (Figma `545:192`) instead of the ⑫ screen, which stays for editing. Three required fields: where (search, map, two recent places and [집]), arrive by (today · tomorrow · another day and the time wheel) and route; the origin comes from a chip that opens the origin sheet (`658:2177`); title, type and repeat are optional. `AddRequiredRule.missing` turns [알람 맞추기] off and names what is missing; `SameEndpoints` blocks the same place on both ends (within 50 m, as on the server); `PastTimeRule` blocks a past time and a time the chosen route can't make when leaving now, and deletes a just-made event whose computed alarm has already passed (the server accepts a past one-off event). After 10 s of saving the sheet may be closed (`AddSheetRule`); the request keeps running in the ViewModel |
+| Alarm confirmation | `AlarmConfirmSheet`, `AlarmConfirm` (`AlarmConfirmText`, `AlarmConfirmView`) | Shown once after a create whose plan has a future ring time (`547:2095`): "내일 오전 8:25에 깨워 드릴게요", a prep · travel · buffer bar over wake · leave · arrive · start, the origin, route and margin, and a faster-route card from the create response. [이 시각으로 알람 맞추기] posts `alarm/confirm` with the ring time shown; closing otherwise leaves it unconfirmed |
+| Own alarm time | `UserAlarmRule`, `AlarmTimeSheet`, `AlarmTimeChoice.wheelStep`, `EventRepository.setUserAlarm` / `clearUserAlarm` / `confirmAlarm` | The sheet's [맞추기] takes one of the paths of `UserAlarmRule.choose`: a preset time → `PATCH tau_override` as before; any other time → `PUT events/{id}/alarm/time` with an offset, as the nearest such time before the start; a server below 0.21.0 → refused with a line. A time at or after the start is refused in the app (`AfterStart`). [추천 시각으로 되돌리기] sends `DELETE …/alarm/time`, from the sheet or ④. `AlarmPlanDto.ringAt` (`effective_alarm_at`, else `alarm_at`) is what the phone registers and every screen shows. The wheel is 1-minute when a preset or the current alarm isn't on a 5-minute mark, and "추천" uses the server's `recommended_key` (the app's own guess was removed) |
+| Change proposals | `AlarmProposal`, `AlarmProposalRule`, `ProposalCard`, `ProposalHeadsUp`, `ProposalDeadlineReceiver`, `AlarmScheduler.settleProposal`, `AlarmSchedule.proposedAlarmAtMillis` / `proposalAnswerByMillis` | `alarm_plan.alarm_proposal` becomes a card under Home's next-alarm card and ④'s alarm card with the server's reason, both probabilities and [앞당기기 · 늦추기] / [그대로 두기] (`proposal/accept`, `reject`; a 409 reloads). `PlanSyncWorker` and `RouteRefreshWorker` post a heads-up once per proposal (keyed by event and `created_at`) while the app isn't visible. `AlarmScheduler` sets an exact alarm at the server's `answer_by`; if no answer came, `ProposalDeadlineReceiver` re-registers the earlier of the two times (unless it is less than 1 minute ahead) and notifies, without calling the server, which reaches the same result on its next read |
+| Alarm decision | `AlarmDecisionScreen` (rewritten), `AlarmDecisionLogic`, `LabelLayout` (`PlacedLabels`) | ④ redrawn to `545:920`: an event card, the alarm card with a "추천" or preset pill, the time and [시각 바꾸기], the own-time gap and revert, the proposal card, "왜 오전 7:40인가요?" with a prep · travel · buffer bar whose tick labels are placed from measured text widths, then four icon tiles (edit, prep items, not going, delete). The per-line measured / fixed notes and the τ line of 4.0 are no longer drawn; only the buffer note follows `buffer_source`. No confirm button and no "확인 전" state (left out after the users' feedback of 11-16) |
+| Route choice | `RouteChoiceScreen` (rewritten), `RouteChoiceLogic`, `RoutePrefill` | ⑬ redrawn to a draft of 11-18: "어떻게 갈까요?" with "origin → destination · by 9:00", mode tabs and, in transit, 전체 · 버스 · 지하철 · 버스+지하철 tabs; each row has the badges, minutes with transfers, leave–arrive times for the arrive-by time and the fare only when the server's summary line has one, a walking-total / rides / waiting-total bar and the rides by line name. `RoutePrefill` fetches candidates in the background once both ends are set and fills the add sheet's route field only when the server's default is based on the same destination (`preferred_basis == same_destination`), within 10 s and only if the user hasn't picked a route meanwhile |
+| Recent destinations | `RouteHistoryApi`, `RecentDestinations`, `ApiClient.routeHistory` | Opening the add sheet calls `GET routes/history?sort=recent&limit=10` and keeps the first two destinations that are places, not home, one per place (same Kakao id or within 50 m). A non-2xx answer (404 before 0.21.0), an error or no usable row keeps the two chips picked from Home's event list |
+| Trip resume | `ActiveTripStore`, `TripResume`, `TripWatchdog` (`TripWatchdogReceiver`), `TripTrackingService.resume`, `LocationPermissions.backgroundGranted` | `TripTrackingService` saves the schedule it tracks and clears it on every normal stop (arrival, deadline, user stop and logout all pass `onDestroy`); a killed process leaves it behind. `TripWatchdog.resumeIfCut` restarts tracking from that copy when the app opens, from an exact alarm every 10 minutes while tracking, and after a reboot or app update, unless tracking already runs, has arrived or is past its deadline. In the background the service needs location "항상 허용"; without it the service stops quietly instead of crashing, and tracking resumes when the app opens. Home shows the rung, unfinished morning as a "진행 중" card with [기록 다시 시작] |
+| Trip tab and map | `RouteSegmentsStore`, `TripTabLogic.savedRouteLabel`, `TripProgressCard` (redrawn), `RouteMapCard` | The way there's segments are kept per event and route key (without real-time arrivals, dropped after 3 days) and shown offline as "오프라인 · N분 전 정보". The Trip tab gets the faster-route card. The map joins the route's ends to the origin and destination with gray dotted walking lines |
+| Sign-in and homes | `LoginLock`, `AuthViewModel` (lock state kept in `jit_login_lock` preferences), `SavedHomeLabel`, `HomeSetupErrors` | 401 `remaining_attempts` → "N번 더 틀리면 15분 동안 잠겨요"; 423 `locked_until` (or `retry_after_seconds`) → a countdown card and [로그인] off for that email, kept across restarts and cleared by a finished reset. Saved-home names are checked with the server's key (NFKC, no format characters, spaces collapsed, case ignored) before sending, and a 409 `saved_place_label_duplicate` or a 400 on `label` goes under the name field; `bulk`'s `renamed` is announced once |
+| Smaller changes | `Inquiry.isReplyEmailValid`, `LearningReset` and the queues' `dropBefore`, `MeTabLogic` / `PermissionsScreen`, `WeeklyReportScreen`, `ClockText`, `ProbabilityRule.displayPercent`, `JitRetryButton`, `SheetScroll` | The inquiry email is checked like the server (254 code points, no control, format or space characters, no quoted local part). After a learning reset the trip, alarm-log and block queues drop records older than `reset_at`. Me › 알림·권한 adds background location and the battery-optimization exemption. The Report tab shows the server's summary sentence again. One clock format, "오전 8:13", everywhere. Probabilities are shown as sent (the 90% display cap of `fffab60` was lifted in `4ecf9bc`); an unknown one leaves its place empty. Retry is a gray button; a sheet's inner scroll no longer passes a leftover fling to the sheet. Most "~함 / ~음" lines moved to the 해요 style |
+
+`HomeViewModel` grew to about 6,200 lines, and it calls `ApiClient` directly for the learning reset,
+the inquiry and the route history instead of going through a repository.
 
 #### 2.2.2 Server components
 
@@ -531,7 +598,7 @@ and the inquiry instead of going through a repository.
 | --- | --- |
 | `accounts` | User (email login, terms consent), Profile (home, prep time, default τ), sign-up, live password check, JWT; since 3.0 Kakao and Google sign-in (`SocialAccount`, `social.py`), logout with refresh-token revocation (`tokens.py`), password reset and change and optional email verification (`views_password.py`, `codes.py`, `EmailCode`), and saved homes (`saved_places.py`, `SavedPlace`); since 4.0 (back-iter4) the login lock (`login_lock.py`, `LoginAttempt`, also on the admin login form), the guide-seen fields on the profile, the learning-reset endpoint (`views_learning.py`) and the saved-home name rule (`label_key`) |
 | `events` | Event, Place, EventTag, weekly recurrence (`EventRecurrence`, `recurrence.py`), calendar import, alarm switch, the first-alarm-of-the-day rule and its same-day reset; home as destination; place search (addresses first, then place names), static maps, route candidates grouped by mode, live route, risk options; since 3.0 edits recomputed by what changed (`edits.py`), "not attended" (`EventSkipView`), the default route from past choices (`route_preference.py`), user event types (`tags.py`), reroutes (`EventRerouteView`) and retry-safe creation; since 4.0 (back-iter4) "this / following" edits and deletes of a weekly series (`recurrence.split_following`, `delete_following`, with row locks over the whole series), and the route history (`route_history.py`, `RouteHistoryView`) |
-| `planning` | AlarmPlan and the alarm computation (`compute_and_store`), distributions, estimators, risk options, plan history (PlanRevision); since 3.0 the safety buffer from lateness (`buffers.py`, BufferAdjustment), prep samples from GPS departures (`prep_observations.py`), recomputes without a route lookup (`refresh.py`), the in-transit lateness check (`live_switch.py`) and `manage.py exclude_prep_mornings`; since 4.0 (back-iter4) alarm control — the user's own time, confirmation and change proposals (`alarm_control.py`, its views and URLs under `events/{id}/alarm/`) — and the learning reset (`learning_reset.py`) |
+| `planning` | AlarmPlan and the alarm computation (`compute_and_store`), distributions, estimators, risk options, plan history (PlanRevision); since 3.0 the safety buffer from lateness (`buffers.py`, BufferAdjustment), prep samples from GPS departures (`prep_observations.py`), recomputes without a route lookup (`refresh.py`), the in-transit lateness check (`live_switch.py`) and `manage.py exclude_prep_mornings`; since 4.0 (back-iter4) alarm control — the user's own time, confirmation and change proposals (`alarm_control.py`, its views and URLs under `events/{id}/alarm/`) — and the learning reset (`learning_reset.py`); since 4.1 (`82e044e`) the quick-pick options carry a probability when only one of prep and travel has a spread (`risk_options.py`) |
 | `routing` | Kakao client, Seoul real-time arrivals, RouteCorrection; since 3.0 time-of-day factors, walking speed (`UserTravelProfile`) and the bike-road share of cycling routes |
 | `routines` | Routine blocks, per-event selection, block observations; since 4.0 (back-iter4) block records made before a learning reset are ignored |
 | `observations` | Departure and arrival observations; alarm log (ring, snooze, dismiss, silence, switch changes); since 3.0 manual arrivals and reroutes (`TripReroute`); since 4.0 (back-iter4) uploads recorded before a learning reset are accepted but not stored (`ignored`) |
@@ -1336,7 +1403,8 @@ Added or changed in 2.0:
   sentence; transit items carry `badges` and `alt_vehicles`, walking items `steps` and
   `kcal`, walking and cycling items a `path` for the map preview (every mode since 2.1)
 - `events/{id}/risk-options` returns `options` (`safe` 0.97, `normal` 0.90, `gamble` 0.65,
-  each with `alarm_at` and `probability`), `selected_key`, `auto_adjusted` with its
+  each with `alarm_at` and `probability`; since 4.1 the probability is filled even when only one of
+  prep and travel has a spread), `selected_key`, `auto_adjusted` with its
   reason, `distribution` (`bins` of modeled mass, `p50`, `p90`, `source: "model"`) and an
   `unavailable_reason` when there is no spread. It never calls Kakao
 - `reports/weekly?week=YYYY-MM-DD` (last week by default) adds `by_weekday`,
@@ -1471,11 +1539,24 @@ Contracts are in [`docs/iter4/`](https://github.com/snuhcs-course/swpp-2026-proj
 - **Route history** (`server-route-history.md`). `GET routes/history?sort=recent|frequent&limit=1-20`
   (default `recent`, 5) → `{sort, days: 90, results: [{origin, destination, route_key, travel_mode,
   route_summary, travel_minutes, rerouted, trip_count, last_trip_at, last_event_id}]}`; reads the
-  database only. No screen uses it yet
+  database only. Since 4.1 the add sheet reads `sort=recent&limit=10` for its recent-place chips;
+  `frequent` and `route_key` aren't used by the app yet
 - **Wording** (`server-saved-place-labels-and-report-tone.md` 2). The weekly summary, buffer
   reasons, `risk-options` `unavailable_reason`, `alarm_plan.status_label` and the generic error
   messages are in the 해요 style; codes and fields don't change
-- `GET health` reports `version` 0.21.0, which turns on the app's recurring scope sheet
+- `GET health` reports `version` 0.21.0, which turns on the app's recurring scope sheet and,
+  since 4.1, its own-time, confirm and proposal calls
+
+Called by the app since 4.1 (`fffab60`, `e598e97`, `4ecf9bc`): `PUT` `DELETE events/{id}/alarm/time`
+(the time sent with its offset), `POST events/{id}/alarm/confirm` (from the alarm confirmation
+sheet, with the ring time shown), `POST events/{id}/alarm/proposal/accept` and `/reject` (with the
+`proposed_alarm_at` received; the three 409 codes reload the event), `alarm_plan.effective_alarm_at`
+for the phone's alarm and every screen, `alarm_source`, `recommended_alarm_at`, `alarm_proposal`,
+`risk-options` `recommended_key`, the 401 `remaining_attempts` and 423 `locked_until` /
+`retry_after_seconds` of `auth/token`, 409 `saved_place_label_duplicate` and `bulk`'s `renamed`,
+the learning reset's `reset_at` and `skipped_plans`, and `GET routes/history?sort=recent`.
+Server change in 4.1: `82e044e` (`planning/risk_options.py`) fills each quick-pick option's
+`probability` when only one of prep and travel has a spread (2.2.6); the version string stays 0.21.0
 
 #### 2.2.6 Alarm computation and learning
 
@@ -1532,6 +1613,13 @@ distribution = total's CDF in about 10 equal bins from 0, plus p50 and p90
   time with the same distribution and formula (`P(prep + travel ≤ start − T)`, the buffer counting
   as usable time), so the preview and the saved value agree within a few points. `recommended_key`
   marks the option of the event type's default τ, falling back to the profile's default τ.
+- Since 4.1 (`82e044e`) an option's `probability` is no longer null when only one of prep and travel
+  has a spread: `compute_alarm_math` still returns no probability then (the plan's
+  `on_time_probability` and `effective_on_time_probability` stay null), so `build_risk_options`
+  takes `total.cdf(total_minutes)`, the share of the same distribution that fits in the option's
+  prep + travel + buffer, clamped to 0–100. This is the value the wheel already showed for that time;
+  it is optimistic by the missing spread. Without any spread `options` stay empty with
+  `unavailable_reason`, as before.
 
 **Alarm control (4.0, server 0.21.0).** `planning/alarm_control.py`, run by
 `alarm_control.after_compute` at the end of every computation (`services._upsert`,
@@ -1562,14 +1650,17 @@ no answer  → the earlier of the two: moving earlier is applied (unconfirmed), 
   `alarm_control.py:327–345`), and a learning reset keeps such a proposal.
 - Confirmation is explicit only: `confirm`, setting or clearing an own time, accepting or
   refusing. Choosing one of the three options (`tau_override`) clears the own time and proposal
-  without confirming (review H3-4): the app on `main` doesn't call `confirm`, so proposals can't
-  arise for it and the server's state never drifts from the alarm on the phone.
+  without confirming (review H3-4). Until 4.1 the app didn't call `confirm`, so proposals couldn't
+  arise for it; since 4.1 it confirms from the alarm confirmation sheet after a new event, and an own
+  time (`PUT`) or a revert (`DELETE`) counts as confirmed, so proposals do arise.
 - Refusing a recommendation pins the time as an own time (`kept`); otherwise the 15-minute refresh
   would ask the same question again and again. [추천 시각으로 되돌리기] (`DELETE …/alarm/time`)
   releases it.
 - The server has no scheduler or push, so the deadline is applied when the plan is next read
   (responses show the settled state without writing) or recomputed, judged as of the deadline,
-  not of the read. The app is to schedule the same switch on the phone at `answer_by`.
+  not of the read. Since 4.1 the app schedules the same switch on the phone at `answer_by`
+  (`ProposalDeadlineReceiver`, `AlarmScheduler.settleProposal`), so the alarm moves even if the app
+  isn't opened.
 - The first alarm of the day and the nightly "about to ring" guard (3 hours) use the time that
   rings, not the recommended one. Plan history and travel learning still use the recommended
   plan.
@@ -1899,8 +1990,8 @@ DTO → screen-state mappings (`ReportMapping`, `RiskOptionsMapping`) act as Ada
 
 | Target | Pattern | Rationale |
 | --- | --- | --- |
-| `ui/home/HomeViewModel.kt` (5,487 lines at `d296ce4`) holds about 30 `StateFlow`s for nearly every screen: Home, the trip tab, the decision screen, add and edit, route choice, the map pick, event types, calendar import, routines, password and email, the alarm-time sheet | Split by feature into one ViewModel per tab or flow (Home, Trip, AlarmDecision with the alarm-time sheet, EventEditor with route choice, map pick and event types, Me with settings, calendar and routines). Navigation stays in `NavState`, which is already a plain class with its own tests | ViewModel coverage is 7.1% against a 30% target (Testing, Iteration 4, 4.4): a 5,500-line class can't be tested by state transition. Smaller ViewModels with fake repositories can |
-| The three calls from `HomeViewModel` straight to `ApiClient` (sign out everywhere `:1342`, learning reset `:1378`, inquiry `:1400`) | Repository: move them behind repositories like the rest of the data layer | The ViewModels then depend only on repositories and can be tested without a network |
+| `ui/home/HomeViewModel.kt` (5,487 lines at `d296ce4`, 6,179 at the Iteration 4 final code) holds about 30 `StateFlow`s for nearly every screen: Home, the trip tab, the decision screen, add and edit, route choice, the map pick, event types, calendar import, routines, password and email, the alarm-time sheet | Split by feature into one ViewModel per tab or flow (Home, Trip, AlarmDecision with the alarm-time sheet, EventEditor with route choice, map pick and event types, Me with settings, calendar and routines). Navigation stays in `NavState`, which is already a plain class with its own tests | ViewModel coverage is 7.1% against a 30% target (Testing, Iteration 4, 4.4): a 5,500-line class can't be tested by state transition. Smaller ViewModels with fake repositories can |
+| The calls from `HomeViewModel` straight to `ApiClient` (at the final code: sign out everywhere `:1435`, learning reset `:1471`, inquiry `:1510`, and since 4.1 route history `:2196`) | Repository: move them behind repositories like the rest of the data layer | The ViewModels then depend only on repositories and can be tested without a network |
 | Refreshes that one screen triggers in another (a saved event reloads Home and re-registers alarms; a reset reloads Home) | Observer: a "changed" flow on the event repository that the feature ViewModels collect, instead of one ViewModel calling into another's state | Keeps the split ViewModels independent; the current code can do this only because everything is in one class |
 
 After the refactoring the unit and device tests are rerun (course requirement for Iteration 5) and
