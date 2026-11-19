@@ -281,7 +281,7 @@ and reconnect messages ("다시 켜짐", "재개하라") are left out.
 - **Handed to AI:** the screens from Figma `545:920` and HE 2-8, the causes of each phone bug from the code and the device log
 - **Output:** alarm detail, add and edit sheets, offline retry, the tone sweep (`76e7799`); route switching, the past-time rule, tracking resumed after a force stop (Android cannot run a force-stopped app until it is opened), walking legs on the map. The 90% cap from this section was withdrawn in 5d
 
-### 5d. [11-18] Late alarms and a real-trip bug report → `<commit>`
+### 5d. [11-18] Late alarms and a real-trip bug report → `4ecf9bc`
 
 > 일정 시작보다 늦은 알람 시각을 저장 자체를 막아줘. 알람 울릴 때 뜨는 시각이 뭘 의미해?
 
@@ -292,7 +292,7 @@ and reconnect messages ("다시 켜짐", "재개하라") are left out.
 (On today's trip: "off route" while walking after the subway, and "no location yet" for a long time while offline. Drop two labels from alarm detail.)
 
 - **Handed to AI:** the alarm save path and the ringing screen code; the off-route check and the location-freshness text, with the user's account of the trip
-- **Output:** late alarms can no longer be saved, and the three times on the ringing screen were explained (set ring time, event start, arrival); the off-route check now covers the walking legs, the stale-location text was fixed, and the two labels were removed from alarm detail (`<commit>`)
+- **Output:** late alarms can no longer be saved, and the three times on the ringing screen were explained (set ring time, event start, arrival); the off-route check now covers the walking legs, the stale-location text was fixed, and the two labels were removed from alarm detail (`4ecf9bc`)
 
 ## 6. Park Junha (server)
 
