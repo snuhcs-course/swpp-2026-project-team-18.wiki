@@ -17,6 +17,7 @@
 | 4.0.3 (draft) | 2026-11-16 | Server 0.21.0 deployed on 11-16 (`back-iter4` merged into `main` `a175b4d`): the "not deployed yet" notes replaced, the contracts link points at `main` |
 | 4.1 | 2026-11-19 | Iteration 4 final. The page now reflects the Iteration 4 final code on `main` `16b232e` (app 0.15.1, server 0.21.0). App (section 2.2.1, "Added or changed in 4.1"): the three app commits after `d296ce4` — `fffab60` (11-17) and `e598e97`, `4ecf9bc` (11-18) — add the "알람 추가" (add alarm) bottom sheet with its required-field rule, past-time rule and origin sheet, the alarm confirmation sheet, the user's own alarm time with revert and confirm (`UserAlarmRule`), change proposals as a card with a heads-up and a deadline alarm on the phone (`AlarmProposal`, `ProposalCard`, `ProposalHeadsUp`, `ProposalDeadlineReceiver`), the login-lock countdown (`LoginLock`), saved-home name checks (`SavedHomeLabel`), recent destinations from the route history (`RouteHistoryApi`, `RecentDestinations`), ④ and ⑬ Route choice redrawn (`AlarmDecisionLogic`, `RouteChoiceLogic`, `RoutePrefill`), trip tracking that resumes after the app is killed (`ActiveTripStore`, `TripResume`, `TripWatchdog`), an offline copy of the way there (`RouteSegmentsStore`), one clock format (`ClockText`) and plain wording on most older screens; no new package. The class diagrams and the API and alarm-control notes (2.2.5, 2.2.6) say what the app now calls; 2.3 gives `HomeViewModel`'s size and direct `ApiClient` calls at the final code. Server: one fix, `82e044e` in `planning/risk_options.py` (quick picks get a probability when only one of prep and travel has a spread); the version string stays 0.21.0 |
 | 4.2 | 2026-11-20 | Iteration 4 final: `main` `9496202`. The three app-only commits after `16b232e` (`0a15bc5`, `17816cd`, `0b3d308`; app still 0.15.1, server unchanged) are described in section 2.2.1, "Added or changed in 4.2": the token refresh on its own OkHttp dispatcher (also under Concurrency), a problem-report entry reusing the contact sheet (`Inquiry.Source`), system back that follows the on-screen ‹ (`SystemBack`, `AuthViewModel.SystemBack`), an alarm screen that hands over to a second alarm (`AlarmHandover`), a retry card on ④ (`AlarmDecisionRules`), add-sheet endpoint rules (`AddEndpoints`), code-point text limits (`TextLimit`), measured text widths (`TextWidth`), `NavState.push` and `close`, one server probability for the time that rings (the alarm-time sheet no longer reads the distribution, 2.2.5 and 2.2.6) and the release signing config; 2.3 gives `HomeViewModel`'s size and direct `ApiClient` calls at `9496202` |
+| 4.3 | 2026-11-20 | Server 0.22.0 on `back-iter4` (`0a66637`; 14 commits by Park Junha on top of `main` `1179ab8`), **not merged or deployed**: `main` and the shared server stay at 0.21.0, and the merge and deployment are planned after UAT cycle 2 (11-23). Described as such in 2.2.2 (new modules `planning/on_time.py` and `routing/timing.py`), 2.2.4 (migration `planning 0015_alarm_probability_precise`: four nullable decimal probability columns on `AlarmPlan`), 2.2.5 (new fields and `routes/candidates?arrive_by=`) and 2.2.6 (one on-time probability formula, never 100%; the prep minutes of the time that rings; the AI summary for thin and unfinished weeks and one record count for the summary and the verdict; the default route from the last trip from the same origin). Nothing else changed |
 
 ---
 
@@ -630,13 +631,13 @@ with `0a15bc5` of 11-18 merged in as `8595842`; app still 0.15.1, no server chan
 | Django app | Responsibility |
 | --- | --- |
 | `accounts` | User (email login, terms consent), Profile (home, prep time, default τ), sign-up, live password check, JWT; since 3.0 Kakao and Google sign-in (`SocialAccount`, `social.py`), logout with refresh-token revocation (`tokens.py`), password reset and change and optional email verification (`views_password.py`, `codes.py`, `EmailCode`), and saved homes (`saved_places.py`, `SavedPlace`); since 4.0 (back-iter4) the login lock (`login_lock.py`, `LoginAttempt`, also on the admin login form), the guide-seen fields on the profile, the learning-reset endpoint (`views_learning.py`) and the saved-home name rule (`label_key`) |
-| `events` | Event, Place, EventTag, weekly recurrence (`EventRecurrence`, `recurrence.py`), calendar import, alarm switch, the first-alarm-of-the-day rule and its same-day reset; home as destination; place search (addresses first, then place names), static maps, route candidates grouped by mode, live route, risk options; since 3.0 edits recomputed by what changed (`edits.py`), "not attended" (`EventSkipView`), the default route from past choices (`route_preference.py`), user event types (`tags.py`), reroutes (`EventRerouteView`) and retry-safe creation; since 4.0 (back-iter4) "this / following" edits and deletes of a weekly series (`recurrence.split_following`, `delete_following`, with row locks over the whole series), and the route history (`route_history.py`, `RouteHistoryView`) |
-| `planning` | AlarmPlan and the alarm computation (`compute_and_store`), distributions, estimators, risk options, plan history (PlanRevision); since 3.0 the safety buffer from lateness (`buffers.py`, BufferAdjustment), prep samples from GPS departures (`prep_observations.py`), recomputes without a route lookup (`refresh.py`), the in-transit lateness check (`live_switch.py`) and `manage.py exclude_prep_mornings`; since 4.0 (back-iter4) alarm control — the user's own time, confirmation and change proposals (`alarm_control.py`, its views and URLs under `events/{id}/alarm/`) — and the learning reset (`learning_reset.py`); since 4.1 (`82e044e`) the quick-pick options carry a probability when only one of prep and travel has a spread (`risk_options.py`) |
-| `routing` | Kakao client, Seoul real-time arrivals, RouteCorrection; since 3.0 time-of-day factors, walking speed (`UserTravelProfile`) and the bike-road share of cycling routes |
+| `events` | Event, Place, EventTag, weekly recurrence (`EventRecurrence`, `recurrence.py`), calendar import, alarm switch, the first-alarm-of-the-day rule and its same-day reset; home as destination; place search (addresses first, then place names), static maps, route candidates grouped by mode, live route, risk options; since 3.0 edits recomputed by what changed (`edits.py`), "not attended" (`EventSkipView`), the default route from past choices (`route_preference.py`), user event types (`tags.py`), reroutes (`EventRerouteView`) and retry-safe creation; since 4.0 (back-iter4) "this / following" edits and deletes of a weekly series (`recurrence.split_following`, `delete_following`, with row locks over the whole series), and the route history (`route_history.py`, `RouteHistoryView`); on `back-iter4` (0.22.0, not deployed) the default route from the last trip from the same origin (`route_preference.last_trip_route`) and `arrive_by` on route candidates (`RouteCandidateView`) |
+| `planning` | AlarmPlan and the alarm computation (`compute_and_store`), distributions, estimators, risk options, plan history (PlanRevision); since 3.0 the safety buffer from lateness (`buffers.py`, BufferAdjustment), prep samples from GPS departures (`prep_observations.py`), recomputes without a route lookup (`refresh.py`), the in-transit lateness check (`live_switch.py`) and `manage.py exclude_prep_mornings`; since 4.0 (back-iter4) alarm control — the user's own time, confirmation and change proposals (`alarm_control.py`, its views and URLs under `events/{id}/alarm/`) — and the learning reset (`learning_reset.py`); since 4.1 (`82e044e`) the quick-pick options carry a probability when only one of prep and travel has a spread (`risk_options.py`); on `back-iter4` (0.22.0, not deployed) one on-time probability formula for the plan, the options, the wheel table, an own time and proposals (`on_time.py`), and the prep minutes of the time that rings (`alarm_control.present`) |
+| `routing` | Kakao client, Seoul real-time arrivals, RouteCorrection; since 3.0 time-of-day factors, walking speed (`UserTravelProfile`) and the bike-road share of cycling routes; on `back-iter4` (0.22.0, not deployed) times for an arrival target (`timing.py`) and the "지하철만 이용" (subway only) badge (`clients.py`) |
 | `routines` | Routine blocks, per-event selection, block observations; since 4.0 (back-iter4) block records made before a learning reset are ignored |
 | `observations` | Departure and arrival observations; alarm log (ring, snooze, dismiss, silence, switch changes); since 3.0 manual arrivals and reroutes (`TripReroute`); since 4.0 (back-iter4) uploads recorded before a learning reset are accepted but not stored (`ignored`) |
 | `prediction` | Learning from observations (`manage.py train_models`, daily on GitHub Actions), ModelArtifact; since 4.0 (back-iter4) a last step that redoes the reset for users who reset during the run |
-| `reports` | Weekly report and calibration, derived from observations; weekly summary (LLM or template), LLM call records; since 3.0 the `wake` and `buffer` blocks and a 15 s limit on the whole LLM call; since 4.0 (back-iter4) sentences in the 해요 style and an LLM sentence check for it (`PROMPT_VERSION` 4) |
+| `reports` | Weekly report and calibration, derived from observations; weekly summary (LLM or template), LLM call records; since 3.0 the `wake` and `buffer` blocks and a 15 s limit on the whole LLM call; since 4.0 (back-iter4) sentences in the 해요 style and an LLM sentence check for it (`PROMPT_VERSION` 4); on `back-iter4` (0.22.0, not deployed) the AI summary for thin and unfinished weeks (`PROMPT_VERSION` 5) and one record count for the summary and the verdict |
 | `support` (4.0, back-iter4) | In-app inquiries (`Inquiry`), their checks, the team mail sent after commit (`notify.py`) and the admin screen for answering them |
 | `common` | Error format, service-area checks, API request log middleware, log retention (`manage.py purge_logs`); since 4.0 (back-iter4) the 해요-style generic error messages, a separate cache for throttle records, and the purge of stale login attempts |
 
@@ -702,6 +703,17 @@ classDiagram
   class events_route_history {
     <<module>>
     +history(user, sort, limit)
+  }
+  class planning_on_time {
+    <<module>>
+    +precise_of(total, minutes)
+    +whole(precise)
+    +stored(precise, whole)
+    +table(total)
+  }
+  class routing_timing {
+    <<module>>
+    +with_times(candidate, arrive_by)
   }
   class support_notify {
     <<module>>
@@ -840,10 +852,16 @@ classDiagram
   planning_learning_reset --> planning_services : remix without Kakao, through refresh.py
   train_models --> planning_learning_reset : users who reset during the run
   support_views --> support_notify : mail after commit
+  planning_estimators --> planning_on_time : plan probability
+  planning_risk_options --> planning_on_time : options, wheel table
+  planning_alarm_control --> planning_on_time : own time, proposals
+  events_views --> routing_timing : arrive_by on candidates
 ```
 
 The boxes added in 4.0 (`planning_views`, `support_views` and the five modules after them) came with
-server 0.21.0 (built on `back-iter4`, deployed on 11-16).
+server 0.21.0 (built on `back-iter4`, deployed on 11-16). `planning_on_time` and `routing_timing`
+(4.3) are server 0.22.0 on `back-iter4` (`0a66637`), not merged into `main` or deployed; the
+merge and deployment are planned after UAT cycle 2 (11-23).
 
 `ApiRequestLogMiddleware` wraps every `/api/` request rather than any one view, so it has
 no edge above. It writes one `ApiRequestLog` row after the view returns, and a failure to
@@ -1015,6 +1033,7 @@ erDiagram
     int buffer_minutes
     float tau_used
     int on_time_probability "null = learning"
+    float on_time_probability_precise "one decimal (4.3, back-iter4)"
     string confidence_basis
     string prep_source
     json prep_breakdown
@@ -1035,6 +1054,7 @@ erDiagram
     datetime user_alarm_at "own time (4.0)"
     string user_alarm_reason "picked or kept (4.0)"
     int user_alarm_probability "(4.0)"
+    float user_alarm_probability_precise "(4.3, back-iter4)"
     datetime user_alarm_start_at "event start when set (4.0)"
     datetime confirmed_alarm_at "time confirmed (4.0)"
     datetime confirmed_at "(4.0)"
@@ -1046,6 +1066,8 @@ erDiagram
     string proposal_reason_text "(4.0)"
     int proposal_keep_probability "(4.0)"
     int proposal_change_probability "(4.0)"
+    float proposal_keep_probability_precise "(4.3, back-iter4)"
+    float proposal_change_probability_precise "(4.3, back-iter4)"
     datetime rejected_alarm_at "not asked again (4.0)"
   }
   RoutineBlock {
@@ -1305,6 +1327,16 @@ Every new column is nullable or has a database default (`db_default`, 9 of the 2
 existing tables, among them the four text columns of `planning 0014`), so the 0.20.0
 code could keep writing to the same database while the migration was applied. The saved-home name rule needs no
 migration: it is checked in code, and names that already repeat stay as they are.
+
+4.3 (server 0.22.0 on `back-iter4`, not merged or deployed) adds one migration,
+`planning 0015_alarm_probability_precise`: four nullable `FloatField`s on `AlarmPlan`
+(`on_time_probability_precise`, `user_alarm_probability_precise`,
+`proposal_keep_probability_precise`, `proposal_change_probability_precise`), the same probabilities
+with one decimal (0.1–99.9; 0.0 at or after the start) beside the integer columns, which stay
+integers (`planning/models.py:98, 257, 284, 287`). Rows written by 0.21.0 have them empty until their
+next recompute. A decimal is used only when it rounds to the integer column beside it
+(`on_time.stored`), because a 0.21.0 server on the same database rewrites only the integers;
+otherwise the integer is used, a stored 100 read as 99.9 / 99.
 
 **Rules beyond the columns**
 
@@ -1596,6 +1628,45 @@ App changes in 4.2 (`17816cd`, `0b3d308`; no server change): the problem report 
 when `effective_alarm_at` is set, as Home already did; and the alarm-time sheet no longer reads
 `risk-options` `distribution`
 
+On `back-iter4`, not deployed (server 0.22.0, 4.3). `back-iter4` `0a66637` answers `GET health` with
+0.22.0; `main` and the shared server stay at 0.21.0 until the merge planned after UAT cycle 2
+(11-23). App 0.16.0 reads none of the new fields. Contracts on the branch, in
+[`docs/iter4/`](https://github.com/snuhcs-course/swpp-2026-project-team-18/tree/back-iter4/docs/iter4):
+`server-alarm-control.md` (3.7, 5), `server-report-thin-weeks.md` (new) and `server-route-history.md` (4-1).
+
+- **Probabilities** (BE-P100, BE-H3c). Every integer probability (`alarm_plan.on_time_probability`,
+  `effective_on_time_probability`, `user_alarm_probability`, the proposal's `keep_probability` and
+  `change_probability`, the options' `probability`, `reports/weekly` `outcomes[].on_time_probability`)
+  is 1–99, or 0 for a time at or after the start, never 100. All but the report's get a one-decimal
+  twin, 0.1–99.9: `on_time_probability_precise`, `effective_on_time_probability_precise`,
+  `user_alarm_probability_precise`, `keep_probability_precise`, `change_probability_precise` and the
+  options' `probability_precise`. The integer fields stay integers because the deployed app parses
+  them as `Int?` (Gson) and `99.8` would fail. For a computed plan they are null only when neither
+  prep nor travel has a spread (2.2.6)
+- `risk-options` adds `probability_table` `{unit: "minutes_before_start", precise, whole,
+  max_minutes}`: entry i is the probability of waking i whole minutes before the start, from 0 to the
+  first minute that reaches 99.9 (at most 24 h); earlier times read the last entry. Null with
+  `unavailable_reason` when neither side has a spread (`planning/on_time.py:110–129`)
+- **Prep of the time that rings** (BE-H3f). `alarm_plan` adds `effective_prep_minutes` (`depart_by`
+  − the time that rings, at least 0; `prep_minutes` for the recommended time) and
+  `prep_margin_minutes` (the unclamped gap − `prep_minutes`: waking 3 minutes after `depart_by` with
+  28 planned gives −31); both null when prep doesn't apply (`alarm_control.py:695–701`)
+- **Route candidates.** `GET routes/candidates?arrive_by=<ISO 8601>` (optional) adds `depart_at` and
+  `arrive_at` to each candidate and `start_at` / `end_at` to each segment, with `depart_at` =
+  `arrive_by` − the segments' seconds (BE-11, `routing/timing.py`). A "+09:00" sent unencoded (read
+  as a space) is repaired, and a time without an offset is read in server time (KST); a malformed or
+  impossible time, or one more than 366 days from now, is 400 `invalid_arrive_by`
+  (`events/views.py:1120–1144`). Routes aren't filtered by service hours: Kakao's transit API takes
+  no time. The response adds `preferred_match` (`same_route`, `same_mode_fallback` or null);
+  `preferred_basis` keeps its two values, but `same_destination` now comes from the last trip
+  (2.2.6). Transit `badges` may include "지하철만 이용" (subway only). `fare` is unchanged (null when
+  Kakao gives none) and now pinned by a test (BE-FARE)
+- **Weekly report** (BE-LLM1, BE-R2). `reports/weekly` adds `judged_count` (arrivals with a plan's τ)
+  and `calibration.samples_needed` (`max(0, 3 − scored_count)`). `verdict` and `mean_gap` need 3
+  scored records in total instead of one τ bucket with 3, in `reports/calibration` too, and
+  `target_met` needs 3 judged arrivals (`reports/services.py:540–555`, `684`). Which weeks get an
+  LLM summary is in 2.2.6
+
 #### 2.2.6 Alarm computation and learning
 
 ```
@@ -1617,6 +1688,17 @@ P(on time) = cdf(q + buffer) only when prep and travel both have variance, else 
   samples and a fixed seed, so the same input always gives the same alarm.
 - Kakao returns one `totalTime` with no variance. Until route corrections carry a spread,
   most plans have no probability, and the screen says why instead of showing a number.
+- **One probability formula (server 0.22.0 on `back-iter4`, not deployed; BE-P100, BE-H3c).**
+  `planning/on_time.py` prices any wake-up time T as P(prep + travel ≤ start − T), the buffer
+  counting as usable time; for the recommended alarm, start − T = round(q) + buffer. The plan, the
+  three options, the wheel table, an own time and both sides of a proposal all go through it, so
+  one time gets one number everywhere. It is given when prep **or** travel has a spread
+  (`on_time.can_tell`, `on_time.py:45–49`): the other side is held at its estimate, so the value may
+  read a little high, `confidence_basis` (`travel_variance_unknown`, `prep_variance_unknown`) names
+  the missing side, and the lateness it causes is the buffer's to learn. The decimal is clamped to
+  0.1–99.9 (0.0 at or after the start) and the integer rounds half up to 1–99, since the model
+  can't promise certainty (`on_time.py:52–67`). The bullet above then holds only for plans with
+  neither spread
 - Which alarms ring is decided on the server too. For each day (start date in the user's
   time zone), the earliest alarm is on unless switched off; later ones ring only when
   switched on. Switching the first one off hands the role to the next. Since 2.0,
@@ -1661,6 +1743,10 @@ distribution = total's CDF in about 10 equal bins from 0, plus p50 and p90
   prep + travel + buffer, clamped to 0–100. This is the value the wheel showed for that time until 4.2;
   it is optimistic by the missing spread. Without any spread `options` stay empty with
   `unavailable_reason`, as before.
+- On `back-iter4` (0.22.0, not deployed) an option's probability is `on_time.precise_of(total,
+  total_minutes)`, the plan's formula, so the special case above is gone; `options` are left out only
+  when neither prep nor travel has a spread (`risk_options.py:68`), and the response adds the
+  1-minute `probability_table` (`on_time.table`, 2.2.5) for the wheel.
 
 **Alarm control (4.0, server 0.21.0).** `planning/alarm_control.py`, run by
 `alarm_control.after_compute` at the end of every computation (`services._upsert`,
@@ -1707,6 +1793,13 @@ no answer  → the earlier of the two: moving earlier is applied (unconfirmed), 
   plan.
 - The thresholds are constants: `PROPOSAL_THRESHOLD` 5 min, `ANSWER_LEAD` 10 min,
   `USER_PROBABILITY_FLOOR` 70, `CONFIRM_TOLERANCE` 0, `SETTLE_MIN_AHEAD` 1 min.
+- On `back-iter4` (0.22.0, not deployed): an own time is re-priced through `on_time`
+  (`probability_function`), the < 70 check compares the decimal, `reason_text` prints it
+  ("…정시 도착 확률이 69.6%예요", `on_time.label`), and a proposal stores both probabilities as decimal
+  and integer (`alarm_control.py:363–377`). `present` adds `effective_prep_minutes` and
+  `prep_margin_minutes` (BE-H3f, `alarm_control.py:695–701`): `depart_by` doesn't move with an own
+  time, since travel and buffer are counted back from the start, so only the prep before it grows or
+  shrinks (8:40 wake, 8:53 departure, 28 min planned → 13 and −15).
 
 **Weekly summary (2.0).** `reports/summary.py`, on top of the figures that
 `reports/services.py` computes:
@@ -1732,6 +1825,15 @@ pass → store and return (llm);  fail → template, outcome recorded
   sentences are written again once per user and week.
 - A thin or unfinished week gets the template on purpose: an LLM writing "target met"
   over a week the screen marks as too thin would contradict the screen.
+- On `back-iter4` (0.22.0, not deployed; BE-LLM1, BE-R2) the LLM is asked for a week with at least
+  1 arrival (`LLM_MIN_ARRIVALS`) and for the running week from Sunday 12:00 server time (KST), still
+  within 12 weeks and the limits; the running week is asked again whenever its figures change. A thin
+  week (`thin_data`: fewer than 3 arrivals with a plan's τ, the count the verdict uses, `judged_count`)
+  gets its rates, target and change as null, so the number check keeps them out, and a sentence with
+  "%" or "목표" (target) is rejected (`thin_judgement`). Prompt rules 8 (counts only; too early to judge
+  by a rate) and 9 (say first that the week isn't over) were added and `PROMPT_VERSION` is 5, so stored
+  sentences are written again (`reports/summary.py:81–86`, `278`, `305–310`, `566–567`, `583–601`;
+  contract `server-report-thin-weeks.md`).
 - Back-off after a failure: 10 min for a timeout, network error, 429 or 5xx; 60 min for a
   bad base URL or another 4xx. A sentence that failed the check isn't requested again until
   the figures change.
@@ -1844,7 +1946,13 @@ Added or changed in 3.0:
 - **Default route** (`events/route_preference.py`). The most recent choice to the same
   destination (within 100 m, the arrival radius), or else the fastest route of the mode chosen
   most often in the last 10 choices, ties going to the more recent; a weekly series counts once.
-  When that mode has no candidate, there is no default and the app falls back to `fastest_key`
+  When that mode has no candidate, there is no default and the app falls back to `fastest_key`.
+  On `back-iter4` (0.22.0, not deployed; BE-PREF) the first rule becomes the route actually taken (the
+  last switch while moving, if any) on the latest trip of the last 90 days from the request's origin
+  (home when none is sent) to the same destination, both within 100 m by distance rather than the
+  `routes/history` grid, which splits points 10 m apart across a cell edge. A trip is an event whose
+  start has passed and that isn't marked not attended, as in `routes/history`. `preferred_match`
+  tells `same_route` from `same_mode_fallback` (`route_preference.py:126–175`)
 - **Manual arrival** (`observations/selection.py`). A tap is a fallback for a missed GPS
   arrival: the report scores the morning with it, travel learning reads GPS only (a tap usually
   comes after the real arrival), and a tap more than 1 hour after the event start or more than

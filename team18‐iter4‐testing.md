@@ -10,6 +10,7 @@
 | 4.0.3 (draft) | 2026-11-16 | Server 0.21.0 deployed: `back-iter4` was merged into `main` (`a175b4d`, without a pull request) at 15:46 KST on the day of the first UAT session, and the shared server answers 0.21.0. CI run 95 on `a175b4d` (2.2, 4.2); the UAT plan and results record the server version of each session (6.1, 6.2); "server" in section 7 now means 0.21.0 on `main` |
 | 4.1 | 2026-11-19 | Iteration 4 final. Results re-run on `main` [`16b232e`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/16b232e) (app 0.15.1, server 0.21.0): `fffab60` (11-17), `back-iter4` `82e044e`, `front-iter4` `e598e97` and `4ecf9bc`, and a lint fix. All four suites pass; the device test that failed on 11-16 passes and the View target is measured (section 4). UAT cycle-1 results from the sheet and the cycle-2 plan (6.2, 6.3). Heuristic-evaluation results re-checked against the final code (section 7) |
 | 4.2 | 2026-11-20 | UAT cycle 2 is on 11-23 (the course schedule), not 11-18 (2.2, 6.3). The final code is `main` [`9496202`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/9496202) (11-19, 22:00): three app fixes after 4.1 (`0a15bc5` token-refresh deadlock, `17816cd` HE feedback, `0b3d308` UI). App suites re-run on it (section 4; the backend did not change); CI run 98 passed all four jobs. Section 7 re-checked for the three commits |
+| 4.3 | 2026-11-20 | Server 0.22.0 on `back-iter4` (`0a66637`, 14 commits of 11-20 afternoon): not merged or deployed by the team's decision; `main` and the shared server stay at 0.21.0 until after UAT cycle 2. Its backend and contract suites were run locally (section 4.2); its AI-module changes are in 5.1 and their effect on the planned evaluation set in 5.3 |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -77,7 +78,20 @@ The same evening (22:00) the app owner merged three more app fixes into `main`
 ([`9496202`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/9496202): Park Junha's `0a15bc5`, which stops a token-refresh deadlock behind the
 endless loading, and Kim Sooyeon's `17816cd` "fix: he feedback" and `0b3d308` "fix: ui related
 issues"); [CI run 98](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/44529297085) on it passed all four jobs, and the daily training (run 44) ran on
-it. `9496202` is the Iteration 4 final code; its app version is still 0.15.1 (16).
+it. `9496202` is the Iteration 4 final code; its app version is still 0.15.1 (16). On 11-20 `main`
+moved once more to `1179ab8`, which only sets the app version to 0.16.0 (17) for the alpha build
+uploaded to ONE store.
+
+**Server 0.22.0, not merged (11-20).** In the afternoon of the deadline Park Junha pushed 14 server
+commits to `back-iter4` ([`0a66637`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/0a66637), based on `1179ab8`): one on-time probability
+formula without 100% (BE-P100, BE-H3c), an AI summary for weeks with few records (BE-LLM1, BE-R2), a
+preferred route from the last trip (BE-PREF), a "지하철만 이용" (subway only) badge and the fare field
+(BE-BADGE, BE-FARE), the prep minutes of the alarm that will ring (BE-H3f), route times aligned to an
+arrival target (BE-11), each with its review fixes, and one migration (`planning/0015`). The team
+decided **not to merge or deploy it before UAT cycle 2 (11-23)**: the ONE store review and the cycle-2
+sheet use the deployed 0.21.0, and the app 0.16.0 does not read the new fields yet. The backend and
+contract suites pass on `0a66637` (section 4.2); CI runs only on `main` and pull requests, so it has
+not run on this branch.
 
 ---
 
@@ -157,6 +171,9 @@ belongs to the API layer.
 | App JVM tests | Unit | 1,425 | 1,425 | 0 | 0 | with coverage, lint and the debug build | 1,221 passed |
 | App device tests (Android 36 emulator) | Integration | 71 | 71 | 0 | 0 | 1 min 12 s with the coverage report | 55 of 56 passed |
 | App–server contract (8 suites), without a Kakao key | Integration | 275 checks | 241 | 0 | 34 | — | the same |
+| *Server 0.22.0 on `back-iter4` `0a66637` (not deployed), 11-20* | | | | | | | |
+| Backend pytest | Unit 1,358 · integration 1,014 | 2,372 | 2,372 | 0 | 0 | 56 s | coverage 96.0% (computation 95.7%, API 96.2%) |
+| App–server contract (8 suites), without a Kakao key | Integration | 275 checks | 241 | 0 | 34 | — | the same as 0.21.0 |
 
 - **Lint** (part of the app job) failed once on the merged code and passes after the fix (section 2.2).
 - **The device test that failed on 11-16** (it passes on the final code). `SignupScreenTest` — "서버가 닉네임을 거절하면 칸 아래와 카드에 이유가
@@ -211,6 +228,13 @@ The plan (modules, metrics, targets, edge cases) is unchanged from
 | Prep, travel, buffer | Learning reset deletes a user's observations and learned values in one transaction and recomputes the plans; uploads stamped before the reset are accepted but left out of learning (`ignored`) (BE-RESET) | `planning/tests/test_learning_reset.py`, `test_learning_reset_review.py` |
 | On-time probability | The app previews the probability of any wheel time from the prep + travel distribution of risk-options (the cumulative value, uniform inside a bucket); the server returns the probability of a user-set time (`user_alarm_probability`). On 11-18 (`82e044e`) risk-options also fills the three quick picks' probability when only prep or only travel variance is known, from the same distribution the wheel reads; the plan's own `on_time_probability` stays empty then | `AlarmTimeChoiceTest`, `LateAlarmProbabilityTest`; `test_alarm_control.py`, `events/tests/test_risk_options.py` |
 
+**On `back-iter4` (server 0.22.0, not deployed; section 2.2):**
+
+| Module | Change | Tests |
+| --- | --- | --- |
+| On-time probability | One formula, P(prep + travel ≤ start − alarm), for the plan, the three quick picks, a new 1-minute wheel table, user-set times and proposals (`planning/on_time.py`, BE-P100, BE-H3c). A probability is given when either prep or travel variance is known; decimals 0.1–99.9 go in new `*_precise` fields, and the integer fields the app reads are capped at 99, so no screen says 100% | `planning/tests`, `events/tests/test_risk_options.py` |
+| LLM weekly summary | The LLM is called from 1 arrival (was 3). Weeks with 1–2 arrivals get no rates or target in the prompt, and a reply with %, "목표" or "정시율" falls back to the template; a week in progress is summarized after Sunday 12:00. The summary and the calibration verdict count the same records (`judged_count`). `PROMPT_VERSION` 5 (BE-LLM1, BE-R2) | `reports/tests/test_summary.py`, `test_reports.py` |
+
 ### 5.2 Results and open items
 
 - The unit tests of every module pass (section 4.2). They check that each calculation is
@@ -249,6 +273,13 @@ cases may be added but not removed or edited, and any addition is listed here.
 | Settings to record | `OPENAI_MODEL` at the time of the run (model name and version), no `temperature` or `max_tokens` sent (`llm.py:20`, reasoning models reject them), `PROMPT_VERSION` 4, 8 s per stage and 15 s per call (`llm.py:64–66`), commit hash |
 | Command | `python manage.py eval_weekly_summary` (to be written with the set; prints each metric against its threshold) |
 | Owner | Park Junha (set and command); human ratings by Kim Jinho and Kim Sooyeon, who don't build the set; results recorded here in Iteration 5 |
+
+**Note added 2026-11-20 (4.3).** Server 0.22.0 on `back-iter4` changes the rules this set tests: the
+LLM is called from 1 arrival instead of `THIN_ARRIVALS` (3), thin weeks get their own prompt and
+checks, and the prompt version is 5. The set is built against the version that is deployed when it
+runs; if that is 0.22.0, the five "not allowed" weeks become weeks with 0 arrivals, weeks in
+progress before Sunday 12:00, and weeks older than `LLM_MAX_WEEKS_BACK`, and the thin weeks (1–2
+arrivals) get their own cases. The thresholds stay.
 
 ---
 
