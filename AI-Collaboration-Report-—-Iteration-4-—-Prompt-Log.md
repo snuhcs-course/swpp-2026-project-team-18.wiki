@@ -312,7 +312,127 @@ and reconnect messages ("다시 켜짐", "재개하라") are left out.
 - **Handed to AI:** the alarm save path and the ringing screen code; the off-route check and the location-freshness text, with the user's account of the trip
 - **Output:** late alarms can no longer be saved, and the three times on the ringing screen were explained (set ring time, event start, arrival); the off-route check now covers the walking legs, the stale-location text was fixed, and the two labels were removed from alarm detail (`4ecf9bc`)
 
+## 6. Park Junha (server)` with:
+
+```markdown
 ## 6. Park Junha (server)
 
-_To be added by Park Junha: the prompts behind `back-iter4` (BE-A2, A3, H3, H4, H4b, H9, R1, RESET,
-route history and the review rounds), verbatim, with a gloss and the output of each._
+Prompts verbatim, with an English gloss; times are KST. Pasted teammate messages are shortened to
+`(…)`, background-task notices are left out, and an email address is elided as `[…]`.
+
+### 6a. [11-10 17:24 → 19:54] Is the password-reset mail really sent?
+
+> Iteration 4가 시작됐고 이번 내 역할은 백엔드 개발이야.
+>
+> 먼저 PM이 이렇게 나한테 요청했는데, 지금 상황 파악 후 이 이슈 관련해서 상황이 어떤지, 무엇을 해볼 수 있는지 간결하게 보고해. (…)
+
+(Iteration 4 has started and my role is backend. The PM asked me this; find out where things
+stand on these issues and what can be done, and report briefly.)
+
+> "비밀번호 수정할 때 비밀번호 초기화 메일이 실제로 발송 되는지 " -> 이거 실제로 emulator 돌려서 지금 가는지 실험해볼 수 있어?
+>
+> 없으면 그냥 네가 가상기기 만들어서 테스트해봐.
+
+(Can you run an emulator and test whether the reset mail is really sent? If there is no device,
+make a virtual one and test.)
+
+> […] 이메일로 계정 하나 가입하고, 이거로 확인 코드 받기 까지 해줘.
+>
+> 이거 초기화 메일 발송하는 로직 자체는 언제 개발된건지 봐줄 수 있어? 날짜랑 iter-x 몇에 된건지
+
+(Sign up an account with this email and request the code. When was the reset-mail logic built —
+the date and which iteration?)
+
+- **Handed to AI:** making the emulator `JIT_API_34`, building the app against Render, the sign-up and the reset request, timing it from the device log, finding the commit
+- **Output:** 202 in 165 ms and no mail; the server did not try to send it. Render's free plan blocks SMTP; recommended an HTTPS mail API. The logic came in Iteration 3 (`377825e`, 11-03, server 0.18.0). The fix itself was done by another teammate
+
+### 6b. [11-15 20:52 → 23:27] The backend scope and eight features → `285495d` … `86a1293`
+
+> 이번 iteration backend 작업자로 작업하고 있는 중이야.
+>
+> 각종 문서 읽어서 문맥 파악하고, github wiki에도 문서 있으니까 필요하면 적절히 참고해. (…) PM이랑 다른 팀원들이 이렇게 요청했는데, 이거 고려해서 백엔드에서 해야할 작업 TODO 생각해보고 뭐 해야할지 작업 범위 알려줘. 그리고 figma는 이 레포 등에 있는 문서 참고해서 접근할 수 있는지 아닌지 알아보고 보고해. (…)
+
+(I'm the backend developer this iteration. Read the documents and the wiki for context. Given
+what the PM and teammates asked, work out the backend to-do and the scope, and find out whether
+Figma can be reached from what is in the repository.)
+
+> 비밀번호 재설정 메일 발송 고치기: -> 이건 다른 팀원이 이미 해서 해결됐어.
+> 나머지 P0, P1, P2들에 대해서 작업 계획 각각 세우고, subagent 띄워서 worktree에서 작업 후, 제대로 동작한다는걸 가능한 선에서 (emulator 띄우는 등) 끝까지 검증하고 완료되면 각각 back-iter4브랜치에 머지해놓고 나한테 결과 보고해.
+
+(The reset mail is already fixed by another teammate. Plan each of the remaining P0–P2 items,
+build each with a sub-agent in a worktree, verify it works as far as possible (an emulator and so
+on), merge each into back-iter4 when done, and report.)
+
+> 안쓰는 로컬 브랜치 다 지우고, 피처 하나마다 subagent 하나씩 띄워서 코드리뷰/기능구현완료여뷰 리뷰 다시 받아
+>
+> 모든 이슈를 다 고치고 고친 후 브랜치 정리해.
+
+(Delete the unused local branches, and have one sub-agent per feature review the code and whether
+the feature is complete. Fix every issue, then clean up the branches.)
+
+> 그럼 다시, 간략하게 구현된 기능 리스트 (요청 source 말고) "제목: 간단한 설명" 이렇게 프론트에 이미 구현된 거, 백에서 먼저 구현한거 나눠서 표로 작성해주고 그 다음 별도로 프론트에 요청할 사항 모아줘.
+>
+> 프론트에 이미 구현돼 있던 것 (이번에 서버를 붙임), 백엔드에서 먼저 구현한 것 (앱 연결이 필요함)
+> 이것들, subagent 하나 띄워서 맨 처음 내가 줬던 팀원 요청사항 메시지랑 todo 문서들에서 요청한거랑 실제로 다 맞는지 검사 한번 해봐.
+
+(List the features as "title: short description", split into those the app already had and those
+the server built first, then collect what to ask the app for. Have a sub-agent check both lists
+against the teammates' first message and the to-do documents.)
+
+- **Handed to AI:** the scope, the eight features and their tests, the reviews, the contract pages for the app, the route-history API ("그래 만들어")
+- **Kept:** which items to build, the decision that the reset mail was not ours, the push
+- **Output:** `285495d` … `2dc772b` (features and review fixes), `86a1293` (route history), `APP_VERSION` 0.21.0, `docs/iter4/server-*.md`; pushed to `back-iter4`
+
+### 6c. [11-16 15:44 → 15:55] Merge into main and the endless loading on Home → `a175b4d`
+
+> 지금 main에 back-iter4 merge할수있는지 확인해보고 가능하면 merge 해줘.
+>
+> 지금 Render에 푸쉬는 됐는데 안드로이드 폰 연결했는데 main기준으로 안드로이드 폰에 앱 다시 빌드해줘. 지금 다른 컴에서 했을때 첫 화면에 데이터가 안 와서 빈 화면에 무한로딩 뜨는데 확인해봐
+
+(Check whether back-iter4 can be merged into main and merge it. Render is deployed; build the app
+from main on the connected phone — on another computer Home stays empty with endless loading.)
+
+- **Output:** `a175b4d` deployed (0.21.0); the app from `main` installed on the phone. The loading was not reproduced that day (see 6f)
+
+### 6d. [11-17 23:02 → 23:08] Where does an inquiry go?
+
+> 최근 backend iter4에서 구현한거중에 "문의하기"에 관련된 거 있어? (…)
+>
+> 지금은 staff 계정이 없어? 우리가 만들 권한은 있어?
+>
+> 너가 해봐
+
+(Is the inquiry feature in the iter4 backend? A teammate asks where it goes. Is there a staff
+account, and can we make one? — Check it yourself.)
+
+- **Output:** inquiries are stored in the database and shown in the Django admin; the team mail needs `SUPPORT_INBOX_EMAILS`. A read-only check found one superuser and three staff accounts; nothing was written
+
+### 6e. [11-18 13:52 → 14:16] No probability on the quick picks → `82e044e`
+
+> PM이 이런 피드백 줬는데 이거 이번 iteration에서 backend에서 할 일이야 frontend에서 할 일이야? (…)
+>
+> 1번 고치는거 작업 진행하고 에뮬레이터 테스트까지 진행해. 별도 코드 리뷰는 받을 필요 없어.
+>
+> 이번 작업을 문제 현상: 원인: 해결한 방법: 한계점: 이렇게 한줄씩 간략히 설명
+
+(Is the PM's feedback on the alarm-time sheet backend or frontend work? Fix item 1 and test it on
+the emulator; no separate review needed. Then explain it as symptom, cause, fix, limit.)
+
+- **Output:** the server had sent null for the three options when one variance was unknown; now the unknown side is fixed at its expected value (Kakao's travel time, or the entered prep time, else 30 minutes). Limit: the probability can come out too high
+
+### 6f. [11-18 19:28 → 20:25] The endless loading, reproduced and fixed → `0a15bc5`
+
+> PM 피드백: 저희 앱 뭔가 살짝 꼬인 것 같은데.. (…)
+>
+> 최근에 무한로딩 고쳤던 것 같은데, 지금도 비슷한 상황이 생기나봐. 에뮬레이터로 시나리오별로 재현해보고 root cause가 뭔지 파악해봐.
+>
+> 이거 별도 브랜치로 만들고 front-iter4로 머지할게. 작업도 여기서 하고.
+>
+> 무한로딩 시나리오 만들어서 수정 후 고쳐졌다는게 검증되는지 봐. 새 브랜치 하나 만들어서 작업해
+
+(The PM reports endless loading after reopening the app or logging in again. Reproduce it by
+scenario on the emulator and find the root cause. Make a separate branch to merge into
+front-iter4; check the scenarios pass after the fix.)
+
+- **Handed to AI:** the scenarios, the thread dump, the fix and a regression test
+- **Output:** five 401s at once with an expired token filled OkHttp's five slots per host, so the token refresh could never run. The refresh now has its own dispatcher; all three failing scenarios pass, and `TokenRefreshDeadlockTest` (eight requests at once) fails without the fix. `0a15bc5` on `fix/iter4-token-refresh-deadlock`, merged into `front-iter4` by the app owner

@@ -7,16 +7,17 @@
 | 0.3 | 2026-11-19 | Kim Jinho's part from 11-16 to 11-19: the TA meeting deck, the UAT APKs and cycle 2, answers to the TA's questions on the learning, and the Iteration 4 final merge (`main` `16b232e`); prompt log 4a–4c |
 | 0.4 | 2026-11-19 | Kim Sooyeon's part (app): sections 1–6 and prompt log 5a–5d |
 | 0.5 | 2026-11-20 | Kim Jinho's part for 11-20: the pages and the submission files brought to the final `main` `9496202` (the app's three fixes of 11-19 evening), the demo video on `iteration-4-demo`; prompt log 4d |
+| 0.6 | 2026-11-20 | Park Junha's part (server): sections 1–7 and prompt log 6a–6f; in section 1, `0a15bc5` is Park Junha's token-refresh fix of 11-18, not one of the app's fixes of 11-19 evening |
 
 Written by: Kim Jinho (PM) · Contributors: Kim Jinho, Kim Sooyeon (app), Park Junha (server)<br>
-Tools used: Claude Code (Opus 5.5) in VS Code with the Figma MCP server and multi-agent workflows (Kim Jinho); Claude Code with the Figma MCP server, the GitHub MCP server for CI logs, and an Android emulator for the device tests (Kim Sooyeon); _Park Junha's tools to be added by them_<br>
+Tools used: Claude Code (Opus 5.5) in VS Code with the Figma MCP server and multi-agent workflows (Kim Jinho); Claude Code with the Figma MCP server, the GitHub MCP server for CI logs, and an Android emulator for the device tests (Kim Sooyeon); Claude Code (Opus 5.5) in the Claude desktop app with the Figma connector, sub-agents in their own git worktrees for building and reviewing, and an Android emulator (`JIT_API_34`) and a USB phone for the device checks (Park Junha)<br>
 Full prompt log: [AI Collaboration Report — Iteration 4 — Prompt Log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-4-%E2%80%94-Prompt-Log)
 
 **How we reviewed the history.** Kim Jinho: his three Claude Code sessions on the project
 (11-08 app check and HE sheet; 11-08 Figma redesign and bug fixes; 11-16 – 11-19 this iteration's
 demo and wiki, the TA meeting deck, UAT cycle 2 and the final merge), prompts and replies, checked against the Figma section `535:9`, the local worktree
 `front-iter4` and the commits on GitHub. His other sessions in this period were about a personal
-tool outside the project and are left out. Kim Sooyeon: Claude Code sessions on the app from 11-10 to 11-18 (the tab skeleton and HE screens behind `47ee685` and `d296ce4`; the alarm detail, add sheet and route screens behind `76e7799` and `e598e97`; the 11-18 work after `e598e97`), prompts and replies, checked against the Figma section `535:9`, the local worktree and the commits. Sessions outside this PC are not included. _Park Junha (server, `back-iter4`) adds their review here._ Raw sessions are not attached.
+tool outside the project and are left out. Kim Sooyeon: Claude Code sessions on the app from 11-10 to 11-18 (the tab skeleton and HE screens behind `47ee685` and `d296ce4`; the alarm detail, add sheet and route screens behind `76e7799` and `e598e97`; the 11-18 work after `e598e97`), prompts and replies, checked against the Figma section `535:9`, the local worktree and the commits. Sessions outside this PC are not included. Park Junha: two Claude Code sessions on the server (11-10 the reset-mail check; 11-15 – 11-18 the backend scope, the 0.21.0 features and their reviews, the merge and deploy, the quick-pick probability fix and the endless loading), prompts and replies, checked against the commits on `back-iter4` and `fix/iter4-token-refresh-deadlock`. A second copy of the 11-15 session file is the same session and is counted once. Raw sessions are not attached.
 
 ---
 
@@ -31,12 +32,19 @@ tool outside the project and are left out. Kim Sooyeon: Claude Code sessions on 
 | Kim Jinho · Claude Code | The Iteration 4 TA meeting deck in the course template's page order (python-pptx on the Iteration 3 theme, rendered with PowerPoint to check every slide); a screenshot of the schedule sheet; local response-time measurements on a throwaway 0.21.0 server | Team folder `ta-meeting`; prompt log 4a |
 | Kim Jinho · Claude Code | UAT: the APK for cycle-1 stragglers (0.14.0, `d296ce4`), the cycle-2 sheet rewritten as one 21-step flow of about 40 minutes with the UI strings checked in the code, and the cycle-2 APK (0.15.0, `fffab60`) | Team folder `uat/cycle2`; Testing, Iteration 4, sections 6.2–6.3; prompt log 4a |
 | Kim Jinho · Claude Code, one sub-agent | The Iteration 4 final merge: `back-iter4` `82e044e` and `front-iter4` `e598e97`, `4ecf9bc` into `main` (a fast-forward after all four suites passed locally; the pull request could not be opened from the PM's tools), the version 0.15.1; the wiki pages and the demo README updated to the merged code (a sub-agent rechecked the Requirements and Design statuses against it) | `main` `16b232e`; prompt log 4c |
-| Kim Jinho · Claude Code, one sub-agent | 11-20: the pages, the demo README and the submission files (wiki PDFs, the schedule sheet export, the APK) brought to the final `main` `9496202`, after the app's three fixes of 11-19 evening (`0a15bc5`, `17816cd`, `0b3d308`); the app suites run again locally; the demo video committed to `iteration-4-demo` | wiki 4.2; prompt log 4d |
+| Kim Jinho · Claude Code, one sub-agent | 11-20: the pages, the demo README and the submission files (wiki PDFs, the schedule sheet export, the APK) brought to the final `main` `9496202`, after the token-refresh fix of 11-18 (`0a15bc5`, Park Junha, merged into `front-iter4` on 11-19 in `8595842`) and the app's two fixes of 11-19 evening (`17816cd`, `0b3d308`); the app suites run again locally; the demo video committed to `iteration-4-demo` | wiki 4.2; prompt log 4d |
 | Kim Sooyeon · Claude Code + Figma MCP | The HE redesign in code: four tabs, Home, trip, report and me tabs, first-run intro, help and the on-time sheet, the time wheel, the nickname field, learning reset, contact, the Sunday reminder | `4ae1b27`, `47ee685`, `d296ce4`; prompt log 5a–5b |
 | Kim Sooyeon · Claude Code + Figma MCP | Alarm detail (Figma `545:920`), the alarm-add sheet and the event edit page in the same layout, the offline retry button (HE 2-6), the developer-tone sweep (HE 2-1), the route choice screen | `76e7799`, `e598e97`; prompt log 5c |
 | Kim Sooyeon · Claude Code | Server 0.21.0 connected in the app: custom alarm time, revert to recommended, confirm, the "change alarm?" proposal card with heads-up and deadline (C1); login lock countdown and remaining attempts (C2); saved-home name clash in the name field with the server's normalization (C3); learning reset queue cleanup (C4); 254-character reply email (C5); route field filled from the last chosen route (C8) | `4ecf9bc` (after `e598e97`); prompt log 5d |
 | Kim Sooyeon · Claude Code | Bugs found on real trips and fixed: tracking resumed after a force stop, walking legs on the route map, a false "off route" on the final walk, a stale "no location yet" underground, the weekly summary that was fetched but never drawn, one 12-hour clock format across the app | `4ecf9bc`; prompt log 5c–5d |
-| _Park Junha · tool_ | _Server: BE-A2, A3, H3, H4, H4b, H9, R1, RESET (each with a review round) and route history_ | `back-iter4` (`285495d` … `86a1293`) |
+| Park Junha · Claude Code + Android emulator | 11-10: does the deployed server send the password-reset mail? The AI made an emulator, installed the app against Render, signed up a test account and timed the request: 202 in 165 ms and no mail, so the server never tried to send it. Cause found in the repository: Render's free plan blocks outbound SMTP, and the API answers 202 even when sending fails. Fixed later by another teammate | No commit; prompt log 6a |
+| Park Junha · Claude Code + Figma connector | 11-15: the backend scope for Iteration 4 from the HE sheet, the meeting to-do file, the Figma section `535:9` and the teammates' messages, as a P0–P2 list | `todos/iter4-todo.md` (git-excluded); prompt log 6b |
+| Park Junha · Claude Code, sub-agents in worktrees | 11-15: eight server features, one sub-agent per feature in its own worktree, then one fresh reviewer per feature (code and "does it do what was asked"): recurrence scope "this / following" (BE-A2), login lock after 5 wrong passwords (BE-A3), user-set alarm time, confirmation and change proposals (BE-H3a/b/d/e), first-run guide (BE-H4), in-app inquiry (BE-H4b), saved-place name clash (BE-H9), haeyo-style server sentences (BE-R1), learning reset (BE-RESET). `APP_VERSION` 0.21.0, a contract page per feature for the app | `back-iter4` `285495d` … `2dc772b`; `docs/iter4/server-*.md`; prompt log 6b |
+| Park Junha · Claude Code | 11-15: the "recent route / most-used route" API that the PM asked to prepare before the design | `86a1293`, `docs/iter4/server-route-history.md`; prompt log 6b |
+| Park Junha · Claude Code | 11-16: `back-iter4` merged into `main` and deployed (0.21.0, six migrations on the shared database); the app built from `main` on a phone to check the endless loading on Home | `a175b4d`; prompt log 6c |
+| Park Junha · Claude Code | 11-17: where an in-app inquiry goes, what a staff account is, and whether one exists (read-only check of the shared database) | No commit; prompt log 6d |
+| Park Junha · Claude Code + phone | 11-18: the quick-pick options of the alarm-time sheet showed no probability; the server sent null when one of the two variances was unknown | `82e044e`; prompt log 6e |
+| Park Junha · Claude Code + emulator | 11-18: the PM's endless loading after reopening the app or logging in again, reproduced by scenario; the cause was in the app (a token-refresh deadlock), fixed on its own branch and checked on the emulator | `0a15bc5` on `fix/iter4-token-refresh-deadlock` (merged into `front-iter4` in `8595842`); prompt log 6f |
 
 **Not handed to AI:** which HE themes go first and the frontend/backend split (the PM), the team
 decisions listed on the Figma overview board (stored on the account vs the device, no direct-input
@@ -46,7 +54,9 @@ the shared database was asked on 11-18 and refused by Claude Code's permission c
 list-first snippet to run in the Render shell instead. In Figma, the existing 80 frames were not to be touched (prompt log 2); the AI
 checked their positions and sizes afterwards. AI-written code is marked by
 `Partly AI-generated (Claude)` comments: 639 in `APP` and `backend` at `5dc51ef`, 977 at
-`a52d9b2`. `4ae1b27` (own event types) carries Claude as its git author.
+`a52d9b2`. `4ae1b27` (own event types) carries Claude as its git author. On the server, the AI did
+not write to the shared database (creating or changing the staff account was left to the team), and
+the pushes to `back-iter4` and the merge into `main` were done only when Park Junha asked.
 
 ## 2. Prompt History (excerpt)
 
@@ -68,7 +78,10 @@ checked their positions and sizes afterwards. AI-written code is marked by
 8. [11-18 19:28] Kim Sooyeon: "상한을 풀어 99/96/82를 그대로 보여줘. 그리고 너가 임의로 숫자를 만들어서 넣는 일은 튜토리얼 말고 절대 해서는 안 돼." → the cap removed, and every number on screen checked for where it comes from
 9. [11-18 22:00] Kim Sooyeon: "오늘 센터필드 갔던 거 보니까 잘 가고 있는데 갑자기 경로 이탈이라고 뜨기도 했고(지하철 다 이동 끝나고 걸어가는 도중) …" → off-route measured on the whole journey, not only the transit line
 
-_Park Junha's prompts: to be added (prompt log 6)._
+10. [11-10 17:32] Park Junha: "… -> 이거 실제로 emulator 돌려서 지금 가는지 실험해볼 수 있어?" (on the reset mail) → an emulator test against Render: 202 in 165 ms, no mail
+11. [11-15 21:21] Park Junha: "나머지 P0, P1, P2들에 대해서 작업 계획 각각 세우고, subagent 띄워서 worktree에서 작업 후, 제대로 동작한다는걸 가능한 선에서 (emulator 띄우는 등) 끝까지 검증하고 완료되면 각각 back-iter4브랜치에 머지해놓고 나한테 결과 보고해." → eight features on `back-iter4`
+12. [11-15 22:16] Park Junha: "피처 하나마다 subagent 하나씩 띄워서 코드리뷰/기능구현완료여뷰 리뷰 다시 받아" → one reviewer per feature; the findings fixed in `088a852` … `2fb26cf`
+13. [11-18 19:28] Park Junha: "에뮬레이터로 시나리오별로 재현해보고 root cause가 뭔지 파악해봐." → the token-refresh deadlock (`0a15bc5`)
 
 ## 3. What AI Did Well
 
@@ -92,6 +105,9 @@ _Park Junha's prompts: to be added (prompt log 6)._
 - **Checking the cause in the code instead of guessing** (Kim Sooyeon). "The three quick options all show the same probability" was not an app bug: the server computes `cdf(quantile(τ) + buffer)` (`estimators.compute_alarm_math`), so a narrow duration distribution puts all three near 100. It went to the backend as BE-P100 instead of being patched in the app. "The weekly report only says 거의 맞았어요" turned out to be the app never drawing the server's summary: the summary card was dropped in `47ee685` and the text was fetched but shown nowhere.
 - **Asking "is it already done?" before building** (Kim Sooyeon, 11-18). Each backend item was checked in the code before work started. For C8 (route history) the AI found that the server already returns a `preferred_key` from the last route chosen to the same destination, so the app filled the route field from it instead of building a second copy of the rule; the differences (origin, 90 days, the route actually taken) went to the backend as BE-PREF.
 - **Real trips found what tests could not** (Kim Sooyeon). After a trip to Centerfield: the route line from the server ends at the last station, so walking from the station to the destination crossed the 300 m off-route limit; and the "no location yet" line only looked at fixes from the last two minutes, so it stayed on in the subway after many fixes. Both were fixed with tests that reproduce them (`JourneyProgressTest`).
+- **Timing instead of trusting the screen** (Park Junha, 11-10). The app showed "sent" and no mail came. The AI compared the reset request (165 ms) with a health request at the same moment (about 100 ms): about 70 ms is too short to open an SMTP connection, so the server never tried. With Render's free-plan SMTP block from `render.yaml`, that put the cause in the server's mail settings, not the app.
+- **One reviewer per feature, not one for all** (Park Junha, 11-15). Each of the eight features got a reviewer with fresh context that checked both the code and the original request. They found problems the first pass had missed, for example a "this occurrence" edit that could undo a racing "following" split (A2-1), an over-long email that made the login lock fail with a database error (A3-1), and an inquiry mail sent inside the request so a slow mail server held the response (I-1). All were fixed before the push (`088a852` … `2fb26cf`).
+- **Reproducing a bug by scenario before fixing it** (Park Junha, 11-18). The endless loading only happened sometimes. The AI listed scenarios and ran each on the emulator: it froze only with an expired token and five requests at once. A thread dump showed one request waiting for the token refresh and four waiting for its lock; OkHttp runs at most five requests per host, so the refresh never started. The fix gives the refresh its own dispatcher, and a test with eight requests at once fails without it (`TokenRefreshDeadlockTest`).
 
 ## 4. Hallucinations and Errors
 
@@ -109,6 +125,9 @@ _Park Junha's prompts: to be added (prompt log 6)._
 | 11-16/17: asked why the three options all show 100%, the AI explained the server cause and, when Kim Sooyeon said to unify anyway, capped the display at 90% without saying that this hides the difference: server values 100/98/88 showed as 90/90/88 | Kim Sooyeon saw the three options still look the same on 11-18 | The cap removed; numbers on screen are now the server's own. Rule set: the app never makes up a number outside the tutorial |
 | 11-18: the alarm-time sheet showed 90% for an alarm set after the event start. `availableMinutes` treated any alarm later than the start as "the night before" and added a day (9:30 for a 9:00 event → 23.5 hours left) | Kim Sooyeon set such an alarm on the phone | Alarms up to 12 hours after the start are now "after the start": 0%, a warning, and saving is blocked. The same bug had been sending the previous day's 9:30 to the server |
 | 11-18: the AI said aligning the AI-summary threshold and the "too few records" verdict needed nothing in the app. The two count differently (arrivals in the week vs arrivals per probability bucket), and the app computes "N more trips" from the bucket | The AI's own check of `services.py` and `ReportMapping.kt:216` | Corrected the same evening; logged with the backend request BE-LLM1 |
+| 11-15: the first build of the eight server features had one high and about thirteen medium problems (races in the recurrence split, the login lock failing on long emails, the inquiry mail blocking the response, gaps in the learning reset such as offline uploads re-learning erased mornings) | One fresh reviewer per feature (prompt log 6b) | One round of fixes the same evening, before the push |
+| 11-15: the AI's report said the new features were "연결돼 있어요" (connected), while only the server APIs existed; the app did not call the alarm-control endpoints yet | Park Junha's follow-up questions ("화면이랑 연결도 한거야?") | The report rewritten as two tables (already used by the app vs server first) with a request list for the app |
+| 11-18: explaining why the options showed 90%, the AI wrote "11월 16일 결정" as if the team had decided the cap; it had copied a code comment in the app | Park Junha asked whether that decision was made in this session | Corrected in the reply: the cap came from `76e7799`, and no team record of the decision exists |
 
 ## 5. Prompt Revisions
 
@@ -119,6 +138,7 @@ _Park Junha's prompts: to be added (prompt log 6)._
   with the app owner's work on `main` (section 6). Next time: name the scope and the branch owner.
 - **"Don't make up numbers"** (Kim Sooyeon; prompt log 5d). The first prompt, "그래도 통일해" (unify anyway), asked for a look and got a number that was not true. The revised prompt named the rule instead of the look: "너가 임의로 숫자를 만들어서 넣는 일은 튜토리얼 말고 절대 해서는 안 돼". With it the AI listed every number the app computes itself (the departure time on the route card, the probability between the three options, the trip ETA) for a decision.
 - **"Skip what is already built"** (Kim Sooyeon; prompt log 5d). "C3도 진행해. 이미 구현됐으면 빼고" made the AI check the code before each item. It saved the C8 work above, and it reported "nothing was done yet" for C3–C5 instead of rewriting existing code.
+- **"Split by who uses it"** (Park Junha; prompt log 6b). "이번에 구현한 feature 하나당 bulletpoint 하나씩" gave a list in which "connected" could mean the server API, an app call or a screen. The revised prompt asked for two tables, "프론트에 이미 구현된 거, 백에서 먼저 구현한거 나눠서", and then for a sub-agent to check both against the teammates' first message and the to-do documents; the result became the request list for the app.
 
 ## 6. Manual Fixes and Why
 
@@ -137,7 +157,9 @@ _Park Junha's prompts: to be added (prompt log 6)._
 - **Alarms after the event start** (Kim Sooyeon): first shown as 0% with a warning, then blocked on save.
 - **The route choice screen** (Kim Sooyeon): the first build followed the Figma frame but was too large to show two cards; the duration went from 28 sp to 20 sp and the badges moved next to it in their old colors.
 - **Server rules stay on the server** (Kim Sooyeon): the AI was not allowed to edit `backend/`; when a rule had to change (BE-P100, BE-PREF, BE-LLM1), it was written as a backend request instead of being copied into the app.
-- _Park Junha: to be added._
+- **The shared database stays with the team** (Park Junha): the AI may read it for a check, but the staff account and its password were left to the team; the AI only gave the commands.
+- **Where a fix belongs** (Park Junha): the endless loading turned out to be an app bug. Park Junha put the fix on a separate `fix/` branch from `front-iter4` instead of `back-iter4`, and the app owner merged it.
+- **Pushes and merges on request** (Park Junha): the sub-agents merged into the local `back-iter4` only; the push and the merge into `main` waited for Park Junha's go.
 
 ## 7. Takeaway for Iteration 5
 
@@ -154,4 +176,7 @@ _Park Junha's prompts: to be added (prompt log 6)._
 - Commit the AI module's evaluation set and thresholds before the next results.
 - When a number on screen looks wrong, change where it comes from, not how it is shown.
 - Use the app on a real trip before calling a tracking feature done.
+- Measure a "success" response before trusting it: a 202 that comes back in 165 ms cannot have sent a mail.
+- When a report says a feature is "connected", ask connected to what: the server API, an app call, or a screen.
+- Reproduce an intermittent bug by scenario (and a thread dump) before fixing it; the same scenarios then check the fix.
 
