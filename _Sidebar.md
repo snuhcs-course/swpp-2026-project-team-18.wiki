@@ -2,6 +2,9 @@
 
 [Home](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki)
 
+**App**
+- [Privacy Policy (개인정보처리방침)](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Privacy-Policy)
+
 **Proposal**
 - [Initial Proposal](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Initial-Proposal)
 - [Revised Proposal](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Revised-Proposal)
@@ -22,8 +25,8 @@
 - [Testing Documentation](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter3%E2%80%90testing)
 
 **Iteration 4**
-- [Requirements & Specifications (v4.0)](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter1%E2%80%90reqspec)
-- [Design Documentation (v4.0)](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter1%E2%80%90design)
+- [Requirements & Specifications (v4.2)](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter1%E2%80%90reqspec)
+- [Design Documentation (v4.2)](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter1%E2%80%90design)
 - [Testing Documentation](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter4%E2%80%90testing)
 - [Demo branch](https://github.com/snuhcs-course/swpp-2026-project-team-18/tree/iteration-4-demo)
 
