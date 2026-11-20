@@ -312,9 +312,6 @@ and reconnect messages ("다시 켜짐", "재개하라") are left out.
 - **Handed to AI:** the alarm save path and the ringing screen code; the off-route check and the location-freshness text, with the user's account of the trip
 - **Output:** late alarms can no longer be saved, and the three times on the ringing screen were explained (set ring time, event start, arrival); the off-route check now covers the walking legs, the stale-location text was fixed, and the two labels were removed from alarm detail (`4ecf9bc`)
 
-## 6. Park Junha (server)` with:
-
-```markdown
 ## 6. Park Junha (server)
 
 Prompts verbatim, with an English gloss; times are KST. Pasted teammate messages are shortened to
