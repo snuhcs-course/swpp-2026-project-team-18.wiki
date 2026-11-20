@@ -9,6 +9,7 @@
 | 4.0.2 (draft) | 2026-11-16 | Section 5.3: the evaluation set for the weekly summary, with its cases, assertion method and thresholds, declared before the set is built or run |
 | 4.0.3 (draft) | 2026-11-16 | Server 0.21.0 deployed: `back-iter4` was merged into `main` (`a175b4d`, without a pull request) at 15:46 KST on the day of the first UAT session, and the shared server answers 0.21.0. CI run 95 on `a175b4d` (2.2, 4.2); the UAT plan and results record the server version of each session (6.1, 6.2); "server" in section 7 now means 0.21.0 on `main` |
 | 4.1 | 2026-11-19 | Iteration 4 final. Results re-run on `main` [`16b232e`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/16b232e) (app 0.15.1, server 0.21.0): `fffab60` (11-17), `back-iter4` `82e044e`, `front-iter4` `e598e97` and `4ecf9bc`, and a lint fix. All four suites pass; the device test that failed on 11-16 passes and the View target is measured (section 4). UAT cycle-1 results from the sheet and the cycle-2 plan (6.2, 6.3). Heuristic-evaluation results re-checked against the final code (section 7) |
+| 4.2 | 2026-11-20 | UAT cycle 2 is on 11-23 (the course schedule), not 11-18 (2.2, 6.3). The final code is `main` [`9496202`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/9496202) (11-19, 22:00): three app fixes after 4.1 (`0a15bc5` token-refresh deadlock, `17816cd` HE feedback, `0b3d308` UI). App suites re-run on it (section 4; the backend did not change); CI run 98 passed all four jobs. Section 7 re-checked for the three commits |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -25,7 +26,7 @@ Junha Park the server.
 | --- | --- | --- |
 | Android app: View, ViewModel, Model (domain, data), Platform | Sooyeon Kim (app, committed to `main`) | JVM unit tests in `APP/app/src/test`; device integration tests in `APP/app/src/androidTest/.../integration` |
 | Backend: Computation (`planning`, `prediction`, `routing`) and API apps, including the new `support` app | Junha Park (server, on `back-iter4`) | pytest unit and API integration tests in `backend/apps/*/tests`, including the tests of each review round |
-| End-to-end flows and the UAT | Jinho Kim (PM) with the team | The UAT sheet (`team18-iter4-uat.xlsx`) and the sessions of 11-16 and 11-18 (section 6) |
+| End-to-end flows and the UAT | Jinho Kim (PM) with the team | The UAT sheet (`team18-iter4-uat.xlsx`) and the sessions of 11-16 and 11-23 (section 6) |
 | CI, coverage measurement, test documentation, the heuristic evaluation follow-up | Jinho Kim (PM) | `.github/workflows/ci.yml`; this page; the issue → change → result table (section 7) |
 
 **Policy for new code**: the same as in Iteration 2
@@ -44,7 +45,7 @@ existing test files for the others. One fix, the 해요체 wording of the generi
 | Before a server request is merged into `back-iter4` | pytest on the developer's machine, then a review round whose fixes come with tests | All tests |
 | Before a server branch is merged into `main` and deployed | The four CI suites on the merged code (this page, section 4) | All four |
 | Daily at 23:17 KST ([`train-models.yml`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/.github/workflows/train-models.yml)) | The `verify` job on a fresh test database, then `migrate --check` against production | Both; the training doesn't start otherwise |
-| 2026-11-16 and 11-18 (in class) | The user acceptance test | Section 6 |
+| 2026-11-16 and 11-23 (in class) | The user acceptance test | Section 6 |
 | End of each iteration | Coverage re-measured; this page updated | — |
 
 **What happened in Iteration 4.** The app work went to `main` in three commits: `4ae1b27` (own
@@ -72,6 +73,11 @@ posted without the `POST_NOTIFICATIONS` check), which would have failed the CI a
 with the inline check the other notifications use, and the suites were run again. A pull request
 was prepared but couldn't be opened from the PM's tools, so `main` was fast-forwarded to the
 verified branch `iter4-final`. [CI run 97](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/44438086703) on `16b232e` passed **all four jobs**, the first fully green run since run 93.
+The same evening (22:00) the app owner merged three more app fixes into `main`
+([`9496202`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/9496202): Park Junha's `0a15bc5`, which stops a token-refresh deadlock behind the
+endless loading, and Kim Sooyeon's `17816cd` "fix: he feedback" and `0b3d308` "fix: ui related
+issues"); [CI run 98](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/44529297085) on it passed all four jobs, and the daily training (run 44) ran on
+it. `9496202` is the Iteration 4 final code; its app version is still 0.15.1 (16).
 
 ---
 
@@ -117,8 +123,11 @@ alarm-time sheet replaced (`d296ce4`); `EndpointErrorsTest` was replaced by `Sav
 
 ## 4. Unit & Integration Testing — Results (Iteration 4)
 
-- **Date:** 2026-11-19 (the run of 11-16 on `front-iter4` `a52d9b2` is kept in the "11-16" columns)
-- **Commit:** `main` [`16b232e`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/16b232e), the Iteration 4 final code: app 0.15.1 (16), server 0.21.0; CI run 97 on the same commit passed all four jobs
+- **Date:** 2026-11-20 for the app suites on `9496202`; 2026-11-19 for the backend and contract
+  suites on `16b232e`, whose backend is the same (the run of 11-16 on `front-iter4` `a52d9b2` is kept
+  in the "11-16" columns)
+- **Commit:** `main` [`9496202`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/9496202), the Iteration 4 final code: app 0.15.1 (16), server
+  0.21.0; [CI run 98](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/44529297085) on the same commit passed all four jobs
 - **Where:** a local run on Windows 11 with Python 3.12, Android Studio's JBR and an Android 36
   emulator (a second emulator, `SWPP_APP`, selected with `ANDROID_SERIAL`), with the CI commands
 - **Commands:** as in Iteration 2, section 3.5; coverage summaries from
@@ -126,13 +135,13 @@ alarm-time sheet replaced (`d296ce4`); `EndpointErrorsTest` was replaced by `Sav
 
 ### 4.1 Summary
 
-| Component | Frameworks | Target | Final (11-19) | 11-16 | Iteration 3 | Command / Report |
+| Component | Frameworks | Target | Final (`9496202`) | 11-16 | Iteration 3 | Command / Report |
 | --- | --- | --- | --- | --- | --- | --- |
-| App — Model: Domain | JUnit 4, JaCoCo | 80% | 97.4% ✅ | 97.2% | 97.1% | `./gradlew jacocoDebugUnitTestReport` → `app/build/reports/jacoco` |
-| App — Model: Data | JUnit 4, fakes, JaCoCo | 60% | 69.0% ✅ | 70.0% | 67.1% | same |
-| App — ViewModel | JUnit 4, JaCoCo | 30% | 6.9% ⚠️ | 7.1% | 6.6% | same |
-| App — View | Compose UI Test, JaCoCo (device) | 15% on a device | 32.3% ✅ (10.7% on the JVM) | not measured | 15.8% | `./gradlew jacocoDebugAndroidTestReport` |
-| App — Platform | JUnit 4, JaCoCo | 30% | 12.9% ⚠️ | 14.1% | 13.9% | `./gradlew jacocoDebugUnitTestReport` |
+| App — Model: Domain | JUnit 4, JaCoCo | 80% | 97.5% ✅ | 97.2% | 97.1% | `./gradlew jacocoDebugUnitTestReport` → `app/build/reports/jacoco` |
+| App — Model: Data | JUnit 4, fakes, JaCoCo | 60% | 71.3% ✅ | 70.0% | 67.1% | same |
+| App — ViewModel | JUnit 4, JaCoCo | 30% | 7.3% ⚠️ | 7.1% | 6.6% | same |
+| App — View | Compose UI Test, JaCoCo (device) | 15% on a device | 34.3% ✅ (11.2% on the JVM) | not measured | 15.8% | `./gradlew jacocoDebugAndroidTestReport` |
+| App — Platform | JUnit 4, JaCoCo | 30% | 13.2% ⚠️ | 14.1% | 13.9% | `./gradlew jacocoDebugUnitTestReport` |
 | Backend — Computation | pytest, pytest-django, pytest-cov | 90% | 95.6% ✅ | 95.6% | 95.0% | `python -m pytest --cov` → `backend/htmlcov` |
 | Backend — API | pytest, pytest-django, pytest-cov | 85% | 96.2% ✅ | 96.2% | 96.0% | same |
 
@@ -145,8 +154,8 @@ belongs to the API layer.
 | Suite | Level | Tests | Passed | Failed | Skipped | Time | 11-16 (`a52d9b2`) |
 | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
 | Backend pytest | Unit 1,302 · integration 997 | 2,299 | 2,299 | 0 | 0 | 97 s | 2,298 passed |
-| App JVM tests | Unit | 1,364 | 1,364 | 0 | 0 | with coverage, lint and the debug build | 1,221 passed |
-| App device tests (Android 36 emulator) | Integration | 70 | 70 | 0 | 0 | 2 min 7 s with the coverage report | 55 of 56 passed |
+| App JVM tests | Unit | 1,425 | 1,425 | 0 | 0 | with coverage, lint and the debug build | 1,221 passed |
+| App device tests (Android 36 emulator) | Integration | 71 | 71 | 0 | 0 | 1 min 12 s with the coverage report | 55 of 56 passed |
 | App–server contract (8 suites), without a Kakao key | Integration | 275 checks | 241 | 0 | 34 | — | the same |
 
 - **Lint** (part of the app job) failed once on the merged code and passes after the fix (section 2.2).
@@ -156,12 +165,13 @@ belongs to the API layer.
   `SignupScreenTest.kt:202`. After the nickname is replaced with "수연", the node
   `signup_nickname_error` still reads "쓸 수 없는 닉네임이에요". The test was added with the
   nickname work (H2-11) in `d296ce4`. The logs of CI runs 94 and 95 need a sign-in to read, so that this was the
-  job's only failure is likely but not confirmed. It passes on `16b232e`.
-- **App JVM tests:** 1,364 JUnit tests, none `@Ignore`d; the 143 new ones come with the add sheet,
+  job's only failure is likely but not confirmed. It passes on `16b232e` and `9496202`.
+- **App JVM tests:** 1,425 JUnit tests, none `@Ignore`d; the 204 new ones since 11-16 come with the add sheet,
   the alarm proposals, login lock, route choice and trip resume (for example `AlarmProposalTest`,
   `LoginLockTest`, `RouteChoiceLogicTest`, `RoutePrefillTest`, `TripResumeTest`,
   `LateAlarmProbabilityTest`). New device tests: `AlarmAfterStartSheetTest`, `LoginLockScreenTest`,
-  `ProposalCardTest`, `ReportSummaryCardTest`, `RouteAutoFieldTest`.
+  `ProposalCardTest`, `ReportSummaryCardTest`, `RouteAutoFieldTest`, and in `17816cd`
+  `ProblemReportRowTest`.
 - **Contract suites:** the same 275 checks as Iteration 3; none of them covers the 0.21.0
   endpoints yet (those are covered by pytest only). The 34 skipped checks need
   `KAKAO_REST_API_KEY`.
@@ -171,8 +181,9 @@ belongs to the API layer.
 ### 4.3 Coverage against targets
 
 Five of the seven targets are met on the final code; ViewModel and Platform stay below (4.4). The
-View target on a device is measured again (32.3%, against 15.8% in Iteration 3) now that every
-device test passes. Domain and Data grew with the pure
+View target on a device is measured again (34.3%, against 15.8% in Iteration 3) now that every
+device test passes. Since `17816cd` the coverage script counts the `reminder` package as Platform,
+so there is no "Other" row in the app table any more. Domain and Data grew with the pure
 logic of the new screens (`AlarmTimeChoice`, `ProbabilityRule`, `NicknameRule`, `Inquiry`,
 `LearningReset`) and the report mapping (`ReportMapping`, tested by `ReportTabMappingTest`). The new tab and screen logic is in plain classes beside the
 screens (`TripTabLogic`, `ReportTabLogic`, `MeTabLogic`, `HomeLabels`, `HelpFaq`), which are
@@ -182,8 +193,8 @@ tested on the JVM but counted as View.
 
 | Layer | Actual | Why | Plan |
 | --- | --- | --- | --- |
-| ViewModel | 6.9% (30%) | `HomeViewModel` grew again with the tabs, sheets and reminders. The split planned in Iteration 3 was not done | Split `HomeViewModel` by tab in Iteration 5 together with the design-pattern refactoring, and test the state transitions with fake repositories |
-| Platform | 12.9% (30%) | The alarm, tracking, background and calendar code (the packages `coverage_summary.py` counts as Platform) needs the Android framework, and Iteration 4 added no platform tests. The new `reminder` package is not in that map and is counted as "Other" (15.0%) | Device tests for the alarm receiver and the tracking service; add `reminder` to the Platform map |
+| ViewModel | 7.3% (30%) | `HomeViewModel` grew again with the tabs, sheets and reminders. The split planned in Iteration 3 was not done | Split `HomeViewModel` by tab in Iteration 5 together with the design-pattern refactoring, and test the state transitions with fake repositories |
+| Platform | 13.2% (30%) | The alarm, tracking, background and calendar code (the packages `coverage_summary.py` counts as Platform) needs the Android framework, and Iteration 4 added few platform tests. The `reminder` package is in that map since `17816cd` | Device tests for the alarm receiver and the tracking service |
 
 ---
 
@@ -315,11 +326,11 @@ UI is dense and not easy to read at a glance.
 | Setting an alarm takes long | A new "알람 추가" (add alarm) sheet with three required fields; the title is optional |
 | The route button sits below the list; skipping the route for repeating events | Still open in 0.15.0; the route choice screen was redrawn afterwards (`e598e97`, in the Iteration 4 final build) |
 
-### 6.3 Results — Cycle 2 (2026-11-18)
+### 6.3 Cycle 2 (2026-11-23)
 
 **Plan.** Following the course notice for cycle 2 (core features and the user flow, within 45
-minutes), the sheet was rewritten as one 21-step flow of about 40 minutes on build 0.15.0
-(`fffab60`) and server 0.21.0. "Detect Movement and Arrival", which can't be checked in a
+minutes), the sheet was rewritten on 11-17 as one 21-step flow of about 40 minutes, written
+against build 0.15.0 (`fffab60`) and server 0.21.0; the session is on 11-23, in Iteration 5. "Detect Movement and Arrival", which can't be checked in a
 classroom, was replaced by "Alarm Control" (see why the alarm is at that time, then change it);
 movement and arrival move to the seven-morning device test (AT-24) and the beta. Harsh conditions
 became what a tester can create: airplane mode with the offline Home. The tester sets an alarm 6–8
@@ -327,8 +338,8 @@ minutes ahead with the wheel so that it rings within the session, in silent mode
 snooze. Steps 8 and 9 rerun cycle-1 cases 3 and 2. The rows are in `SWPP-PJ-iter4/uat/cycle2`
 (team notes, outside the repository).
 
-**Results.** ⏳ The cycle-2 sheet has no tester results yet (checked on 2026-11-19). They go here
-when the testers' tabs are filled in, with the SUS and the usefulness question.
+**Results.** ⏳ After the session of 11-23; they go here with the SUS and the usefulness
+question.
 
 AT-24 (seven mornings in a row on a Galaxy phone) is not part of either sheet and is still open.
 
@@ -344,8 +355,8 @@ each finding, and drew one redesigned Figma frame per finding in the section "�
 follows those frames.
 
 Severity is the highest rating any evaluator gave (0 none · 1 cosmetic · 2 minor · 3 major ·
-4 catastrophe). "App" means the Iteration 4 final code on `main` `16b232e` (re-checked on 11-19;
-4.0 described `d296ce4`); "server" means server 0.21.0 (merged into `main` and deployed on 11-16).
+4 catastrophe). "App" means the Iteration 4 final code on `main` `9496202` (re-checked on 11-19 for
+`16b232e` and on 11-20 for the three commits after it; 4.0 described `d296ce4`); "server" means server 0.21.0 (merged into `main` and deployed on 11-16).
 The statuses are checked in the code and its tests; none was run end to end against the shared
 server except through the UAT (section 6).
 
@@ -354,13 +365,13 @@ server except through the UAT (section 6).
 | Theme | Issue (severity, evaluators) | Change | Result |
 | --- | --- | --- | --- |
 | H2-2 | Home shows too much at one level; nothing stands out; hard to move around (3; Teams 6 and 8) | Four bottom tabs (홈 · 이동 · 리포트 · 내 정보) with one back stack each. Home: today's date, one large next-alarm card, then today and tomorrow as plain rows; the report, calendar and routine cards moved to the report and me tabs. A trip tab for the next trip; a me tab of grouped rows with their current values (Figma `540:123`, `545:1080`, `546:1943`, `547:1244`) | ✅ app (`47ee685`; the in-progress trip card on Home since 4.1). Tested by `NavStateTest`, `HomeLabelsTest`, `TripTabLogicTest`, `ReportTabLogicTest`, `MeTabLogicTest`. The trip tab still sends a moving trip to the decision screen ④ (`TripTabScreen.kt:546`) |
-| H2-1 | Developer wording and internal explanations on screen (3; Team 1, Team 6) | A wording guide (28 lines) in Figma `554:1897`; the new screens written in 해요체 without internals (no τ, no "카카오와 연결 중"); every server text in 해요체 and LLM summaries checked for it (BE-R1) | 🚧 server done; `fffab60` ("개발자 말투 수정", developer wording fixed) rewrote about 270 app strings. A scan of the string literals finds 351 "~함 / ~음 / ~됨" style strings at `d296ce4` and 79 at `16b232e`: about 70 short status labels ("꺼짐", "켜짐 · …") and about 8 sentence-like lines (for example `EmailField.kt:63` "이메일 형식이 아님", `AuthRepository.kt:135`). τ is still shown in a few places (`AddEventScreen.kt:101`, `TagAddDialog.kt:67`) |
-| H2-3 | The computed alarm can't be edited or approved (3; Team 6) | An alarm-time sheet from Home and the decision screen: three presets and a wheel that previews the on-time probability; the risk-choice screen removed. Server: a user-set time that survives recomputes, "확인 전 / 확인함" (not confirmed / confirmed), "바꿀까요" (change it?) proposals with a deadline (BE-H3) | ✅ app since 4.1: any wheel time is saved as the user's own alarm, with revert (`UserAlarmRule`, `HomeViewModel.kt:2028`, `:2049`); the new-event sheet confirms the alarm (`AlarmConfirm`); the "바꿀까요" proposal card, a heads-up and the deadline alarm (`ProposalCard`, `ProposalDeadlineReceiver`). Tests `UserAlarmRuleTest`, `AlarmProposalTest`, `AlarmConfirmTest`, device `ProposalCardTest`, `AlarmAfterStartSheetTest`. Still missing: confirming again from ④ after a recompute (there is no "확인 전" state there) |
-| H2-4 | No help or tutorial (2; all three teams) | Three intro pages after sign-up, a one-time Home coachmark, a help screen with eight questions and search, an "i" sheet for the on-time probability, a contact sheet; "seen" stored on the account (BE-H4) | ✅ app (`47ee685`; the contact sheet in `d296ce4`, the reply-email check since 4.1; `HelpScreenTest`, `HelpFaqTest`, `GuideSeenRulesTest`, `ResetAndReplyEmailTest`). One help answer still names the old button '지각 위험 바꾸기' (`HelpFaq.kt:112`); it is [시각 바꾸기] now |
+| H2-1 | Developer wording and internal explanations on screen (3; Team 1, Team 6) | A wording guide (28 lines) in Figma `554:1897`; the new screens written in 해요체 without internals (no τ, no "카카오와 연결 중"); every server text in 해요체 and LLM summaries checked for it (BE-R1) | 🚧 server done; `fffab60` ("개발자 말투 수정", developer wording fixed) and `17816cd` rewrote most app strings. A scan of the string literals finds 351 "~함 / ~음 / ~됨" style strings at `d296ce4`, 79 at `16b232e` and 61 at `9496202`: about 57 short status labels ("기록 없음", "꺼짐 · …") and about 4 sentence-like lines (for example `CalendarLink.kt:88` "연동할 캘린더를 고를 것", `AuthRepository.kt:136`). τ is still shown in a few places (`AddEventScreen.kt:101`, `TagAddDialog.kt:67`) |
+| H2-3 | The computed alarm can't be edited or approved (3; Team 6) | An alarm-time sheet from Home and the decision screen: three presets and a wheel that previews the on-time probability; the risk-choice screen removed. Server: a user-set time that survives recomputes, "확인 전 / 확인함" (not confirmed / confirmed), "바꿀까요" (change it?) proposals with a deadline (BE-H3) | ✅ app since 4.1: any wheel time is saved as the user's own alarm, with revert (`UserAlarmRule`); the new-event sheet confirms the alarm (`AlarmConfirm`); the "바꿀까요" proposal card, a heads-up and the deadline alarm (`ProposalCard`, `ProposalDeadlineReceiver`); since `17816cd` Home, ④ and the sheet show the same server probability for the time that rings (`ConfidenceCopyTest`). Tests `UserAlarmRuleTest`, `AlarmProposalTest`, `AlarmConfirmTest`, device `ProposalCardTest`, `AlarmAfterStartSheetTest`. Still missing: confirming again from ④ after a recompute |
+| H2-4 | No help or tutorial (2; all three teams) | Three intro pages after sign-up, a one-time Home coachmark, a help screen with eight questions and search, an "i" sheet for the on-time probability, a contact sheet; "seen" stored on the account (BE-H4) | ✅ app (`47ee685`; the contact sheet in `d296ce4`; the reply-email check since 4.1; a "문제 신고" (problem report) row in me › 도움 since `17816cd`, `ProblemReportTest`, device `ProblemReportRowTest`; `HelpScreenTest`, `HelpFaqTest`, `GuideSeenRulesTest`). One help answer still names the old button '지각 위험 바꾸기' (`HelpFaq.kt:112`); it is [시각 바꾸기] now |
 | H2-5 | The clock dial is hard; the jump to minutes surprises (2; Team 1, Team 8) | A scrolling time wheel (hour, minute, AM/PM columns, no automatic jump) and a duration wheel for prep time; the prep screen redrawn with −/+ and quick chips | ✅ app (time wheel `47ee685`, duration wheel and prep screen `d296ce4`; the alarm wheel switches to 1-minute steps when needed; `TimeWheelTest`, `DurationWheelTest`, `TimeWheelSheetTest`, `PrepTimeScreenTest`) |
-| H2-6 | Text buttons look like plain text (2; Team 1) | Four button levels in Figma `546:2715`: one filled button per screen, grey secondary, icon tiles, whole-row buttons | 🚧 partly: a gray secondary retry button (`JitButton.kt:53`, five screens), icon tiles on ④, one filled button on the route choice ⑬. No app-wide pass: some actions are still plain orange text ("추천 시각으로 되돌리기", "되돌리기") |
-| H2-7 | Back only with the on-screen button (2; Team 1) | Predictive back gesture; fix the sign-up screen, where a back swipe closes the app | ❌ not in the app yet: back is handled only on the social terms and password reset steps (`LoginActivity.kt:158–168`); the sign-up `BackHandler` and predictive back are missing |
-| H2-8 | Adding an event in a hurry takes too many steps (2; Team 1) | An "알람 추가" (add alarm) sheet with three required fields (where, arrive by, route) for every new event (Figma `545:192`); the server's route history API (recent and most-used routes) for one-tap reuse | ✅ app since 4.1 (`fffab60`): the "알람 추가" sheet with three required fields and a line that names what is missing (`AddEventSheet`, `AddRequired`), a past start time refused before saving (`PastTimeRule`), recent-destination chips from `routes/history?sort=recent` and route prefill (`RecentDestinations`, `RoutePrefill`). Tests `AddRequiredTest`, `AddSheetRuleTest`, `PastTimeRuleTest`, `RecentDestinationsTest`, device `RouteAutoFieldTest`. Not used yet: most-used routes (`sort=frequent`) |
+| H2-6 | Text buttons look like plain text (2; Team 1) | Four button levels in Figma `546:2715`: one filled button per screen, grey secondary, icon tiles, whole-row buttons | 🚧 partly: a gray secondary retry button (`JitButton.kt:53`, six screens including ④'s load-error card), icon tiles on ④, one filled button on the route choice ⑬. No app-wide pass: some actions are still plain orange text ("추천 시각으로 되돌리기", "되돌리기") |
+| H2-7 | Back only with the on-screen button (2; Team 1) | Predictive back gesture; fix the sign-up screen, where a back swipe closes the app | 🚧 since `17816cd`: back on sign-up returns to login instead of closing the app, and stays put while a request is running (`LoginActivity.kt:160`, `AuthViewModel.onSystemBack`); in the main app the system back does what ‹ does (`SystemBack.kt`; `SystemBackTest`, `AuthSystemBackTest`, `AuthBackWiringTest`). Not built: the in-app predictive-back preview (the screen following the finger, Figma `547:2427`) |
+| H2-8 | Adding an event in a hurry takes too many steps (2; Team 1) | An "알람 추가" (add alarm) sheet with three required fields (where, arrive by, route) for every new event (Figma `545:192`); the server's route history API (recent and most-used routes) for one-tap reuse | ✅ app since 4.1 (`fffab60`): the "알람 추가" sheet with three required fields and a line that names what is missing (`AddEventSheet`, `AddRequired`), a past start time refused before saving (`PastTimeRule`), recent-destination chips from `routes/history?sort=recent` and route prefill (`RecentDestinations`, `RoutePrefill`); since `17816cd` re-picking the same place keeps the route and a draft follows a home move (`AddEndpointsTest`). Tests `AddRequiredTest`, `AddSheetRuleTest`, `PastTimeRuleTest`, `RecentDestinationsTest`, device `RouteAutoFieldTest`. Not used yet: most-used routes (`sort=frequent`) |
 | H2-9 | Choosing "집" (home) by mistake can't be undone; nothing warns about a duplicate home (1; Team 8) | Undo after switching the destination to home; the name field refuses "집" and duplicates; the server checks the same rule (409 `saved_place_label_duplicate`, BE-H9) | ✅ app since 4.1: undo after switching the destination to home (`AddEventScreen.kt:1109`), the name rule at the field (`SavedHomeLabel`, `SavedHomeLabelTest`), the server's 409 shown (`HomeSetupErrors.kt:20`). A saved home can't be renamed |
 | H2-10 | What the route colors mean is unclear (1; Team 8) | Line names inside the route bar, a legend, dotted walking, a color-guide sheet (Figma `546:1043`, `547:1415`) | 🚧 partly: the route choice ⑬ was redrawn (`e598e97`) with a bar of mode icons, minutes and line colors (`RouteChoiceScreen.kt:555`) and the line names below it; walking is dotted on the map. No legend or color-guide sheet; line names are not inside the bar |
 | H2-11 | A failed nickname doesn't say why (1; Team 1) | A hint and character count under the nickname field, the 20-character rule shown while typing, the server's reason under the field and in a red card | ✅ app (`d296ce4`, `NicknameRuleTest`; the live password-mismatch line since 4.1). The device test that failed in 4.0 (`SignupScreenTest`) passes on `16b232e` (section 4.2) |
@@ -369,9 +380,9 @@ server except through the UAT (section 6).
 
 | Theme | Why it is not done | Plan |
 | --- | --- | --- |
-| H2-7 | Lower severity (2); the team did the severity-3 themes, the add sheet and the alarm control first | Iteration 5, first: a back swipe on sign-up closes the app |
+| H2-7 (rest) | The system back now works everywhere (`17816cd`); the predictive-back preview is a design extra | Iteration 5, if time allows |
 | H2-6, H2-10 (rest) | Lower severity (1–2); partly done with the redrawn screens | Iteration 5: the button levels app-wide, a legend for the route bar |
-| H2-1 (rest) | About 8 sentence-like lines, about 70 short labels and the τ symbol remain, spread over many files | Iteration 5, with the wording guide |
+| H2-1 (rest) | About 4 sentence-like lines, about 57 short labels and the τ symbol remain, spread over many files | Iteration 5, with the wording guide |
 | H2-3 (rest) | Confirming was moved to the new-event sheet on 11-16; confirming again after a recompute was not designed | Decide in Iteration 5 whether ④ needs it |
 | H2-4 (rest) | One help answer names a button that was renamed | A one-line fix in `HelpFaq.kt` |
 

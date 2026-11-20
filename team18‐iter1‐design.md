@@ -16,6 +16,7 @@
 | 4.0.2 (draft) | 2026-11-16 | Section 2.3: the planned Iteration 5 refactoring of `HomeViewModel` (target, pattern, rationale), to be agreed with the app owner |
 | 4.0.3 (draft) | 2026-11-16 | Server 0.21.0 deployed on 11-16 (`back-iter4` merged into `main` `a175b4d`): the "not deployed yet" notes replaced, the contracts link points at `main` |
 | 4.1 | 2026-11-19 | Iteration 4 final. The page now reflects the Iteration 4 final code on `main` `16b232e` (app 0.15.1, server 0.21.0). App (section 2.2.1, "Added or changed in 4.1"): the three app commits after `d296ce4` — `fffab60` (11-17) and `e598e97`, `4ecf9bc` (11-18) — add the "알람 추가" (add alarm) bottom sheet with its required-field rule, past-time rule and origin sheet, the alarm confirmation sheet, the user's own alarm time with revert and confirm (`UserAlarmRule`), change proposals as a card with a heads-up and a deadline alarm on the phone (`AlarmProposal`, `ProposalCard`, `ProposalHeadsUp`, `ProposalDeadlineReceiver`), the login-lock countdown (`LoginLock`), saved-home name checks (`SavedHomeLabel`), recent destinations from the route history (`RouteHistoryApi`, `RecentDestinations`), ④ and ⑬ Route choice redrawn (`AlarmDecisionLogic`, `RouteChoiceLogic`, `RoutePrefill`), trip tracking that resumes after the app is killed (`ActiveTripStore`, `TripResume`, `TripWatchdog`), an offline copy of the way there (`RouteSegmentsStore`), one clock format (`ClockText`) and plain wording on most older screens; no new package. The class diagrams and the API and alarm-control notes (2.2.5, 2.2.6) say what the app now calls; 2.3 gives `HomeViewModel`'s size and direct `ApiClient` calls at the final code. Server: one fix, `82e044e` in `planning/risk_options.py` (quick picks get a probability when only one of prep and travel has a spread); the version string stays 0.21.0 |
+| 4.2 | 2026-11-20 | Iteration 4 final: `main` `9496202`. The three app-only commits after `16b232e` (`0a15bc5`, `17816cd`, `0b3d308`; app still 0.15.1, server unchanged) are described in section 2.2.1, "Added or changed in 4.2": the token refresh on its own OkHttp dispatcher (also under Concurrency), a problem-report entry reusing the contact sheet (`Inquiry.Source`), system back that follows the on-screen ‹ (`SystemBack`, `AuthViewModel.SystemBack`), an alarm screen that hands over to a second alarm (`AlarmHandover`), a retry card on ④ (`AlarmDecisionRules`), add-sheet endpoint rules (`AddEndpoints`), code-point text limits (`TextLimit`), measured text widths (`TextWidth`), `NavState.push` and `close`, one server probability for the time that rings (the alarm-time sheet no longer reads the distribution, 2.2.5 and 2.2.6) and the release signing config; 2.3 gives `HomeViewModel`'s size and direct `ApiClient` calls at `9496202` |
 
 ---
 
@@ -182,7 +183,9 @@ sheet and its rules, the origin and alarm confirmation sheets, route choice logi
 `ui/alarm` (④'s logic, the proposal card), `ui/home` (the add-sheet rule), `ui/common` (form
 pieces, label layout, sheet scroll guard), `alarm` (proposal heads-up and deadline), `sensing`
 (trip watchdog), `data/local` (active trip, route segments), `data/remote` (route history) and
-`domain/model`.
+`domain/model`. 4.2 adds none either: `alarm/AlarmHandover`, `ui/auth/AuthFieldRules`,
+`ui/common/TextWidth`, `ui/home/AddEndpoints`, `AlarmDecisionRules` and `SystemBack`, and
+`domain/model/TextLimit`.
 
 New in 2.1: `ui/calendar/CalendarLinkScreen` (⑱) and `CalendarSourceList` (the calendar list
 shared by ⑱, ⑯ and import), `data/local/CalendarLinkStore`, `ui/home/OnboardingQueue` (⑭ → ⑮ →
@@ -217,6 +220,7 @@ classDiagram
     +login()
     +signup()
     +onPasswordChange(value)
+    +onSystemBack()
   }
   class HomeViewModel {
     +nav: StateFlow~NavState~
@@ -247,7 +251,9 @@ classDiagram
     +dismissCoachmark()
     +openHelp(topic)
     +askLearningReset()
-    +sendInquiry(message, email)
+    +sendInquiry(message, email, source)
+    +retryPlan(eventId)
+    +closeScreen(match)
     +logout()
   }
   class AuthRepository {
@@ -354,7 +360,7 @@ classDiagram
   OfflineCache --> JitDatabase
   JitDatabase --> CacheDao
   HomeViewModel --> FirstRunGuideStore : intro and coachmark seen on this phone
-  HomeViewModel ..> ApiClient : learning reset and inquiry (4.0), route history (4.1), without a repository
+  HomeViewModel ..> ApiClient : learning reset and inquiry (4.0), route history (4.1), problem report (4.2), without a repository
 ```
 
 **Alarm, trip tracking and background work**
@@ -382,6 +388,13 @@ classDiagram
   class AlarmActivity {
     -dismiss()
     -snooze()
+    #onNewIntent(intent)
+  }
+  class AlarmHandover {
+    <<value>>
+    +next: AlarmSchedule
+    +unanswered: AlarmSchedule
+    +of(showing, incoming, silencedKeys, rungKeys)
   }
   class TripTrackingService {
     <<foreground Service>>
@@ -468,6 +481,8 @@ classDiagram
   AlarmScheduler --> AlarmLogQueue : alarm time set or changed
   AlarmReceiver --> AlarmLogQueue : fired
   AlarmActivity --> AlarmLogQueue : dismissed, snoozed, silenced
+  AlarmActivity ..> AlarmHandover : another alarm while on screen (4.2)
+  AlarmActivity --> ScheduledAlarmStore : find, and handledKeys (4.2)
   ObservationUploadWorker --> AlarmLogQueue
   TripTrackingService --> TripGeofence
   TripTrackingService --> TripLiveState : publish
@@ -560,7 +575,7 @@ section "피드백 적용")
 | First run | `IntroScreen`, `IntroPages`, `HomeCoachmark`, `CoachmarkLogic`, `GuideSeenRules`, `FirstRunGuideStore` | Three intro pages after ⑱ during sign-up (`OnboardingQueue`), then a coachmark over the next-alarm card, [+ 일정 추가] and the Trip tab, drawn outside the `Scaffold` so it covers the tab bar. "Seen" is kept on the phone and on the account (`intro_seen_at`, `coachmark_seen_at` by `PATCH profile`); either one counts, so an older server or no network still works |
 | Help | `HelpScreen`, `HelpFaq`, `OnTimeSheet` (`OnTimeProbabilitySheet`), `ContactSheet`, `Inquiry` | Eight questions with search and one open at a time; the on-time sheet draws 10 circles, rounding the probability down; the contact sheet posts `support/inquiries` (10–1000 characters, a reply email) |
 | Pickers | `TimeWheel` (`JitTimeWheel`, `JitTimeWheelSheet`), `DurationWheel` (`JitDurationWheelSheet`) | Scroll wheels with snapping replace the Material clock dial (`JitTimePickerDialog` deleted): 1-minute steps for an event's start, 5 for the alarm time, and hours and minutes within 5–240 for prep. ⑮ prep was redrawn around them |
-| Alarm time | `AlarmTimeSheet`, `AlarmTimeChoice`, `ProbabilityRule`, `ProbabilityColors` | Replaces ⑤ (`RiskChoiceScreen` and `AppRoute.RiskChoice` deleted). Three quick choices, 여유 있게 · 보통 · 빠듯하게 (the server's safe 0.97, normal 0.90, gamble 0.65, saved as `tau_override`), and a 5-minute wheel whose probability is read from the risk-options distribution. Until 4.1 [맞추기] was enabled only when the wheel matched one of the three, because the app didn't call the server's own-time API yet. One color rule everywhere: under 70% red first, at or above the goal green, otherwise orange |
+| Alarm time | `AlarmTimeSheet`, `AlarmTimeChoice`, `ProbabilityRule`, `ProbabilityColors` | Replaces ⑤ (`RiskChoiceScreen` and `AppRoute.RiskChoice` deleted). Three quick choices, 여유 있게 · 보통 · 빠듯하게 (the server's safe 0.97, normal 0.90, gamble 0.65, saved as `tau_override`), and a 5-minute wheel whose probability is read from the risk-options distribution (until 4.2; see below). Until 4.1 [맞추기] was enabled only when the wheel matched one of the three, because the app didn't call the server's own-time API yet. One color rule everywhere: under 70% red first, at or above the goal green, otherwise orange |
 | Recurring edits | `RecurrenceScopeSheet`, `RecurrenceScope`, `ServerVersion.isAtLeast` | Saving or deleting an occurrence asks "이 일정만 / 이후 일정 모두"; after a weekday change only "이후 일정 모두" is offered. `PATCH` carries `scope` (and the new weekdays), `DELETE` `?scope=following`. Shown only when `/api/health` reports 0.21.0 or later, so it is off against today's shared server |
 | Event types | `TagAddDialog`, `EventRepository.renameTag` / `deleteTag` | Own types can be renamed and deleted from the type list (`PATCH` `DELETE events/tags/{key}`) |
 | Sign-up | `NicknameField`, `NicknameRule`, `SignupErrorCard` | 1–20 characters counted as code points like the server; the reason under the field, and the server's 400 reason there and in a card |
@@ -591,6 +606,24 @@ route history. All of these are in the app since 4.1 (below), except the most-us
 
 `HomeViewModel` grew to about 6,200 lines, and it calls `ApiClient` directly for the learning reset,
 the inquiry and the route history instead of going through a repository.
+
+**Added or changed in 4.2** (`main` `9496202`: `17816cd` and `0b3d308` of 11-19 on `front-iter4`,
+with `0a15bc5` of 11-18 merged in as `8595842`; app still 0.15.1, no server change). Much of
+`17816cd` carries over fixes from the `fix/iter4-he-bugs` branch, adapted to the redrawn screens.
+
+| Area | Components | What they do |
+| --- | --- | --- |
+| Token refresh | `OkHttpClient.forTokenRefresh` (`AuthInterceptor.kt`), `ApiClient.tokenRefreshAuth` | `0a15bc5`: `TokenRefreshAuthenticator` sends its refresh call through a copy of the client with its own `Dispatcher` and no authenticator. On the shared client, five requests getting 401 at once took all five of OkHttp's per-host slots; one held the refresh lock while its refresh waited behind the other four, which waited for the lock, so every later request, sign-in included, hung until the app was killed (Concurrency in 2.2.7; `TokenRefreshDeadlockTest`) |
+| Problem report | `Inquiry.Source` (`CONTACT`, `PROBLEM_REPORT`), `Inquiry.requestOf` / `bodyFor` / `maxFor`, `ContactSheet(source)`, `MeTabScreen` (`onSendReport`) | Team request A-7: Me › 도움 › "문제 신고" opens the same contact sheet with its own title and subtitle. `requestOf` is the one place that puts "[문제 신고] " before the message, so a report is limited to 992 characters and the whole message still fits the server's 1000. Same `POST support/inquiries` (`ProblemReportTest`, device `ProblemReportRowTest`) |
+| System back | `SystemBack`, `systemBackOf`, `waitingOn` (`ui/home`), `AuthViewModel.SystemBack` (`UiState.systemBack`, `onSystemBack`), `NavState.push` / `close`, `HomeViewModel.closeScreen` | One `BackHandler` in `MainHost` and one in `AuthHost` follow a pure decision that does what the screen's ‹ does: stay while the top screen's save or a sign-in request runs, close an overlaid block form or route preview, skip ⑱ or ⑮ as "나중에", close ⑰ with its cleanup, pop, or leave it to the system on ① and on Home's root. Sign-up now returns to ① instead of closing the app. `push` ignores a second tap on the screen already on top; `close(match)` closes only the screen whose save finished, even when another opened above it meanwhile (`SystemBackTest`, `AuthSystemBackTest`, `AuthBackWiringTest`, `NavPushCloseTest`) |
+| Alarm screen | `AlarmHandover`, `AlarmActivity` (`schedule` as Compose state, `silencedKeys`) | `AlarmActivity` is a single instance, so a second alarm arrives through `onNewIntent`. `AlarmHandover.of` switches only to a different alarm: not for the same one arriving again (full-screen intent and direct start, or a tapped notification), not back to one already handed over, and for the same event only if it really rang at another time (`ScheduledAlarmStore.handledKeys`). On a switch the screen redraws, the first alarm is logged `silenced` once, and the sound and the 5-minute auto-stop start again (`AlarmHandoverTest`, `AlarmHandoverWiringTest`) |
+| Alarm decision | `AlarmDecisionRules` (`PlanLoadError`, `forEvent`, `messageFor`, `planLoadReasonOf`), `HomeViewModel.planError` / `editLoadingId` / `deletingEventId` / `retryPlan`, `AlarmDecisionScreen`, `TripProgressCard.stageHint` | A failed plan load becomes a card with [다시 시도] instead of a spinner that never ended, with "인터넷 연결을 확인하고 다시 시도해 주세요" for a network failure; ④ draws only its own event's plan and error. The edit and delete tiles read "불러오는 중…" / "삭제하는 중…" and ignore a second tap; a failed delete is a snackbar. ④'s clock redraws every 30 s, and the trip card says when location permission is missing instead of promising to record (`AlarmDecisionRulesTest`, `StageHintPermissionTest`) |
+| On-time probability | `AlarmTimeChoice.shownProbability`, `AlarmPlanDto.toConfidence`, `AlarmTimeSheet(currentProbability)` | `0b3d308`: the sheet shows only values the server sent, the current alarm's (`ringProbability`), a quick pick's, or 0 at or after the start, and otherwise no result line; `AlarmTimeChoice.estimate`, which read the distribution, is deleted. ④'s `toConfidence` now uses `ringProbability` too (`effective_on_time_probability` when `effective_alarm_at` is set), so Home, ④ and the sheet agree (`AlarmTimeChoiceTest`, `LateAlarmProbabilityTest`, `ConfidenceCopyTest`) |
+| Add sheet, homes and lists | `AddEndpoints` (`sameEndpoint`, `sameDestination`, `sameOrigin`, `candidatesApply`, `homeMoved`, `afterHomeMoved`, `routeCacheStaleAfterHomeMove`), `HomeViewModel.reconcileDraftsWithHome`, `savedHomesSyncApplies`, `keepSelections` and `CalendarImportState.waitingForPlaces` / `importError`, `RoutineEditorState.acceptsBlocksFor` | Picking the same destination or origin again keeps the chosen route (the same Kakao id when both have one, else the same coordinates). Route-candidate responses carry a generation, and a late one doesn't refill a list that was cleared. When the account's home moves, an unsaved add draft follows it: a [집] destination points at the new home, a route from or to the old home is dropped, and a saved-home origin that is now the default home becomes a home origin (with prep) or loses its link (without prep); candidates built from the old home are dropped. A current-location result is applied only to the form that asked for it. A saved-home list fetched before this phone changed its homes is ignored. Calendar import keeps the user's unchecked events across reloads and waits for the places of the checked ones; a block list that arrives after another block screen opened is dropped (`AddEndpointsTest`, `SavedHomesSyncRaceTest`, `CalendarImportKeepTest`, `RoutineBlockTest`) |
+| Text and layout | `TextLimit` (`codePointLength`, `takeCodePoints`), `TextWidth` (`rememberTextWidth`), `AuthFieldRules` (`emailFormatErrorVisible`), `PasswordCheckResponse.extraReason`, `PasswordChangeState.sameAsCurrent`, `ServerVersion.BEHIND_USER_LINE`, `TripTabLogic.savedRouteLabel` / `savedRouteBody` | The social sign-up nickname and saved-home names are cut by code points like the server, so an emoji isn't split. Home's start-time column and the Trip tab's stop times are at least as wide as the widest value at the current font scale, so "오전 11:00" isn't cut. The email-format line also shows for a filled-in value the user hasn't touched; sign-up and password change name a common password and a new password equal to the current one. Home's server-behind note is a user sentence, with the versions only in the log. The offline way there reads "네트워크가 없어 받아 둔 경로를 보여 줘요" with the time it was received. More "~함 / ~음" lines in the 해요 style (`ReportMapping`, `RoutineBlock.DropCost`, `RouteProgress`, the morning and intro screens) (`TextLimitTest`, `AuthReasonLinesTest`, `SavedRouteTest`) |
+| Activity and build | `MainActivity.onSaveInstanceState`, `build.gradle.kts` (`releaseSigning`), `scripts/coverage_summary.py` | When the system re-creates `MainActivity`, it reopens only a screen a notification asked for that hasn't been opened yet, instead of the original intent's morning record, ④, report week or welcome line. A release build is signed when `local.properties` has all four `release*` values and the key file exists, and stays unsigned otherwise (team request A-5). The coverage summary counts `reminder` as Platform |
+
+`HomeViewModel` is 6,284 lines at `9496202` (6,179 at `16b232e`).
 
 #### 2.2.2 Server components
 
@@ -1558,6 +1591,11 @@ the learning reset's `reset_at` and `skipped_plans`, and `GET routes/history?sor
 Server change in 4.1: `82e044e` (`planning/risk_options.py`) fills each quick-pick option's
 `probability` when only one of prep and travel has a spread (2.2.6); the version string stays 0.21.0
 
+App changes in 4.2 (`17816cd`, `0b3d308`; no server change): the problem report uses the same
+`POST support/inquiries` with "[문제 신고] " before the message; ④ reads `effective_on_time_probability`
+when `effective_alarm_at` is set, as Home already did; and the alarm-time sheet no longer reads
+`risk-options` `distribution`
+
 #### 2.2.6 Alarm computation and learning
 
 ```
@@ -1608,16 +1646,19 @@ distribution = total's CDF in about 10 equal bins from 0, plus p50 and p90
   trips. A τ outside the three presets (an exam's 0.99) is shown as in use with no option
   selected until the user picks one.
 - Choosing an option is a `PATCH` of the existing `tau_override`; no new field was needed.
-- Since 4.0 the app's alarm-time sheet (replacing ⑤) reads the same `distribution` to show the
+- From 4.0 until 4.2 the app's alarm-time sheet (replacing ⑤) read the same `distribution` to show the
   probability of any wheel time, interpolating within a bin. On back-iter4 the server prices an own
   time with the same distribution and formula (`P(prep + travel ≤ start − T)`, the buffer counting
-  as usable time), so the preview and the saved value agree within a few points. `recommended_key`
+  as usable time), so the preview and the saved value agreed within a few points. `recommended_key`
   marks the option of the event type's default τ, falling back to the profile's default τ.
+  Since 4.2 (`0b3d308`; one changed 9:21 alarm read 90% in the sheet, 97% on Home and 100% on ④)
+  the sheet shows only probabilities the server sent: the current alarm's, an option's, or 0 at or
+  after the start; any other wheel time gets no result line.
 - Since 4.1 (`82e044e`) an option's `probability` is no longer null when only one of prep and travel
   has a spread: `compute_alarm_math` still returns no probability then (the plan's
   `on_time_probability` and `effective_on_time_probability` stay null), so `build_risk_options`
   takes `total.cdf(total_minutes)`, the share of the same distribution that fits in the option's
-  prep + travel + buffer, clamped to 0–100. This is the value the wheel already showed for that time;
+  prep + travel + buffer, clamped to 0–100. This is the value the wheel showed for that time until 4.2;
   it is optimistic by the missing spread. Without any spread `options` stay empty with
   `unavailable_reason`, as before.
 
@@ -1908,7 +1949,7 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 | Side | Situation | Handling |
 | --- | --- | --- |
 | App | Service and screens both need the trip | The foreground service owns location fixes and the once-a-minute live-route call; screens only observe `TripLiveState` (in memory) and read `LiveRouteStore` |
-| App | Several requests get 401 at once | `TokenRefreshAuthenticator` is synchronized, so one refresh serves them all. 400/401/403 on refresh signs out; 5xx, 404, 429 or a network error keeps the tokens |
+| App | Several requests get 401 at once | `TokenRefreshAuthenticator` is synchronized, so one refresh serves them all. 400/401/403 on refresh signs out; 5xx, 404, 429 or a network error keeps the tokens. Since 4.2 (`0a15bc5`) the refresh call runs on a client with its own `Dispatcher` and no authenticator (`forTokenRefresh`): on the shared dispatcher, five 401s at once took every per-host slot while waiting for the lock, the refresh never started, and all later requests hung (`TokenRefreshDeadlockTest`) |
 | App | The server is waking up | `ServerWarmup` holds a mutex so concurrent callers share one wake-up (waits up to 70 s; skipped if a request succeeded in the last 60 s). `ColdStartRetryInterceptor` retries GET only, on 502/503/504 or a network error, up to 3 tries 1 s then 2 s apart; writes are never retried |
 | Server | Two computations for one event | `compute_and_store` runs in a transaction and writes the single `AlarmPlan` with `update_or_create` |
 | Server | Duplicate or concurrent uploads | Batches run in a transaction with `get_or_create` on (user, client_uuid); the first record wins and the reply is `{accepted, duplicated}`. Calendar import and the block-selection PUT are transactions too |
@@ -1990,8 +2031,8 @@ DTO → screen-state mappings (`ReportMapping`, `RiskOptionsMapping`) act as Ada
 
 | Target | Pattern | Rationale |
 | --- | --- | --- |
-| `ui/home/HomeViewModel.kt` (5,487 lines at `d296ce4`, 6,179 at the Iteration 4 final code) holds about 30 `StateFlow`s for nearly every screen: Home, the trip tab, the decision screen, add and edit, route choice, the map pick, event types, calendar import, routines, password and email, the alarm-time sheet | Split by feature into one ViewModel per tab or flow (Home, Trip, AlarmDecision with the alarm-time sheet, EventEditor with route choice, map pick and event types, Me with settings, calendar and routines). Navigation stays in `NavState`, which is already a plain class with its own tests | ViewModel coverage is 7.1% against a 30% target (Testing, Iteration 4, 4.4): a 5,500-line class can't be tested by state transition. Smaller ViewModels with fake repositories can |
-| The calls from `HomeViewModel` straight to `ApiClient` (at the final code: sign out everywhere `:1435`, learning reset `:1471`, inquiry `:1510`, and since 4.1 route history `:2196`) | Repository: move them behind repositories like the rest of the data layer | The ViewModels then depend only on repositories and can be tested without a network |
+| `ui/home/HomeViewModel.kt` (5,487 lines at `d296ce4`, 6,284 at the Iteration 4 final code `9496202`) holds about 30 `StateFlow`s for nearly every screen: Home, the trip tab, the decision screen, add and edit, route choice, the map pick, event types, calendar import, routines, password and email, the alarm-time sheet | Split by feature into one ViewModel per tab or flow (Home, Trip, AlarmDecision with the alarm-time sheet, EventEditor with route choice, map pick and event types, Me with settings, calendar and routines). Navigation stays in `NavState`, which is already a plain class with its own tests | ViewModel coverage is 7.1% against a 30% target (Testing, Iteration 4, 4.4): a 5,500-line class can't be tested by state transition. Smaller ViewModels with fake repositories can |
+| The calls from `HomeViewModel` straight to `ApiClient` (at the final code: sign out everywhere `:1447`, learning reset `:1483`, inquiry and problem report `:1527`, and since 4.1 route history `:2213`) | Repository: move them behind repositories like the rest of the data layer | The ViewModels then depend only on repositories and can be tested without a network |
 | Refreshes that one screen triggers in another (a saved event reloads Home and re-registers alarms; a reset reloads Home) | Observer: a "changed" flow on the event repository that the feature ViewModels collect, instead of one ViewModel calling into another's state | Keeps the split ViewModels independent; the current code can do this only because everything is in one class |
 
 After the refactoring the unit and device tests are rerun (course requirement for Iteration 5) and

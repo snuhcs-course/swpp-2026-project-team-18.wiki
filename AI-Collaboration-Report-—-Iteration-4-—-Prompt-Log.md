@@ -185,6 +185,24 @@ and tell me.)
   sections of this report, the cycle-2 results (the sheet is still empty), and the hours in the
   schedule sheet
 
+## 4d. [11-20] The pages and the submission files for the final `main`
+
+> 준하님한텐 작성해달라 할게, 일단 다 업데이트하고, 제출 파일들도 만들어줘. 데모 영상은 브렌치에 커밋하고 eTL에 올려야하면 거기도 올리는걸로
+
+(I'll ask Junha to write his part. For now update everything and make the submission files. Commit
+the demo video to the branch, and if it has to go to eTL, put it there too.)
+
+- **Context:** after 4c, `main` moved to `9496202` on 11-19 at 22:00 (Kim Sooyeon merged
+  `front-iter4`: Park Junha's token-refresh fix `0a15bc5`, "fix: he feedback" `17816cd` and
+  "fix: ui related issues" `0b3d308`; CI passed all four jobs), so the 4.1 pages and the demo
+  README described one commit too early
+- **Handed to AI:** running the app suites again on `9496202` (the backend had not changed); a
+  sub-agent rechecking the Requirements and Design statuses for the three commits; the Testing
+  page, the demo README and this report; the demo video committed to `iteration-4-demo`; the wiki
+  PDFs printed again, the schedule sheet exported again and the APK rebuilt for the eTL folder
+- **Not done by the AI:** the eTL upload, the hours and tokens in the schedule sheet, Park
+  Junha's part of this report, and the cycle-2 results (the course sheet still has none)
+
 ---
 
 ## 5. Kim Sooyeon (app)
