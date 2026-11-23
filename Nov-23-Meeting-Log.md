@@ -40,10 +40,6 @@
   * 2-7 Tests: pytest (τ split, greedy pick, 404 for other rooms' members), app mapping/logic JVM tests, one device test. (BE, FE)
   * 2-8 Privacy: other members see only nickname and wake time, never home coordinates or routes (add a line to requirement 6.5). (BE, PM)
 
-* After UAT
-  * Fill the UAT sheet with results and evidence; list the acceptance criteria met, not met and to improve.
-  * Summarize key findings and follow-ups in the Testing Documentation, update the schedule, and include the sheet in the Iteration 4 submission.
-
 * US / AT not covered
   * P1: US-25 / AT-32 signed APK and install guide, setup to first alarm without dev tools (FE, PM); US-15 / AT-21 `[CORE]` personalized plan vs fixed-buffer baseline (BE).
   * P2: US-16 "woke up late" as a lateness cause (BE, FE); US-19 / AT-29 one-line natural-language input, build or drop (PM decides); US-32 / AT-48 daily job closing open trips (BE); US-36 / AT-58 trip progress drawn in the trip tab (FE).
