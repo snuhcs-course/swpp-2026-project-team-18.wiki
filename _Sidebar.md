@@ -46,3 +46,4 @@
 - [Oct 26](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Oct-26-Meeting-Log)
 - [Nov 2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Nov-2-Meeting-Log)
 - [Nov 9](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Nov-9-Meeting-Log)
+- [Nov 23](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Nov-23-Meeting-Log)
