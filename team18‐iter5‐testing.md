@@ -1,0 +1,261 @@
+# JustInTime — Testing Documentation (Iteration 5)
+
+## 1. Revision History
+
+| Version | Date | Changes |
+| --- | --- | --- |
+| 5.0 (draft) | 2026-11-22 | Page started for Iteration 5. Section 4.4: the first end-to-end run against the shared server (11-22). The other sections are filled in during the iteration |
+| 5.1 (draft) | 2026-11-30 | UAT cycle 2 results from the sheet (section 6.1) and the in-class alpha of 11-30 (section 8.1) |
+
+Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
+
+---
+
+## 2. Test Responsibility & Schedule
+
+In Iteration 5 Sooyeon Kim is the PM. ⏳ The table of who tests what and the schedule (UAT cycle 2 on 11-23, the alpha, the one-week beta, the final runs before 12-04) are added here.
+
+---
+
+## 3. Unit & Integration Testing — Plan
+
+Unchanged from [Testing, Iteration 2, section 3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter2%E2%80%90testing) unless noted here.
+
+---
+
+## 4. Unit & Integration Testing — Results (Iteration 5)
+
+### 4.1 Summary
+
+⏳ Coverage by layer on the final code.
+
+### 4.2 Tests run
+
+⏳
+
+### 4.3 Coverage against targets
+
+⏳ The two layers below target in Iteration 4 (ViewModel 7.3%, Platform 13.2%, both against 30%) are worked on first.
+
+### 4.4 End-to-end check against the shared server (2026-11-22)
+
+Until Iteration 4 the stories built for server 0.21.0 were tested on each side (pytest on the server, unit and device tests in the app) but never together against the shared server, so the Requirements page kept them at 🚧. This run checks the server side of each of those contracts over HTTP on the shared server.
+
+| Item | Value |
+| --- | --- |
+| When | 2026-11-22 11:39 KST |
+| Server | `https://justintime-api.onrender.com`, `/api/health` version **0.21.0** (`main` is at `0a66637` = server 0.22.0 since 11-21, not deployed) |
+| How | `check_e2e_iter5.py`: standard-library Python, HTTP only, run from a team member's PC. Same style as `backend/scripts/check_deployed.py`. Validated first against a local 0.22.0 server with the routing replay of `qa/demo/replay_backend.py`, where every check passed |
+| Data created | Two test accounts with the `depcheck_e2e_` prefix (removable with `purge_test_accounts.py`), a few events, one saved home, one inquiry marked "[E2E 테스트]" |
+| Result | **55 passed · 11 failed · 1 skipped** |
+
+| Area | Requirement | Result |
+| --- | --- | --- |
+| First-run guide stored on the account: stored, kept on reread, a PATCH of only these fields recomputes nothing, a non-time value → 400 | AT-61 | ✅ |
+| Event creation resent with the same `client_request_id` → 200 and the same event | AT-53 | ✅ |
+| New event unconfirmed; confirm with another time → 409 `alarm_changed`, with the shown time → 200 | AT-66 | ✅ (confirming again on ④ is not built) |
+| User-set time saved (`alarm_source: user`), kept after a recompute; past, too late, too early → 400 with their codes; `DELETE` → recommended | AT-65 | ✅ |
+| Change proposal actually raised | AT-67, N57 | ⏭ needs a route or learning change of more than 5 minutes; checked on a phone |
+| risk-options 200 with `recommended_key`; no option at 100% | AT-64 | ✅ |
+| Repeating event: "this", "following", unknown scope → 400, delete following | AT-68 | ✅ (8 checks) |
+| Saved-home names: " 본가 " after "본가" → 409 `saved_place_label_duplicate`, "집" → 409, empty → 400 | AT-72 | ✅ |
+| Route history: `recent`, `frequent` 200; unknown `sort`, `limit` out of range → 400 | AT-76 | ✅ |
+| Weekly report: `summary_source`, the summary in 해요체 | AT-35, AT-59, AT-75 | ✅ |
+| Inquiry: 201; too short → 400 with the field's reason; quoted local part → 400; the team inbox received the mail | AT-63, N59 | ✅ |
+| Learning reset: 200 with `reset_at`; an upload stamped before it → `ignored: 1`; no token → 401 | AT-70, N58 | ✅ |
+| Login lock: 401 with `remaining_attempts` 4 → 1; 5th → 423 `account_locked` with `locked_until`; right password still 423; unknown email answered the same | AT-69, N54 | ✅ except the header below |
+| Every error message received (22) in 해요체 | AT-75, N56 | ❌ 2 of 22 |
+
+**Failures.** Nine checks look for server 0.22.0 fields (`effective_prep_minutes`, `prep_margin_minutes`, `*_precise`, `probability_table`, `arrive_by` times and its 400, `preferred_match`, `samples_needed`, the version itself) and fail because 0.22.0 isn't deployed; they are to pass after the deploy. Two are defects of the deployed server:
+
+| Defect | Detail | Plan |
+| --- | --- | --- |
+| No `Retry-After` header on the 423 of a locked sign-in | The body has `locked_until` and `retry_after_seconds` (899); the header is missing on the shared server but present on a local 0.22.0 server, so either 0.21.0 lacks it or something in front of the server drops it. The app reads the body, so its countdown is unaffected | Server owner checks with the 0.22.0 deploy |
+| Two framework error messages not in 해요체 | "자격 인증 데이터가 제공되지 않았습니다." (no token) and "Datetime의 포멧이 잘못되었습니다. …" (a malformed time in `PATCH profile`) are Django REST framework defaults | Map them in the common error handler |
+
+The Requirements page (4.4) moves the items whose only gap was this run to ✅. The screens of the same stories are checked on a phone with the team's step list; the run is repeated after 0.22.0 is deployed.
+
+---
+
+## 5. AI Module Testing
+
+⏳ The weekly-summary evaluation set declared in [Testing, Iteration 4, section 5.3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter4%E2%80%90testing), and the learning against a fixed-buffer baseline (AT-21).
+
+---
+
+## 6. Acceptance Testing
+
+The UAT plan, its five frozen user stories and the cycle-1 results are in [Testing, Iteration 4, section 6](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter4%E2%80%90testing); the cycle-2 plan is its section 6.3.
+
+### 6.1 Results — Cycle 2 (2026-11-23)
+
+Source: the "tester 1" and "tester 2" tabs of the cycle-2 sheet (*UAT Sheet Cycle 2 - Team 18*,
+read on 2026-11-30). Two testers ran the 45-step flow on 11-23, each on a Galaxy S22: Koo Bonjae
+(tester 1) and Ahn Suhyeon (tester 2). Tester 1's date field reads "2025.12.04", left over from the
+sheet's example tab; the session was on 11-23. Tester 1 used JustInTime 0.17.0, an APK
+that Sooyeon Kim built locally from the app work in progress; that work was committed
+later as 0.17.0 (versionCode 18, `3ad4929`, 11-28). Tester 2 used the earlier 0.16.0 (versionCode
+17, `1179ab8`, 11-20) and wrote "이전 버전에서 테스트" (tested on an earlier version) next to five of
+six rejections. The shared server was 0.22.0 (Nov 23 meeting log).
+Severity is the sheet's scale (1 severe … 4 minor). Satisfaction is 1–5.
+
+| # | Requirement | Case (Given → When → Then, shortened) | ± | Tester 1 | Sat. | Tester 2 | Sat. | Notes (tester's comment, translated) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Alarm Setting | App just installed from ONE store → open it → sign-in screen with email, password and sign-up link | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 2 | Alarm Setting | Sign-in screen → sign up and agree to the terms → "집이 어디인가요?" (where is your home?) opens | + | ✅ Accepted | 3 | ✅ Accepted | 5 | T1: after picking an address, the button to go on should stay at the bottom of the screen (as on route choice), not below the list |
+| 3 | Alarm Setting | Home setup → search and pick 서울대입구역 → prep-time screen opens | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 4 | Alarm Setting | Prep-time screen → pick 20 min and save → saved message, next guide screen | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 5 | Alarm Setting | First-run guide → next … start (skip calendar) → empty Home with the add-event hint | + | ✅ Accepted | 5 | ✅ Accepted | 4 | T2: back in the guide should return to the previous guide page; it landed on Home |
+| 6 | Alarm Setting | Permission prompts → allow all → 내 정보 › 알림·권한 shows everything on | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 7 | Alarm Setting | 내 정보 › 아침 루틴 → add three items with min/max and save → the row lists 3 items | + | ✅ Accepted | 4 | ✅ Accepted | 5 | T1: a routine button on Home would be better |
+| 8 | Alarm Setting | Home → [+ 일정 추가] → sheet with [알람 맞추기] disabled and the missing fields named | − | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 9 | Alarm Setting | Add sheet → pick 서울대학교 302동 → destination set, the line names what is left | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 10 | Alarm Setting | Destination set → tomorrow 9:00 → "이동 경로만 정하면 돼요" (just the route) | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 11 | Alarm Setting | Destination and time set → "어떻게 가요?" → route list with time and fare | + | ✅ Accepted | 3 | ✅ Accepted | 5 | T1: quality of the recommended route? |
+| 12 | Alarm Setting | Route list → pick the top route, [이 경로로 정하기] → route shown, [알람 맞추기] enabled | + | ✅ Accepted | 5 | ✅ Accepted | 4 | T2: having to scroll down to confirm the route is inconvenient; a confirm button at the top right would help |
+| 13 | Alarm Setting | All 3 fields set → [알람 맞추기] → "내일 오전 ○:○○에 깨워 드릴게요" with prep, travel and margin | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 14 | Alarm Setting | Wake-up sheet → [이 시각으로 알람 맞추기] → Home's next-alarm card shows the same time | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 15 | Alarm Setting | Home → look at 내일 (tomorrow) → the 9:00 row shows its alarm with the switch on | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 16 | Alarm Setting | Add sheet with a destination → today, a time already past → reason above the button, button disabled (re-run of cycle-1 case 3) | − | ✅ Accepted | 5 | ❌ Rejected, severity 4 | 3 | T2: tested on an earlier version ("added" message shown, no alarm set) |
+| 17 | Alarm Setting | Past time picked → close the sheet → no new event on Home | − | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 18 | Alarm Setting | The 9:00 event → [일정 수정] → destination, time and route fields (re-run of cycle-1 case 2) | + | ✅ Accepted | 5 | ✅ Accepted | 4 | T2: [일정 수정] and [수정 저장] should be reachable without scrolling |
+| 19 | Alarm Setting | Edit screen → arrival 10:00, [수정 저장] → "일정을 수정했어요" | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 20 | Alarm Setting | Home after the edit → next-alarm card → about 1 hour later than before | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 21 | Alarm Control | Next-alarm card → tap it → 알람 screen with "왜 오전 ○:○○인가요?" (prep, travel, margin, times) | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 22 | Alarm Control | 알람 screen → [시각 바꾸기] → three quick picks with time and on-time probability | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 23 | Alarm Control | Quick picks → [빠듯하게] (tight) and set → alarm changed to a later time | + | ✅ Accepted | 4 | ✅ Accepted | 5 | T1: even 빠듯하게 shows 99% on time, so the difference is unclear |
+| 24 | Alarm Control | 알람 screen → wheel to 30 min earlier → "추천(…)보다 30분 이른 알람이에요", no probability | + | ✅ Accepted | 5 | ❌ Rejected, severity 2 | 2 | T2: tested on an earlier version, the dial could not be changed; quick picks worked |
+| 25 | Alarm Control | Wheel moved → set → alarm changed and marked "직접 정한 시각" (time you set) | + | ✅ Accepted | 5 | ❌ Rejected | 2 | T2: same as above |
+| 26 | Alarm Control | Own time set → [추천 시각으로 되돌리기] → back to the recommended time, mark removed | + | ❌ Rejected, severity 4 | 3 | ❌ Rejected | 2 | T1: went back to the previous quick pick (빠듯하게), not the recommended time |
+| 27 | Alarm Ringing | Home → add today's event 2 hours ahead → in 오늘 (today) with its alarm on | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 28 | Alarm Ringing | Today's 알람 screen → wheel to 6–8 min ahead and set → Home's card shows that time | + | ✅ Accepted | 5 | ❌ Rejected, severity 2 | 2 | T2: tested on an earlier version |
+| 29 | Harsh Conditions | Before the alarm → airplane mode, reopen the app → "오프라인 · ○분 전 정보" and the offline notice | − | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 30 | Harsh Conditions | Offline Home → look at the lists → today's and tomorrow's events and alarms still shown | − | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 31 | Harsh Conditions | Offline, screen locked → alarm time comes → alarm over the lock screen with sound and vibration | − | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 32 | Harsh Conditions | Ringing alarm → look at it → "지금 일어날 시각", [5분 뒤 다시] and [일어났어요 · 이동 기록 시작] | − | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 33 | Alarm Ringing | Ringing alarm → [5분 뒤 다시] (snooze) → screen closes, sound stops | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 34 | Alarm Ringing | Airplane mode off, silent mode on, locked → wait 5 min → rings again with sound and vibration | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 35 | Alarm Ringing | Ringing again → [일어났어요 · 이동 기록 시작] → closes and doesn't ring again | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 36 | Detect Movement and Arrival | In the classroom, tracking started → open the 이동 (trip) tab after 1–2 min → "이동 중" (on the way) | + | ✅ Accepted | 5 | ⏳ Not tested | 3 | T2: "couldn't check" |
+| 37 | Detect Movement and Arrival | 이동 중 card → wait 1–2 min → "도착 완료" (arrived), or an [도착했어요] button if GPS is weak | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 38 | Detect Movement and Arrival | Card with [도착했어요] → tap it → "도착 완료" with minutes early, button gone | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 39 | Detect Movement and Arrival | Arrival recorded → open 리포트 (report) → this week includes today's arrival | + | ❌ Rejected, severity 3 | 3 | ❌ Rejected, severity 1 | 2 | T1: the completed event was not in the report; what counts as completing an event (reaching the destination?). T2: tested on an earlier version |
+| 40 | Detect Movement and Arrival | Own tests done → 내 정보 › 계정 › [로그아웃] → sign-in screen, the account's alarms cancelled | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 41 | Detect Movement and Arrival | Sign-in → demo account → Home with no upcoming events | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 42 | Detect Movement and Arrival | Demo account → 리포트, ‹ to last week → on time 4 of 5 with dots per weekday; older weeks back to September | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 43 | Detect Movement and Arrival | Last week's report → read the summary → an AI paragraph whose numbers match the counts | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 44 | Detect Movement and Arrival | Last week's report → tap a late day → event, minutes late and cause shown | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+| 45 | Detect Movement and Arrival | Demo account → [로그아웃] → sign-in screen | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
+
+| Measure | Result |
+| --- | --- |
+| Testers, sessions | 2 testers, 1 session each (11-23) |
+| Cases passed | Tester 1: 43 / 45 accepted · 2 rejected · Tester 2: 38 / 45 accepted · 6 rejected · 1 not tested |
+| Satisfaction of accepted cases | Tester 1: mean 4.86 (3–5, n = 43) · Tester 2: mean 4.92 (4–5, n = 38) · both: 4.89 (n = 81) |
+| SUS · usefulness question | Not part of cycle 2 (SUS is used in the alpha, section 8) |
+| Defects found | Case 26 (severity 4) and case 39 (severity 3 / 1), found by both testers; fixed after the session (below). Tester 2's cases 16, 24, 25 and 28 failed on 0.16.0 and passed for tester 1 on 0.17.0 |
+
+**Overall comment (debrief, translated, shortened).** On "집이 어디인가요?" and the route confirmation
+there is no visible button to go on, and it took long to find it by scrolling. Back from a setup
+screen goes straight to Home, so the setup can't be reached again; it should return to the previous
+step. The save button on the edit screen should be reachable without scrolling. It is unclear when
+the morning-routine screen appears; an "add routine" button on Home would help. The three quick
+picks often show nearly the same probability; offer times far enough apart to differ. Routes should
+consider fare (from 서울대입구 to Bldg. 220 the app suggested bus 3500). Tapping 도착했어요 away from the
+planned destination gave no report. The trip tab could go, with its UI inside the alarm detail page,
+and that page should drop what isn't needed: the information added for trust feels unnecessary, and
+boxes read better than text. The report is liked.
+
+**What changed after cycle 2.** The cycle-2 findings were addressed in 0.18.0 (versionCode 19,
+`0f8f2ef`, 11-28) and in later commits on `main` that did not raise the version. The server
+changes are on `main` and not yet deployed to the shared server.
+
+| Cycle 2 finding | Change | Version |
+| --- | --- | --- |
+| Case 26: "추천 시각으로 되돌리기" returns to the last quick pick | Restoring the recommendation also clears the stored risk level, so the true default comes back (`0f8f2ef`, `4840430`) | 0.18.0 |
+| Case 39: an arrival before the start is not in the report; what counts as completing an event | App: completion only from an arrival, never from the start time passing (`0f8f2ef`). Server: completed = a GPS arrival or a confirmed manual arrival, even before the start; a manual arrival away from the destination is marked `arrival_position=far` and left out of buffer learning (`96285ae`, `43369bf`, `cf66d96`) | 0.18.0 · server not deployed |
+| No visible button to go on in home setup (case 2) and route confirmation (case 12); save on the edit screen needs scrolling (case 18) | Confirm, save and edit actions pinned outside the scroll area (`0f8f2ef`) | 0.18.0 |
+| Where is the morning routine? | A morning-routine entry on Home (`0f8f2ef`) | 0.18.0 |
+| Quick picks with nearly the same probability | App shows only quick picks at least 5 minutes apart (`0f8f2ef`); the server spreads the three picks at least 5 minutes apart and the app names them (`b71ee84`, `cb33731`) | 0.18.0 and later · server not deployed |
+| Routes ignore fare (bus 3500) | A transit route up to 5 min slower and ₩500 or more cheaper is recommended, with "3분 더 걸리지만 1,500원 싸요" (`ad1328b`, app `ba66da3`) | after 0.18.0 · server not deployed |
+| The trip tab; a crowded alarm detail page | Trip progress, arrival and map moved into the alarm screen and the trip tab only links there; prep, travel and margin shown as boxes with their source, the repeated timeline removed (`0f8f2ef`) | 0.18.0 |
+| Back during sign-up setup and the first-run guide lands on Home instead of the previous step (debrief; case 5, tester 2: "튜토리얼 순서가 있으면 좋을 것 같음") | Not changed yet. On `main` the system back on the prep-time and calendar screens still means "later" and moves forward (`SystemBack.kt`, `SKIP_PREP`, `SKIP_CALENDAR_LINK`), and back on the first guide page closes the guide (`IntroScreen.kt:84`); only the settings sub-screens keep their back path (`0f8f2ef`) ⏳ | — |
+
+None of these changes has been checked on a phone against the shared server yet ⏳.
+
+---
+
+## 7. Heuristic Evaluation — Remaining Items
+
+⏳ H2-1, H2-3, H2-4, H2-6, H2-7, H2-10 from [Testing, Iteration 4, section 7.2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter4%E2%80%90testing).
+
+---
+
+## 8. Alpha & Beta Testing
+
+### 8.1 Alpha Testing
+
+**Plan.** In-class alpha on 2026-11-30 with four testers from other teams, assigned by the course,
+each on their own phone with the team present to observe. Before the session the testers installed
+the app, signed up and set their home ("setup finished before testing": yes for all four). They ran
+five scenarios taken from the UAT stories (*Alpha Testing Sheet - Team 18*, "Team Info" tab), then
+filled in the System Usability Scale (SUS) and three open questions. For each scenario the sheet
+records completion (success unaided / with difficulty / failed), where the tester got stuck, and
+free comments. Build: ⏳ version and commit. Shared server: 0.22.0 (`back-iter5` not deployed).
+
+| ID | Scenario | Target | UAT story |
+| --- | --- | --- | --- |
+| S1 | Set an alarm by arrival time (destination, arrive-by time, route) | 6 min | Alarm Setting |
+| S2 | See why the alarm is at that time ("왜 오전 ○:○○인가요?"), change it, then go back to the recommended time | 5 min | Alarm Control |
+| S3 | The alarm rings on the lock screen, snooze, and rings again in silent mode | 12 min | Alarm Ringing |
+| S4 | Airplane mode: Home still shows events and alarms offline | 3 min | Alarm Ringing in Harsh Conditions |
+| S5 | Two events on one day: only the first alarm is on | 4 min | Singular Alarm Rings |
+
+**Results.**
+
+| Tester | Prior alarm apps | Match to target user (1–5) | S1 | S2 | S3 | S4 | S5 | SUS |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Tester 01: Park Dongje | Built-in alarm, Alarmy | 4 | ✅ | ✅ | ⚠️ with difficulty | ✅ | ✅ | 90.0 |
+| Tester 02: Hong Jeonga | None | 4 | ✅ | ✅ | ✅ | ✅ | ✅ | 92.5 |
+| Tester 03: Jo Seongmin | None | 4 | ✅ | ✅ | ⚠️ with difficulty | ✅ | ✅ | 92.5 |
+| Tester 04: Kim Gyurim | None | 4 | ✅ | ✅ | ✅ | ✅ | ✅ | 80.0 |
+
+✅ success unaided · ⚠️ success with difficulty
+
+| Measure | Result |
+| --- | --- |
+| Testers, date | 4 testers, 2026-11-30 |
+| Task completion | 20 / 20 completed; 18 unaided, 2 with difficulty (both S3) |
+| SUS | mean 88.75 (80.0–92.5, n = 4) |
+| Q1: is the suggested wake-up time believable? (1–5) | 4, 4, 4 and "reasonable" (tester 04 gave no number). Doubts: the route the tester usually takes was not offered (01, 03); travel time seems to use the traffic at the moment the event is added, not at 9 a.m. (02) |
+| Q2: is the prep / travel / margin breakdown clear? | Yes for all four |
+| Q3: would you replace your alarm app? | 3 would consider it, 1 would not (prefers a linked built-in alarm app). Needed first: alarms without a route (naps, cooking), weekdays for routine items |
+| Setup problems | Kakao login did not work (tester 02) |
+
+**Issues found.** Severity uses the UAT scale (1 severe … 4 minor). The team rated them at the
+meeting of 11-30 ([Nov 30 meeting log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Nov-30-Meeting-Log):
+"important" → 2, "minor" → 3 or 4) ⏳ confirm.
+
+| # | Issue (testers) | Severity | Decision | Status before the beta |
+| --- | --- | --- | --- | --- |
+| A-1 | The alarm did not show on the lock screen until the tester turned on the lock-screen (full-screen) notification setting (S3; 01, 03) | 2 | Ask for the permission by default at setup | ⏳ |
+| A-2 | The route the tester usually takes is not among the candidates, and there is no way to set it (S1; 01, 03) | 2 | Show every transit option the route API returns | ⏳ |
+| A-3 | Changing the alarm time of a repeating event changes only that day (S2; 01) | 2 | Ask whether to change only this alarm or all alarms of the event | ⏳ |
+| A-4 | The three large buttons at the bottom of the alarm screen cover the content (S2; 03) | 2 | Four smaller buttons including 일정 수정 (edit event), the two bottom buttons removed | ⏳ |
+| A-5 | The app focuses on waking up, not on when to leave (S5; 03) | 2 | Ring again if leaving now would be late even without the buffer (travel time only) | ⏳ |
+| A-6 | Routine items that are not daily (exercise, breakfast) must be unchecked on every new event (Q3; 02) | 3 | Choose weekdays per routine item | ⏳ |
+| A-7 | The large time on the ringing screen is not the alarm time (S1; 03) | 3 | Show the ringing time large | ⏳ |
+| A-8 | The calendar-link check mark looks broken (S1; 01) | 4 | UI fix | ⏳ |
+| A-9 | The "왜 오전 ○:○○인가요?" boxes change size and position with longer text (S2; 03) | 4 | Fixed box size | ⏳ |
+| A-10 | Kakao login does not work (setup; 02) | ⏳ | ⏳ | ⏳ |
+| A-11 | A "매일" (every day) option for repeat (S1; 01, 03) | 4 | ⏳ | ⏳ |
+| A-12 | Travel time does not reflect morning traffic (Q1; 02) | ⏳ | ⏳ | ⏳ |
+| A-13 | Alarms without a route, set by clock time (naps, cooking) (Q3; 01, S3; 03) | ⏳ | ⏳ | ⏳ |
+| — | Link with the built-in alarm app (Q3; 03); choose an alarm sound (01) | — | Not planned (dropped at the 11-30 meeting) | — |
+
+**What testers liked.** Short loading and an app that is intuitive for an alarm (02); the tutorial
+screens (03); the breakdown into prep, travel and buffer made the time understandable (04).
+
+### 8.2 Beta Testing
+
+The plan is the [Beta Testing Plan](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan). ⏳ Results after the beta.
