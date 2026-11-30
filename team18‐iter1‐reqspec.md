@@ -19,6 +19,7 @@
 | 4.2 | 2026-11-20 | Iteration 4 final: `main` `9496202`. The three app commits after `16b232e` (`0a15bc5`, `17816cd`, `0b3d308`; app still 0.15.1, server unchanged) add a "문제 신고" (problem report) row to the Me tab, make the back gesture do what ‹ does on sign-up and every other screen, show one server probability for the time that rings on Home, ④ and the alarm time sheet (whose wheel no longer computes its own), replace ④'s endless spinner with a retry card, fix the token-refresh deadlock behind an endless loading screen and move more lines to the 해요 style, so the items they touch were re-checked (US-5, US-12, US-13, US-18, US-35, US-39, US-47, AT-58, AT-63, AT-64, AT-65, N29, N44, N45, N56 and section 7) while ④'s measured / fixed labels (N28), the reason for an unknown probability (N29) and confirming again on ④ stay open |
 | 4.3 | 2026-11-20 | Server work after the final code, not merged: 14 server commits by Park Junha on `back-iter4` (`0a66637`, based on `main` `1179ab8`) make server 0.22.0, with one migration (`planning 0015_alarm_probability_precise`). The team keeps `main` and the shared server at 0.21.0 and plans to merge and deploy 0.22.0 after UAT cycle 2 (11-23), so no status changes; the items it touches get a "server 0.22.0 on `back-iter4`" note: one on-time probability formula that never says 100% and also works with one side's spread (US-13, US-18, AT-64, AT-65, AT-67, N16), the AI summary for thin and unfinished weeks and one record count for the summary and the verdict (US-27, AT-35, US-15, AT-59, N49), the default route from the last trip from the same origin (AT-43), route times for an arrival target, the "지하철만 이용" (subway only) badge and the fare field (US-9, AT-37, AT-58), and the prep minutes of the time that rings (US-4, AT-65). No new story or test |
 | 4.4 | 2026-11-22 | `main` is now `0a66637`: `back-iter4` (server 0.22.0) was merged, while the shared server still answers 0.21.0, so the 4.3 "server 0.22.0 on `back-iter4`" notes stay. Checked on 11-22 against the shared server: an API run (`qa/e2e-iter5`, two fresh accounts, 11:39 KST: 55 checks passed, 11 failed, 1 skipped; 8 of the failures are 0.22.0 fields the shared server doesn't have yet) and a phone run by Sooyeon Kim. Now ✅: real Kakao and Google sign-in (US-1, AT-41, ① Login), the "도착했어요" notification button (AT-46), the inquiry and problem report reaching the team mailbox (AT-63), the user-set alarm time and going back (AT-65), the confirmation sheet (AT-66), the proposal card and its deadline (AT-67), "this / following" edit and delete (AT-68), the login lock, countdown and unlock by a reset (AT-69), the learning reset (AT-70), the duplicate home name (AT-72), the server texts in 해요체 (AT-75), the recent-destination chips (AT-76) and the Sunday 12:00 report notification (AT-60, arrived on 11-22). US-48 and AT-76 are ✅ by the team's decision: a route is reused through the default selection (`preferred_key`), not a most-used list. Still to see on a phone: the check 10 minutes before leaving (AT-55), which only shows when leaving now would be late |
+| 5.0 (draft) | 2026-11-30 | Iteration 5, checked against `main` `38b3a69` (11-30: `front-iter5` and `back-iter5` merged; app 0.18.0; the server changes are not deployed, so the shared server still answers 0.21.0/0.22.0). Iteration 5 goal added (section 5). Status notes marked **5.0** on US-16, US-17/AT-20, AT-21, US-20/US-21 (dropped), US-23/AT-24, US-24/AT-31, US-25/AT-32 and N2, N8, N9, N13, N14, N15, N26, N51, N56: work built on `main` keeps 🚧 until it is deployed and checked on a phone; AT-21 is measured and ❌ by its declared criterion ([Testing, Iteration 5](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing), 5.1) |
 
 Status: ✅ done · 🚧 partial · ❌ not started
 
@@ -119,6 +120,20 @@ destinations from the route history, plus a redrawn route choice, trip tracking 
 the app is killed and a "문제 신고" (problem report) entry. Group rooms, planned here, are deferred.
 After the final code, `back-iter4` gained server 0.22.0 (`0a66637`, 11-20) for the app requests of
 11-19; it is not merged or deployed, and is planned after UAT cycle 2 (11-23).
+
+**Iteration 5 goal** (until 12-13, "release and beta"): fix what UAT cycle 2 (11-23) and
+the in-class alpha (11-30) found, keep location on the phone, show with numbers that the learning
+beats a fixed plan, and run a one-week beta with telemetry. On `main` `38b3a69` (11-30), app 0.18.0
+(`0f8f2ef`): confirm, save and edit actions pinned outside the scroll area, a morning-routine entry
+on Home, restoring the recommended time, trip progress inside the alarm screen, completion only
+from an arrival, on-device departure and arrival with no coordinates uploaded, the morning late
+warning (AT-20), a fare-aware route recommendation and two car routes, the `wake_late` cause,
+`close_open_trips`, QA accounts kept out of learning and counts, and the server refactoring into
+Strategy, Chain of Responsibility and Factory (Design, 2.3). The telemetry commands
+(`telemetry_daily`, `beta_summary`) and the offline evaluations (`eval_learning_baseline`,
+`eval_weekly_summary`) are built. None of the server changes is deployed yet. Group rooms (US-20,
+US-21) are dropped from the schedule. The test results are in
+[Testing, Iteration 5](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing).
 
 ### 5.1 User Stories
 
@@ -255,18 +270,18 @@ Status: ✅ since 4.0 the Report tab (US-37) shows the week's verdict as "예상
 
 - **AT-18** `[CORE]` ✅ *Given* 90 days of events with arrivals · *When* opening the calibration report · *Then* each 0.05 τ bucket shows predicted vs. actual on-time rate, buckets under 3 samples are marked unreliable, and the verdict is calibrated / overconfident / conservative / insufficient
 - **AT-38** 🚧 changed in 4.0: the Report tab keeps the on-time count, a dot per weekday and the late rows that open ⑨; arrivals above and below a line, the average plan-versus-actual gaps and the change from last week are no longer drawn (⑨ still has plan versus actual per morning) · *Given* a week with three arrivals, one of them late · *When* opening ⑧ · *Then* it shows the on-time count against the target, arrivals per weekday (early above the line, late below), the late days with their cause or "원인 측정 못 함" (cause not measured), the week's average plan-versus-actual gaps, and the change from last week; tapping a day or a late event opens ⑨ with that morning's plan against what was measured
-- **AT-21** `[CORE]` ❌ no fixed-buffer baseline yet · *Given* the same events planned personally and with a fixed buffer · *When* both reach a comparable on-time rate · *Then* the personal plans leave significantly less total slack
+- **AT-21** `[CORE]` ❌ **5.0:** measured offline on a frozen set of 126 constructed mornings (`eval_learning_baseline`, 11-29): at the same on-time rate (0.933) the personal plans leave 30.8% less slack than a fixed buffer (≥ 20% ✅), but the per-morning sign test gives p = 0.791 (≤ 0.05 ❌), so "significantly" is not met ([Testing, Iteration 5, 5.1](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing)) · *Given* the same events planned personally and with a fixed buffer · *When* both reach a comparable on-time rate · *Then* the personal plans leave significantly less total slack
 
 **US-16** As a chronically late user, I want my lateness broken into causes (woke late, prep ran over, left late), so that I know what to change.<br>
-Status: 🚧 since 3.0 the weekly report has a `wake` block from the alarm log (alarms rung, snoozes, median minutes to wake, per weekday). The app drew it on ⑧ and ⑨ from `2da5146` (11-06); since the Report tab redraw (4.0) only ⑨ shows that day's "기상" (wake) card. "Woke late" isn't a cause yet
+Status: 🚧 since 3.0 the weekly report has a `wake` block from the alarm log (alarms rung, snoozes, median minutes to wake, per weekday). The app drew it on ⑧ and ⑨ from `2da5146` (11-06); since the Report tab redraw (4.0) only ⑨ shows that day's "기상" (wake) card. "Woke late" isn't a cause yet. **5.0:** `wake_late` ("늦게 일어남") added as a cause on `main` (`c86077a`), not deployed
 
 - **AT-19** ✅ *Given* a late event with a departure but no block observations · *When* opening the weekly report · *Then* `depart_late` is filled, `prep_over` is null (not 0), and the cause is picked only among measured terms
 - **AT-25** ✅ emulator (4.0) · *Given* a ringing alarm · *When* the user dismisses it · *Then* a `wake` observation with the dismissal time is queued and uploaded. Since 2.0 the phone queues and uploads ring, snooze, dismiss and auto-silence events with their times (`POST alarm-logs/batch`); since 3.0 the weekly report reads them into its `wake` block, and ⑨ shows them (rings, snoozes and dismissals seen on the emulator on 11-06)
 
 **US-17** As a student, I want the fastest route from where I am and a warning when I fall behind, so that I still make the attendance call.<br>
-Status: 🚧 since 3.0 a warning with a faster route when the user would be late, in transit and before leaving, plus the route's stops and the cause of lateness on ④; the morning prep warning (AT-20) isn't built
+Status: 🚧 since 3.0 a warning with a faster route when the user would be late, in transit and before leaving, plus the route's stops and the cause of lateness on ④; the morning prep warning (AT-20) isn't built. **5.0:** AT-20 built in the app on `main` (`7df5fd7`)
 
-- **AT-20** ❌ *Given* a morning session in progress · *When* a block finishes later than planned · *Then* the on-time probability is recomputed from the remaining blocks and a warning appears past a threshold
+- **AT-20** 🚧 **5.0:** built (`7df5fd7`, unit tests); when the morning prep runs late the phone recomputes the on-time probability and notifies once it drops 10 points or more below the value at wake-up; not yet seen on a phone · *Given* a morning session in progress · *When* a block finishes later than planned · *Then* the on-time probability is recomputed from the remaining blocks and a warning appears past a threshold
 - **AT-54** ✅ emulator (added in 3.0) · *Given* a trip in progress · *When* the current route would arrive after the event start and another route arrives earlier · *Then* one heads-up notification per route ("지금 경로로는 N분 늦어요", N minutes late on this route) with [바꾸기] (switch) and [무시] (ignore), and a banner under the trip card; switching changes only this trip (`POST events/{id}/reroute`), not the event's route or alarm. No alert when the user isn't late
 - **AT-55** 🚧 unit tests only; not seen on a screen yet (added in 3.0) · *Given* an event whose alarm hasn't rung · *When* the server's alternative is at least 5 minutes faster · *Then* Home and ④ offer "…으로 가면 N분 빨라요" (N minutes faster via …) with [이 경로로 바꾸기]; after dismissal, the app checks once at dismissal and once 10 minutes before the planned departure whether leaving now is late, and warns with a faster route if there is one. Since `b067d14` (merged 11-07) both checks send the server's pre-departure flag (`context: pre_departure`); the check at dismissal was seen on the emulator on 11-07, the one 10 minutes before leaving only in unit tests. Since 4.1 (`fffab60`) the app offers any alternative at least 1 minute faster (the server's own threshold, so a dashed alternative on the map always has a button) as a card "더 빠른 경로가 있어요" (a faster route exists) with "(N분 빠름)" on ④, the Trip tab and the alarm confirmation sheet, and the snackbar after switching has [되돌리기] (undo) (`FasterRouteSwitchTest`)
 
@@ -330,12 +345,12 @@ what Iteration 4 built or contracted. The HE item each one answers (H2-1 … H2-
 section "피드백 적용" `535:9`) or the team request (A1 … A5, R1) is given in brackets.
 
 **US-20** As a friend in a group, I want each member to get their own alarm from one appointment, so that people farther away wake earlier.<br>
-Status: ❌ deferred in 4.0 (Iteration 4 went to hardening and the heuristic-evaluation fixes)
+Status: ❌ deferred in 4.0 (Iteration 4 went to hardening and the heuristic-evaluation fixes). **5.0:** dropped from the Iteration 5 schedule; the rooms entry in Me is removed (`0f8f2ef`), the earlier code and contract are kept only as a record
 
 - **AT-22** ❌ *Given* a 4-member room with a 0.9 group target · *When* fetching the room · *Then* each member's τ becomes 0.9^(1/4) ≈ 0.974 and their alarm is recomputed from their own origin
 
 **US-21** As a group member, I want to know who should wake earlier, so that we don't all lose sleep.<br>
-Status: ❌ deferred in 4.0, with US-20
+Status: ❌ deferred in 4.0, with US-20; **5.0:** dropped, with US-20
 
 - **AT-23** ❌ *Given* members with different on-time probabilities · *When* the group target isn't met · *Then* τ rises for the one member that costs the group the least total sleep
 
@@ -345,7 +360,7 @@ Status: ✅ since 4.0 Me › "알림·권한" (notifications and permissions) ch
 - **AT-30** ✅ unit (`MeTabLogicTest`) · 4.0: notifications, "잠금 화면 알람" (lock-screen alarm, Android 14's full-screen permission) and precise location are listed with their state and a [켜기] (turn on) button that opens that setting, and the Me tab row turns orange naming what is off ("잠금 화면 알람이 꺼져 있어요", lock-screen alarm is off). Since 4.1 two more rows: "앱이 꺼져도 기록" (record even when the app is closed, location "항상 허용", shown once precise location is on; opens the app's settings) and "배터리 최적화 제외" (battery-optimization exemption; opens the system request). The Me tab row's orange summary still names only the first three · *Given* notifications, full-screen alarms or the battery-optimization exemption are not allowed · *When* opening ⑯ Settings · *Then* each setting that could silence the alarm is listed with its state and a shortcut to fix it
 
 **US-23** As a user, I want the alarm to fire every day for a week on my own phone, so that one miss doesn't end my trust.<br>
-Status: ❌ not run in Iteration 4 as of 11-16
+Status: ❌ not run in Iteration 4 as of 11-16. **5.0:** the record form and analyzer are ready (`docs/iter5/evidence/alarms.csv`, `analyze_alarm_evidence.py`); the form is still empty, and the beta's missed-alarm count (O1) is the second source
 
 - **AT-24** `[CORE]` ❌ *Given* the app on a physical Galaxy phone · *When* 7 mornings in a row, covering locked screen, power saving, reboot and network loss · *Then* it fires every morning within 5 s
 
@@ -424,12 +439,12 @@ Status: ✅ reuse is done by default selection instead of a list (team decision,
 #### Iteration 5: Release and beta
 
 **US-24** As the team, we want on-time rate and sleep change from real use, so that our claim rests on data.<br>
-Status: ❌
+Status: 🚧 **5.0:** the aggregation is built (`beta_summary`, `6a559dc`; `telemetry_daily`, `bda0e72`) and tested on constructed records; the beta runs 12-07 – 12-11. Sleep change can't be measured from server records; a proxy (alarm shift against raw Kakao + a fixed buffer) is available, and whether to report it is a team decision
 
-- **AT-31** ❌ *Given* a week of beta use · *When* the team runs the weekly aggregation · *Then* on-time rate, sleep-duration change and snooze count are reported per user and week, and the logs contain no coordinates, tokens or keys
+- **AT-31** 🚧 command built, beta pending · *Given* a week of beta use · *When* the team runs the weekly aggregation · *Then* on-time rate, sleep-duration change and snooze count are reported per user and week, and the logs contain no coordinates, tokens or keys
 
 **US-25** As a beta tester, I want to use this as my real alarm for a week, so that I can judge whether to trust it.<br>
-Status: ❌
+Status: ❌ **5.0:** the beta is planned for 12-07 – 12-11 ([Beta Testing Plan](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan)); in the alpha (11-30) 4 of 4 testers set an alarm unaided (S1), SUS 88.75
 
 - **AT-32** ❌ *Given* the signed release APK and its install guide · *When* a tester installs it on their own phone without developer tools · *Then* they can sign up, set home and get their first alarm without help
 
@@ -452,8 +467,8 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 
 | ID | Requirement | Status |
 | --- | --- | --- |
-| N8 | Alarm computation p95 < 300 ms on a route cache hit | not measured; no route cache yet |
-| N9 | Route lookup < 50 ms on a cache hit, < 2 s on a miss | not measured |
+| N8 | Alarm computation p95 < 300 ms on a route cache hit | not measured; no route cache yet · **5.0:** p50/p95 per route from the request log by `telemetry_daily` (`POST events`, recompute); measured on the beta period |
+| N9 | Route lookup < 50 ms on a cache hit, < 2 s on a miss | not measured · **5.0:** `routes/candidates` p95 by `telemetry_daily`; cache hits are not logged, so only the overall p95 ≤ 2 s is judged |
 | N10 | Block toggle updates the alarm within 100 ms (perceived) | ❌ server round trip plus a Kakao call |
 
 ### 6.3 Scalability
@@ -472,14 +487,14 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 | ID | Requirement | Status |
 | --- | --- | --- |
 | N1 | No missed alarms in 30 days | ❌ unverified, needs AT-24 |
-| N2 | Fires within 5 s of the set time | ❌ unverified |
+| N2 | Fires within 5 s of the set time | ❌ unverified · **5.0:** ring delay p50/p95 is computed by `beta_summary` from the alarm log; measured in the beta |
 | N3 | Registered alarms survive a server outage | ✅ AT-13 |
 | N4 | A network outage never signs the user out | ✅ AT-14 |
 | N5 | Alarms re-register after reboot, app update and clock change | ✅ emulator |
 | N6 | A failed upload loses nothing: records stay on disk and are retried (up to 5 times, then on the next run) | ✅ |
 | N7 | Resent uploads add no rows | ✅ AT-8 |
 | N50 | A failed route lookup during a recompute (the 15-minute refresh or "다시 계산") keeps the last good alarm instead of clearing it; only a change to the event's inputs clears a plan | ✅ (added in 2.1) |
-| N51 | Trips left open (no departure, or no arrival after a GPS error) are closed by a daily job instead of staying open | 🚧 the app drops stale trip state and, since 4.1, resumes tracking that was killed (AT-48); no server job yet |
+| N51 | Trips left open (no departure, or no arrival after a GPS error) are closed by a daily job instead of staying open | 🚧 the app drops stale trip state and, since 4.1, resumes tracking that was killed (AT-48); no server job yet · **5.0:** `close_open_trips` closes trips with no arrival by start + 1 h, run before the nightly training (`6b0ea77`, `b2908cb`), not deployed |
 
 ### 6.5 Security and Privacy
 
@@ -494,7 +509,7 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 | N23 | Tokens are stored encrypted on the phone | ✅ since 3.0: AES-256/GCM with a key in the Android Keystore; old plain tokens are moved on first read, and a failure asks the user to sign in again instead of crashing |
 | N52 | Logging out revokes the refresh token on the server (`POST auth/logout`; `POST auth/me/logout-all` for every device). Refresh tokens rotate once the app saves the new one | ✅ (added in 3.0) the app calls both and saves a rotated refresh token; 🚧 rotation (`JWT_ROTATE_REFRESH_TOKENS`) stays off on the server until this app version is installed everywhere |
 | N25 | Switching accounts never shows the previous user's local data | ✅ owner-stamped stores, audit tests |
-| N26 | Test and QA data never mixes into learning | 🚧 emulator verification data is cleaned up, but shared-server QA accounts (`qa-ui-…`) stay and training doesn't exclude them yet |
+| N26 | Test and QA data never mixes into learning | 🚧 emulator verification data is cleaned up, but shared-server QA accounts (`qa-ui-…`) stay and training doesn't exclude them yet · **5.0:** QA accounts excluded from learning and every count on `main` (`bda0e72`, `apps/common/cohort.py`), not deployed |
 | N47 | The LLM receives only the week's aggregate numbers from a fixed set of keys: no titles, places, addresses, coordinates, dates, emails or nicknames. Its key stays on the server | ✅ |
 | N48 | Request logs drop passwords, tokens and coordinates (point lists keep only their count) and are kept 30 days; LLM call records 90 days. The server purges older rows once a day on its own, and `manage.py purge_logs` does it by hand | ✅ |
 | N54 | Email sign-in locks for 15 minutes after 5 wrong passwords in a row, counted per normalized email in the database (not a cache, so a restart doesn't lift it) and the same way for unknown emails; a locked account is refused even with the right password, a finished password reset or a successful sign-in clears the count, and the count starts over when the last attempt is at least 15 minutes old (AT-69) | 🚧 server (0.21.0); since 4.1 the app shows the tries left and a countdown; not checked end to end yet |
@@ -509,7 +524,7 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 | N29 | An unknown value says why it is unknown and what would change that, never a made-up number. Changed in 2.0: no "learning" label, which promised a number that waiting alone would not produce | 🚧 since 4.1 (`fffab60`, the users' request of 11-17) an unknown on-time probability is left blank on Home, the Trip tab, ④ and the alarm time sheet, without the reason or what would fill it; unchanged in 4.2, where the sheet also leaves out the result line for a wheel time the server gave no probability for (AT-64). Unmeasured report values still say so ("실제는 재지 못했어요", the actual wasn't measured; "실제 측정 안 됨" until 4.2) |
 | N45 | Every failure tells the user what happened and what to do (7.3, 7.4) | 🚧 since 4.0 a failed event save keeps the input with [다시 시도] and per-field reasons (AT-53), and a permission that is off shows in orange on the Me tab (AT-30); there is still no banner on Home when notifications are denied. Since 3.0 a failed route lookup can be fixed from "일정 수정" instead of adding the event again. Since 4.1 the add sheet says above its disabled button what is missing ("도착지 · 도착 시각 · 이동 경로를 정해 주세요") or why it can't be saved (same place, a time already past), and error cards use a gray [다시 시도] button instead of a tappable line. Since 4.2 (`17816cd`) ④ shows "알람 정보를 불러오지 못했어요" (couldn't load the alarm) with [다시 시도] instead of an endless spinner (`AlarmDecisionRulesTest`), a failed delete says so in a snackbar, a routine block's save failure shows above [저장], a failed calendar import shows above its button, and sign-up and password change say why the button is off when the server refuses a common password or the new password equals the current one (`AuthReasonLinesTest`) |
 | N31 | Touch targets ≥ 48 dp, TalkBack labels | not reviewed |
-| N56 | The app speaks to the user in polite 해요체 and never shows internal terms or log-style lines (τ, "카카오와 연결 중", "표본 부족", raw server errors); errors say what to do next. The 28-line wording guide of Figma `554:1897` is the checklist (H2-1, severity 3 in the heuristic evaluation) | 🚧 the screens added in 4.0 (tabs, guide, help, sheets) follow it, and the server's texts do since 0.21.0 (AT-75). `fffab60` rewrote most older lines (the two examples of 4.0 now read "이메일 또는 비밀번호가 맞지 않아요." and "바꾼 항목만 저장해요…"). `17816cd` (4.2) fixed "이메일 형식이 아님" (now "이메일 형식을 확인해 주세요", check the email format), "가져올 일정을 고를 것" on calendar import, the report's "측정 안 됨" and "원인 측정 못 함" (now "재지 못했어요", couldn't measure), and replaced the server-behind note on Home, which named versions and the Render dashboard, with a user sentence. Left at the final code: a few sentences, "연동할 캘린더를 고를 것" on ⑱'s disabled button, "…켜져 있어야 함" in the calendar list's "캘린더가 안 보이면" (if a calendar is missing) help, "…재료가 됨" on the empty morning screen and "비밀번호 조건을 확인하지 못했다. 잠시 후 다시 입력한다." when sign-up can't check the password; many short state labels ending in ~음 / ~됨 ("기록 없음", "꺼짐", "연결됨"); and τ in the event-type list ("τ 0.90", "시험·발표는 τ 를 높게") and on ⑨ ("적용 τ") |
+| N56 | The app speaks to the user in polite 해요체 and never shows internal terms or log-style lines (τ, "카카오와 연결 중", "표본 부족", raw server errors); errors say what to do next. The 28-line wording guide of Figma `554:1897` is the checklist (H2-1, severity 3 in the heuristic evaluation) | 🚧 the screens added in 4.0 (tabs, guide, help, sheets) follow it, and the server's texts do since 0.21.0 (AT-75). `fffab60` rewrote most older lines (the two examples of 4.0 now read "이메일 또는 비밀번호가 맞지 않아요." and "바꾼 항목만 저장해요…"). `17816cd` (4.2) fixed "이메일 형식이 아님" (now "이메일 형식을 확인해 주세요", check the email format), "가져올 일정을 고를 것" on calendar import, the report's "측정 안 됨" and "원인 측정 못 함" (now "재지 못했어요", couldn't measure), and replaced the server-behind note on Home, which named versions and the Render dashboard, with a user sentence. Left at the final code: a few sentences, "연동할 캘린더를 고를 것" on ⑱'s disabled button, "…켜져 있어야 함" in the calendar list's "캘린더가 안 보이면" (if a calendar is missing) help, "…재료가 됨" on the empty morning screen and "비밀번호 조건을 확인하지 못했다. 잠시 후 다시 입력한다." when sign-up can't check the password; many short state labels ending in ~음 / ~됨 ("기록 없음", "꺼짐", "연결됨"); and τ in the event-type list ("τ 0.90", "시험·발표는 τ 를 높게") and on ⑨ ("적용 τ") · **5.0:** the Django REST framework default messages and the server's own messages are in 해요체, with a test that scans them so they don't regress (P28 on `main`); not deployed |
 | N57 | Once the user has confirmed an alarm, a route refresh or the nightly learning never moves it by more than 5 minutes without asking (a recompute the user caused applies at once); an unanswered question resolves to the earlier (safer) time 10 minutes before it (AT-67) | 🚧 server (0.21.0); since 4.1 the app shows and answers proposals, confirms from the alarm confirmation sheet, and moves the phone's alarm to the earlier time at `answer_by` without waiting for the server (`ProposalDeadlineReceiver`); not checked end to end yet |
 
 ### 6.7 Availability
@@ -525,9 +540,9 @@ checks: AT-24 (N1, N2), AT-13 (N3), AT-14 (N4), AT-8 (N7), AT-16 (N16), AT-35 (N
 
 | ID | Requirement | Status |
 | --- | --- | --- |
-| N13 | Prep prediction MAE ≤ 12 min global, ≤ 7 min personal after 2 weeks | not measured (Iteration 3) |
-| N14 | Travel correction cuts MAE ≥ 20% vs. raw Kakao | not measured (Iteration 3) |
-| N15 | Calibration gap ≤ 0.10 per τ bucket | 🚧 report built, data thin |
+| N13 | Prep prediction MAE ≤ 12 min global, ≤ 7 min personal after 2 weeks | not measured (Iteration 3) · **5.0:** offline (126 constructed mornings, 11-29): 4.31 min global, 4.01 min personal ✅; real trips in the beta |
+| N14 | Travel correction cuts MAE ≥ 20% vs. raw Kakao | not measured (Iteration 3) · **5.0:** offline: 48.7% lower than raw Kakao (1.93 vs 3.77 min) ✅; real trips in the beta |
+| N15 | Calibration gap ≤ 0.10 per τ bucket | 🚧 report built, data thin · **5.0:** offline: promised 0.993 vs actual 0.933 overall, not per bucket; per bucket in the beta (`beta_summary`) |
 | N16 | No fabricated probability: null plus a reason when unknown | ✅ AT-16. Server 0.22.0 on `back-iter4` (not deployed) gives a probability when only one of prep and travel has a spread too, the other held at its estimate and named by `confidence_basis`, null only when neither has one, and never 100% (US-13) |
 | N18 | Same input → same alarm | ✅ fixed Monte Carlo seed |
 | N49 | The weekly summary states only numbers that are in that week's figures; a sentence with any other number, the wrong length or no Korean is discarded for the template | ✅ AT-35. Server 0.22.0 on `back-iter4` (not deployed) sends a thin week's rates and target as null, so they can't be quoted, and discards its sentence when it has "%" or "목표" (`reports/summary.py:305–310`, `566–567`; `test_thin_week_rejects_rate_judgements`) |
