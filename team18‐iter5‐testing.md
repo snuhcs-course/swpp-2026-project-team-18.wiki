@@ -5,7 +5,8 @@
 | Version | Date | Changes |
 | --- | --- | --- |
 | 5.0 (draft) | 2026-11-22 | Page started for Iteration 5. Section 4.4: the first end-to-end run against the shared server (11-22). The other sections are filled in during the iteration |
-| 5.1 (draft) | 2026-11-30 | UAT cycle 2 results from the sheet (section 6.1) and the in-class alpha of 11-30 (section 8.1) |
+| 5.1 (draft) | 2026-11-30 | UAT cycle 2 results from the sheet (now section 6.3) and the in-class alpha of 11-30 (section 8.1) |
+| 5.2 (draft) | 2026-11-30 | Responsibilities and schedule (2). Unit and integration results of 11-28 and 11-30 (4.1–4.3). AT-21 offline evaluation and the weekly-summary set (5). UAT cycle 2 scenarios and acceptance criteria, changes since cycle 1, results by scenario, key findings (6.1–6.5). Alpha: reading of the results, changes, unresolved issues with reasons (8.1). New section 9, Telemetry: data collected, metrics and their user stories, evidence against the success criteria |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -13,7 +14,32 @@ Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
 ## 2. Test Responsibility & Schedule
 
-In Iteration 5 Sooyeon Kim is the PM. ⏳ The table of who tests what and the schedule (UAT cycle 2 on 11-23, the alpha, the one-week beta, the final runs before 12-04) are added here.
+### 2.1 Who
+
+Roles rotate each iteration. In Iteration 5 Sooyeon Kim is the PM, Jinho Kim does the app, and
+Junha Park the server.
+
+| Component | Responsible | Tests |
+| --- | --- | --- |
+| Android app | Jinho Kim | JVM unit tests (`APP/app/src/test`), device integration tests (`.../androidTest/.../integration`), the signed beta build, Crashlytics |
+| Backend, AI evaluation and telemetry commands | Junha Park | pytest in `backend/apps/*/tests`; `eval_learning_baseline`, `eval_weekly_summary`, `telemetry_daily`, `beta_summary` |
+| UAT, alpha, beta and this page | Sooyeon Kim (PM) with the team | The UAT and alpha sheets, the beta plan, sections 6–9 |
+
+The policy for new code is unchanged from Iteration 2: the author of a feature writes its tests in
+the same commit.
+
+### 2.2 When
+
+| When | What runs | Section |
+| --- | --- | --- |
+| Every push to `main` and every pull request | The four CI jobs of Iteration 4 (backend pytest, app–server contract, app unit + lint + build, device tests) | 4 |
+| 2026-11-22 | End-to-end check against the shared server | 4.4 |
+| 2026-11-23 (in class) | UAT cycle 2 | 6 |
+| 2026-11-28, 11-30 | All suites on the merged Iteration 5 code; coverage | 4.1–4.3 |
+| 2026-11-29 | Offline evaluation of the learning against a fixed buffer (AT-21) | 5.1 |
+| 2026-11-30 (in class) | Alpha test | 8.1 |
+| 2026-12-07 – 12-11 | Beta, five days | 8.2 |
+| 2026-12-12 – 12-13 | Telemetry aggregation (`telemetry_daily`, `beta_summary`), before the request log is purged after 30 days | 9 |
 
 ---
 
@@ -25,17 +51,45 @@ Unchanged from [Testing, Iteration 2, section 3](https://github.com/snuhcs-cours
 
 ## 4. Unit & Integration Testing — Results (Iteration 5)
 
+These numbers are taken from the team's verification notes in the repository
+(`docs/iter5/schedule-frontend-verification.md` for 11-28, `docs/iter5/schedule-backend-status.md`
+for 11-30); they were not re-run for this page.
+
 ### 4.1 Summary
 
-⏳ Coverage by layer on the final code.
+App line coverage on `front-iter5`, app 0.18.0 (19), 2026-11-28, with the same
+`coverage_summary.py` layer map as Iteration 4 (no file moved between layers or left out to meet a
+target).
+
+| Component | Target | Iteration 5 (11-28) | Iteration 4 final |
+| --- | --- | --- | --- |
+| App — Model: Domain | 80% | 97.5% ✅ (1,824 / 1,871 lines) | 97.5% |
+| App — Model: Data | 60% | 73.5% ✅ (2,871 / 3,907) | 71.3% |
+| App — ViewModel | 30% | **32.6% ✅** (1,311 / 4,017) | 7.3% ⚠️ |
+| App — View | 15% on a device | 11.3% on the JVM; device report ⏳ | 34.3% on a device |
+| App — Platform | 30% | **43.1% ✅** (1,061 / 2,461) | 13.2% ⚠️ |
+| Backend — Computation, API | 90%, 85% | ⏳ | 95.6%, 96.2% |
 
 ### 4.2 Tests run
 
-⏳
+| Suite | 2026-11-28 (`front-iter5`, app 0.18.0) | 2026-11-30 (`main` `38b3a69`, front and back merged) |
+| --- | --- | --- |
+| Backend pytest | 2,536 passed, 0 failed or skipped | **3,023 passed**, no missing migration |
+| App JVM tests | 1,783 passed, 0 failed or skipped | **1,841 passed** |
+| App device tests (`com.swpp.wakeup.integration`) | 107 passed | compile; 111 passed on an emulator on 11-29 |
+| Android Lint | 0 errors | 0 errors |
+| Signed release build | `assembleRelease` and `lintVitalRelease` succeeded, APK v2 signature verified | — |
+| End-to-end against a throwaway local server with a real Kakao key (11-29) | — | `run_local_suite.py` 8 passed; `qa/e2e-iter5` 64 passed, 1 failed (no social-login key on the local server) |
 
 ### 4.3 Coverage against targets
 
-⏳ The two layers below target in Iteration 4 (ViewModel 7.3%, Platform 13.2%, both against 30%) are worked on first.
+The two layers below target in Iteration 4 now meet it: ViewModel 7.3% → 32.6% and Platform
+13.2% → 43.1%. The ViewModel gain comes from splitting the large Home view model and putting the
+repositories behind interfaces (`AppContainer`, 0.17.0 `3ad4929`), so the view models are tested
+with fake repositories. Platform rose with new JVM tests of the platform packages (on 11-28: `alarm`
+36.4%, `background` 41.0%, `sensing` 42.3%, `reminder` 50.3%).
+View is still measured on the JVM only (11.3%); the device measurement and the backend coverage of
+the merged code are ⏳.
 
 ### 4.4 End-to-end check against the shared server (2026-11-22)
 
@@ -79,15 +133,99 @@ The Requirements page (4.4) moves the items whose only gap was this run to ✅. 
 
 ## 5. AI Module Testing
 
-⏳ The weekly-summary evaluation set declared in [Testing, Iteration 4, section 5.3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter4%E2%80%90testing), and the learning against a fixed-buffer baseline (AT-21).
+### 5.1 Learning against a fixed-buffer baseline (AT-21, N13, N14)
+
+**What and why.** The project's claim (US-24, US-30, US-31) is that the learned alarm is closer to
+real mornings than raw Kakao travel time plus the declared prep time and a fixed buffer. Real trips
+were too few to measure this in Iteration 4, so, following the TA's feedback, a frozen set of
+constructed mornings with known true prep and travel times is replayed through the real server code
+with and without learning (`docs/iter5/learning-baseline-eval.md`).
+
+| Item | Value |
+| --- | --- |
+| Set | 7 constructed users, 126 mornings: slow prep, fast prep, travel 25% slower than Kakao, noisy, accurate, a snoozer, a new user with 6 mornings. Personal plans (≥ 10 earlier mornings): 60 |
+| Learning arm | The production code unchanged (`compute_and_store`, `train_models`: route, walking-speed and time-of-day corrections, buffer adjustment) |
+| Baseline arm | Start − fixed 10 min − raw Kakao − declared prep (the stage-1 alarm) |
+| Thresholds | Declared and committed before the first run; not changed after it |
+| Run | 2026-11-29, `a529dfa`, `python manage.py eval_learning_baseline --settings=config.settings.test --out ../docs/iter5/evidence/learning-baseline`; a second run gave byte-identical files. After the P40 refactoring the result is the same (`schedule-backend-status.md`) |
+
+| Metric | Result | Threshold | Status |
+| --- | --- | --- | --- |
+| Prep MAE, global (N13) | 4.31 min (declared prep: 6.76) | ≤ 12.0 | ✅ |
+| Prep MAE, personal plans (N13) | 4.01 min (declared prep: 6.95) | ≤ 7.0 | ✅ |
+| Travel MAE reduction vs raw Kakao (N14) | 0.487 (1.93 vs 3.77 min) | ≥ 0.20 | ✅ |
+| Slack reduction at a matched on-time rate (AT-21) | 0.308 (543.6 vs 786.1 min) | ≥ 0.20 | ✅ |
+| Sign test on per-morning slack (AT-21 "significantly") | p = 0.791 (baseline left more slack on 25 mornings, learning on 30, tie 5) | ≤ 0.05 | ❌ |
+
+| Arm (60 personal plans) | On-time rate | Late | Slack left, total (per morning) |
+| --- | --- | --- | --- |
+| Learning (current server) | **0.933** | 4 | 543.6 min (9.06) |
+| Baseline, fixed 10 min | 0.717 | 17 | 485.3 min (8.09) |
+| Baseline, buffer matched to 0.933 (16 min) | 0.933 | 4 | 786.1 min (13.10) |
+
+**Reading.** With the same fixed 10-minute buffer the baseline is on time 71.7% of mornings
+against 93.3% for the learned alarm; to reach 93.3% the baseline needs a 16-minute buffer for
+everyone and then leaves 31% more slack. The gain is concentrated in users whose declared prep or
+Kakao time is wrong (prep MAE 9.66 → 1.99 min for slow prep; travel MAE 10.34 → 1.79 min for the
+user 25% slower than Kakao). For users whose declared values were already right, learning is no
+better (and slightly worse on travel, 1.83 vs 1.75 min), and for slow users the single matched
+buffer leaves less slack than learning, so the per-morning sign test is not significant. **AT-21
+is therefore ❌ by its declared criterion**; the four other thresholds are met. The plan promised
+0.993 on average and delivered 0.933 (reported only). Limits: constructed normal habits, no
+snoozing beyond longer prep, one deterministic run, and not a substitute for the beta measurement
+of N13 and N14 (section 9).
+
+### 5.2 Weekly summary evaluation set (declared in Iteration 4, section 5.3)
+
+| Item | Status |
+| --- | --- |
+| Set and command | ✅ committed in `c3ea88f`: `backend/apps/reports/eval/weekly_summary_cases.json`, 42 cases (declared: at least 35), and `python manage.py eval_weekly_summary` |
+| Run against the real LLM | ⏳ not run yet |
+| Human rating of 10 allowed cases by two raters | ⏳ the form (`docs/iter5/evidence/weekly-summary-human-ratings.csv`) is empty |
+
+The thresholds stay as declared (first-call acceptance ≥ 80%, shown summaries passing the checks
+100%, invented numbers 0, mean human rating ≥ 4.0).
 
 ---
 
 ## 6. Acceptance Testing
 
-The UAT plan, its five frozen user stories and the cycle-1 results are in [Testing, Iteration 4, section 6](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter4%E2%80%90testing); the cycle-2 plan is its section 6.3.
+The UAT method, the persona and the cycle-1 results are in [Testing, Iteration 4, section 6](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter4%E2%80%90testing).
 
-### 6.1 Results — Cycle 2 (2026-11-23)
+### 6.1 Cycle 2 — Test scenarios and acceptance criteria
+
+Persona (sheet, "User Story" tab): *Anne, an undergraduate who wants to wake up as late as possible
+without being late to school.* Following the course notice for cycle 2 (core features and the user
+flow, within 45 minutes), the scenarios are one 45-step flow that a tester runs on their own phone,
+grouped into five user stories. Each step is a Given → When → Then case (section 6.3 lists them).
+
+| Scenario (UAT story) | User story (sheet) | Requirements | Steps | Acceptance criteria |
+| --- | --- | --- | --- | --- |
+| Alarm Setting | As a student, I want to add an event with time, destination and route, so that I get an alarm right away | US-3, AT-4, AT-26 | 1–20 | Sign-up and home setup reach an empty Home with a hint. The add sheet keeps [알람 맞추기] disabled and names what is missing until destination, time and route are set. The wake-up time shown with its prep, travel and margin is the one on Home's card. A start time already past is refused with a reason and nothing is created. Editing the arrival to 10:00 moves the alarm about 1 hour later |
+| Alarm Control | As a student, I want to see why my alarm is set at that time and change it myself, so that I decide how much margin I take | US-13, US-40, AT-64, AT-65 | 21–26 | "왜 오전 ○:○○인가요?" shows prep, travel and margin. [시각 바꾸기] offers three quick picks with time and on-time probability. A wheel time is saved, marked "직접 정한 시각", and compared with the recommendation. [추천 시각으로 되돌리기] returns to the recommended time |
+| Alarm Ringing | As a user, I want the alarm to fire over the lock screen and in silent mode, so that I can fall asleep trusting it | US-5, AT-6 | 27–28, 33–35 | An alarm set 6–8 min ahead rings at that time over the lock screen; snooze stops it and it rings again after 5 min in silent mode with sound and vibration; dismissing ends it for good |
+| Alarm Ringing in Harsh Conditions | As a user, I want my alarm to fire and my schedule to stay visible without internet, so that a network outage can't make me late | US-11, AT-13, AT-14 | 29–32 | In airplane mode Home shows "오프라인 · ○분 전 정보" and still lists today's and tomorrow's events and alarms; the alarm fires over the lock screen while offline |
+| Detect Movement and Arrival | As a user, I want my arrival recorded after I dismiss the alarm and to see how often I arrived on time, so that my alarms improve without daily input | US-6, US-32, US-15, US-16, US-27 | 36–45 | After dismissal the trip shows "이동 중", then "도착 완료" or an [도착했어요] button that records the arrival; the arrival counts in this week's report; logout cancels the account's alarms; the demo account's report shows on time 4 of 5, an AI summary whose numbers match the counts, and the cause of a late day |
+
+**Pass rule.** A step passes when the tester accepts it; a scenario passes when every step passes
+for every tester. Rejected steps get a severity (1 severe … 4 minor). Each step also gets a
+satisfaction score of 1–5. Target, as in cycle 1: every scenario accepted, with no severity-1 or
+-2 defect left open.
+
+### 6.2 Changes since round 1
+
+| | Cycle 1 (2026-11-16) | Cycle 2 (2026-11-23) |
+| --- | --- | --- |
+| Format | 15 separate Given · When · Then cases | One 45-step flow following Anne from install to the weekly report (the course's "user flow" format). The 21-step draft of 11-17 (Iteration 4, section 6.3) grew to 45 steps |
+| Stories | Alarm Setting, Alarm Ringing, Detect Movement and Arrival, Harsh Conditions, Singular Alarm Rings | Singular Alarm Rings (US-26, all 3 cases accepted in cycle 1) replaced by **Alarm Control**, the newest and least tested feature |
+| What a tester can do in a classroom | 6 cases "hard to test": real movement, a server outage, a whole night | Harsh conditions rewritten as airplane mode; the alarm set 6–8 min ahead so it rings in the session; movement as a short walk with the [도착했어요] fallback; the report checked on a demo account with past weeks |
+| Re-runs of cycle-1 defects | — | Case 3 (past start time) is step 16; case 2 (edit time, place and route) is steps 18–20 |
+| Testers · build | 1 tester · 0.14.0 · server 0.21.0 (or 0.20.0) | 2 testers · 0.17.0 (local APK) and 0.16.0 · server 0.22.0 |
+| Steps accepted | 7 / 15 (47%) · 2 rejected · 6 not tested | **81 / 90 (90%)** · 8 rejected · 1 not tested; on the newer build 43 / 45 (96%) |
+| Satisfaction of accepted steps | 4.6 (n = 7) | 4.89 (n = 81) |
+| Cycle-1 defects | Case 2 (severity 1), case 3 (severity 4) | Steps 18–20 accepted by both testers. Step 16 accepted on 0.17.0 and rejected on 0.16.0 with the cycle-1 symptom ("added" message, no alarm) |
+
+### 6.3 Results — Cycle 2 (2026-11-23)
 
 Source: the "tester 1" and "tester 2" tabs of the cycle-2 sheet (*UAT Sheet Cycle 2 - Team 18*,
 read on 2026-11-30). Two testers ran the 45-step flow on 11-23, each on a Galaxy S22: Koo Bonjae
@@ -166,7 +304,44 @@ planned destination gave no report. The trip tab could go, with its UI inside th
 and that page should drop what isn't needed: the information added for trust feels unnecessary, and
 boxes read better than text. The report is liked.
 
-**What changed after cycle 2.** The cycle-2 findings were addressed in 0.18.0 (versionCode 19,
+**Results by scenario** (steps accepted per tester).
+
+| Scenario | Steps | Tester 1 (0.17.0) | Tester 2 (0.16.0) | Scenario passed | Deviations |
+| --- | --- | --- | --- | --- | --- |
+| Alarm Setting | 20 | 20 / 20 | 19 / 20 | ❌ (tester 2) | Step 16 rejected on 0.16.0 |
+| Alarm Control | 6 | 5 / 6 | 3 / 6 | ❌ | Step 26 rejected by both (restore goes to the last quick pick); steps 24–25 rejected on 0.16.0 (wheel couldn't be changed) |
+| Alarm Ringing | 5 | 5 / 5 | 4 / 5 | ❌ (tester 2) | Step 28 rejected on 0.16.0 (wheel) |
+| Alarm Ringing in Harsh Conditions | 4 | 4 / 4 | 4 / 4 | ✅ | — |
+| Detect Movement and Arrival | 10 | 9 / 10 | 8 / 10 | ❌ | Step 39 rejected by both (an arrival before the start not in the report); step 36 not checked by tester 2 |
+| **Total** | 45 | **43 / 45 (96%)** | **38 / 45 (84%)** | 1 of 5 | 81 / 90 steps (90%) |
+
+Every lock-screen, silent-mode, snooze and offline step (27, 29–35) was accepted by both testers
+on both builds.
+
+### 6.4 Key findings
+
+1. **The alarm itself met its criteria.** All ringing and offline steps passed for both testers
+   (16 / 16 step results) with satisfaction 5 in every one. The only scenario that passed outright
+   is the harsh-conditions one.
+2. **Two real defects, found by both testers:** "restore the recommendation" returned to the last
+   quick pick (step 26, severity 4), and an arrival recorded before the event start did not count
+   in the report (step 39, severity 3 and 1). Both are fixed in code (6.5) and not yet re-checked
+   on a phone.
+3. **The build matters as much as the code.** Five of tester 2's six rejections were on the older
+   0.16.0 and passed for tester 1 on 0.17.0; tester 2 wrote "tested on an earlier version" beside
+   them. The build on each tester's phone has to be checked and recorded before a session.
+4. **Finding the next action is the main usability problem.** No visible button to go on after
+   choosing a home or a route, edit/save below the fold, back during setup and the first-run
+   guide landing on Home, and no entry to the morning routine from Home.
+5. **The alarm screen needs fewer, clearer parts.** Quick picks with nearly the same probability
+   (step 23: "even 빠듯하게 shows 99%"), information added for trust felt unnecessary, boxes read
+   better than text, and the trip tab could live inside the alarm screen.
+6. **Routes should consider fare** (bus 3500 suggested for a short trip). The weekly report was
+   liked (steps 42–44 all accepted with satisfaction 5).
+
+### 6.5 What changed after cycle 2
+
+The cycle-2 findings were addressed in 0.18.0 (versionCode 19,
 `0f8f2ef`, 11-28) and in later commits on `main` that did not raise the version. The server
 changes are on `main` and not yet deployed to the shared server.
 
@@ -181,7 +356,14 @@ changes are on `main` and not yet deployed to the shared server.
 | The trip tab; a crowded alarm detail page | Trip progress, arrival and map moved into the alarm screen and the trip tab only links there; prep, travel and margin shown as boxes with their source, the repeated timeline removed (`0f8f2ef`) | 0.18.0 |
 | Back during sign-up setup and the first-run guide lands on Home instead of the previous step (debrief; case 5, tester 2: "튜토리얼 순서가 있으면 좋을 것 같음") | Not changed yet. On `main` the system back on the prep-time and calendar screens still means "later" and moves forward (`SystemBack.kt`, `SKIP_PREP`, `SKIP_CALENDAR_LINK`), and back on the first guide page closes the guide (`IntroScreen.kt:84`); only the settings sub-screens keep their back path (`0f8f2ef`) ⏳ | — |
 
-None of these changes has been checked on a phone against the shared server yet ⏳.
+**Result of the changes so far.** The automated checks of 0.18.0 on 11-28
+(`docs/iter5/schedule-frontend-verification.md`; JVM 1,783 and device 107 tests passed) cover them:
+the pinned confirm, save and route actions stay visible and tappable at 360 × 420–500 dp and 1.5×
+text; quick picks at the same or a close time are not shown twice; restoring the recommendation
+clears the user's choice and returns to the default for the saved route; the trip tab draws no
+second progress screen and links to the alarm screen. None of these changes has been checked on a
+phone against the shared server yet ⏳; whether new users now get through setup alone is measured
+in the beta (O2, section 9).
 
 ---
 
@@ -232,26 +414,59 @@ free comments. Build: ⏳ version and commit. Shared server: 0.22.0 (`back-iter5
 | Q3: would you replace your alarm app? | 3 would consider it, 1 would not (prefers a linked built-in alarm app). Needed first: alarms without a route (naps, cooking), weekdays for routine items |
 | Setup problems | Kakao login did not work (tester 02) |
 
-**Issues found.** Severity uses the UAT scale (1 severe … 4 minor). The team rated them at the
-meeting of 11-30 ([Nov 30 meeting log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Nov-30-Meeting-Log):
-"important" → 2, "minor" → 3 or 4) ⏳ confirm.
+**Reading the results against the criteria.** All 20 scenario runs were completed (100%), 18
+unaided (90%). The SUS mean of 88.75 (lowest 80.0) is well above 68, the usual average for the
+SUS. The two runs with difficulty were both the ringing scenario (S3) and had one cause, the
+lock-screen permission (A-1). All four testers found the prep / travel / margin breakdown clear
+(Q2), which is what the Alarm Control story asks for; three of four found the wake-up time
+believable (4 of 5), and their doubts were about routes and traffic (A-2, A-12), not about the
+breakdown.
 
-| # | Issue (testers) | Severity | Decision | Status before the beta |
-| --- | --- | --- | --- | --- |
-| A-1 | The alarm did not show on the lock screen until the tester turned on the lock-screen (full-screen) notification setting (S3; 01, 03) | 2 | Ask for the permission by default at setup | ⏳ |
-| A-2 | The route the tester usually takes is not among the candidates, and there is no way to set it (S1; 01, 03) | 2 | Show every transit option the route API returns | ⏳ |
-| A-3 | Changing the alarm time of a repeating event changes only that day (S2; 01) | 2 | Ask whether to change only this alarm or all alarms of the event | ⏳ |
-| A-4 | The three large buttons at the bottom of the alarm screen cover the content (S2; 03) | 2 | Four smaller buttons including 일정 수정 (edit event), the two bottom buttons removed | ⏳ |
-| A-5 | The app focuses on waking up, not on when to leave (S5; 03) | 2 | Ring again if leaving now would be late even without the buffer (travel time only) | ⏳ |
-| A-6 | Routine items that are not daily (exercise, breakfast) must be unchecked on every new event (Q3; 02) | 3 | Choose weekdays per routine item | ⏳ |
-| A-7 | The large time on the ringing screen is not the alarm time (S1; 03) | 3 | Show the ringing time large | ⏳ |
-| A-8 | The calendar-link check mark looks broken (S1; 01) | 4 | UI fix | ⏳ |
-| A-9 | The "왜 오전 ○:○○인가요?" boxes change size and position with longer text (S2; 03) | 4 | Fixed box size | ⏳ |
-| A-10 | Kakao login does not work (setup; 02) | ⏳ | ⏳ | ⏳ |
-| A-11 | A "매일" (every day) option for repeat (S1; 01, 03) | 4 | ⏳ | ⏳ |
-| A-12 | Travel time does not reflect morning traffic (Q1; 02) | ⏳ | ⏳ | ⏳ |
-| A-13 | Alarms without a route, set by clock time (naps, cooking) (Q3; 01, S3; 03) | ⏳ | ⏳ | ⏳ |
-| — | Link with the built-in alarm app (Q3; 03); choose an alarm sound (01) | — | Not planned (dropped at the 11-30 meeting) | — |
+**Issues found, changes and status.** Severity uses the UAT scale (1 severe … 4 minor). The team
+rated and decided them at the meeting of 11-30 ([Nov 30 meeting log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Nov-30-Meeting-Log):
+"important" → 2, "minor" → 3 or 4). No code has changed since the alpha (the latest commit on any
+branch is `38b3a69`, 11-30 09:42), so every change below is decided and not built yet; the beta
+build of 12-07 is the target, and the beta is where its result is checked.
+
+| # | Issue (scenario; testers) | Severity | Change decided | Status (11-30) | How the result is checked |
+| --- | --- | --- | --- | --- | --- |
+| A-1 | The alarm did not show on the lock screen until the tester turned on the full-screen notification setting (S3; 01, 03) | 2 | Ask for the full-screen permission during setup, allowed by default | ⏳ to build | Beta O1: missed alarms = 0, ring delay p95 ≤ 5 s |
+| A-2 | The tester's usual route is not among the candidates, and there is no way to set it (S1; 01, 03) | 2 | Show every transit option the route API returns | ⏳ to build | Beta survey; route changes per trip (`TripReroute`) |
+| A-3 | Changing the alarm time of a repeating event changes only that day (S2; 01) | 2 | Ask whether to change only this alarm or all alarms of the event | ⏳ to build | Device test; beta |
+| A-4 | The three large buttons at the bottom of the alarm screen cover the content (S2; 03) | 2 | Four smaller buttons including 일정 수정 (edit event); the two bottom buttons removed | ⏳ to build | Device test at 1.5× text |
+| A-5 | The app focuses on waking up, not on when to leave (S5; 03) | 2 | Ring again when leaving now would be late even without the buffer (travel time only) | ⏳ to build | Device test; beta O3 trip completion ≥ 70% |
+| A-6 | Routine items that are not daily (exercise, breakfast) must be unchecked on every new event (Q3; 02) | 3 | Choose weekdays per routine item | ⏳ to build | Device test |
+| A-7 | The large time on the ringing screen is not the alarm time (S1; 03) | 3 | Show the ringing time large | ⏳ to build | Device test |
+| A-8 | The calendar-link check mark looks broken (S1; 01) | 4 | UI fix | ⏳ to build | Screenshot check |
+| A-9 | The "왜 오전 ○:○○인가요?" boxes change size and position with longer text (S2; 03) | 4 | Fixed box size | ⏳ to build | Device test at 1.5× text |
+| A-10 | Kakao login does not work (setup; 02) | ⏳ | ⏳ not decided | Open | — |
+| A-11 | A "매일" (every day) option for repeat (S1; 01, 03) | 4 | ⏳ not decided | Open | — |
+| A-12 | Travel time does not reflect morning traffic (Q1; 02) | ⏳ | ⏳ not decided | Open, explained below | Beta O4: travel MAE vs raw Kakao |
+| A-13 | Alarms without a route, set by clock time (naps, cooking) (Q3; 01; S3; 03) | ⏳ | ⏳ not decided | Open, explained below | — |
+| A-14 | Link with the built-in alarm app (Q3; 03); choose an alarm sound (01) | — | Not planned (dropped at the 11-30 meeting) | Won't fix | — |
+
+**Unresolved issues and why.**
+
+- **A-10 Kakao login.** The tester finished setup before the session another way, so it did not
+  block the test. The cause has not been investigated yet. One candidate, not checked, is that the
+  signing key of the build the tester installed is not registered with Kakao. Until it is found,
+  beta testers should be told to sign up by email ⏳.
+- **A-11 "매일".** Repeat is chosen by weekday chips, so every day is possible by selecting all
+  seven; only a one-tap shortcut is missing. Minor; to be decided with A-6, which touches the same
+  weekday picker.
+- **A-12 Morning traffic.** The raw travel time comes from the Kakao route lookup made when the
+  event is added. The server then multiplies it by a learned time-of-day factor per hour and day
+  type (`planning/estimators.py`, `_time_factor`), but that factor starts at 1.0 and only moves
+  with recorded trips, so a new user's first mornings use the lookup-time minutes. The beta
+  measures how much the learned correction closes the gap (N14, section 9); a departure-time
+  lookup is a possible follow-up if it does not.
+- **A-13 Alarms without a route.** The product is an alarm computed backwards from an arrival
+  (prep + travel + margin); a plain clock alarm is what the built-in app already does, and it
+  would add a second alarm model to the scheduler. Not decided; it is out of scope for the beta.
+- **A-14 Built-in alarm app and alarm sound.** Dropped at the meeting. Android lets an app hand an
+  alarm to the clock app (`AlarmClock.ACTION_SET_ALARM`) but not read or manage that app's alarms,
+  so a real link is not possible; at most JustInTime could send its alarm time there. Choosing a
+  sound does not affect the goal of waking up on time.
 
 **What testers liked.** Short loading and an app that is intuitive for an alarm (02); the tutorial
 screens (03); the breakdown into prep, travel and buffer made the time understandable (04).
@@ -259,3 +474,99 @@ screens (03); the breakdown into prep, travel and buffer made the time understan
 ### 8.2 Beta Testing
 
 The plan is the [Beta Testing Plan](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan). ⏳ Results after the beta.
+
+---
+
+## 9. Telemetry
+
+The full plan, with the objectives O1–O4 and their thresholds, is
+[Beta Testing Plan, sections 1 and 3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan).
+This section lists what is collected, what is tracked, how each metric answers a user story, and
+the evidence available so far. Measured beta values are added here and in 8.2 on 12-12 – 12-13.
+
+### 9.1 Usage data collected
+
+The app sends no separate analytics events. The metrics are computed from records the server
+already stores as part of normal use, plus Firebase Crashlytics. QA and team accounts (`qa-ui-…`,
+`depcheck_…`) are excluded from every count and from learning (N26, `apps/common/cohort.py`).
+
+| Source | What it records | Kept |
+| --- | --- | --- |
+| `ApiRequestLog` | Every API request: user, route, method, status code, `duration_ms`, app version (`X-App-Version` header) | 30 days |
+| `AlarmLog` | Per alarm: `scheduled`, `fired`, `snoozed`, `dismissed`, `silenced`, with the alarm time (`alarm_at`) and when it happened | — |
+| `TripObservation` | Departure and arrival, by GPS or by the [도착했어요] button, with the distance to the destination for a manual arrival. No coordinates are stored since 0.17.0 (on-device location) | — |
+| `Event`, `PlanRevision` | Events added and edited; the plan at decision time: prep, travel, buffer, raw Kakao minutes, promised on-time probability τ | — |
+| `User` | Sign-up time (`date_joined`) | — |
+| `LlmCall` | Weekly-summary LLM calls and whether `check_text` accepted the answer | — |
+| Firebase Crashlytics | Crashes and ANRs with stack trace, app version and device (release build only) | Crashlytics |
+
+Two commands read these records; neither writes to the database or calls an external API, and
+their output has tester numbers (T1…Tn) only, no ids, names, places or coordinates.
+
+| Command | Output | Commit |
+| --- | --- | --- |
+| `telemetry_daily` (S-4) | Per day and app version: daily active users, sign-ups, events added, alarms fired / dismissed / snoozed / silenced, departures and arrivals, alarm time changes, proposal accepts and rejects, weekly report views, requests, server errors and error rate; the top 20 routes; p50 / p95 latency per route | `bda0e72` |
+| `beta_summary` (S-6) | Per tester, week and cohort: every O1–O4 metric with its threshold and a status (`pass`, `fail`, `review`, `insufficient`, `not_measured`) | `6a559dc` |
+
+### 9.2 Metrics tracked and how they relate to the user stories
+
+| Metric | Definition | Threshold | User stories / requirements | Objective |
+| --- | --- | --- | --- | --- |
+| Missed alarms | Alarms in force with no `fired` within 60 s of `alarm_at` (moved, cancelled, superseded by the first-alarm-of-the-day rule are not missed) | 0 caused by the app | US-5, US-11, US-23 (fires 7 days in a row), N1 | O1 |
+| Ring delay | First `fired` − `alarm_at`, p50 / p95 | p95 ≤ 5 s | US-5, N2 | O1 |
+| Crash rate · ANR rate | Testers with ≥ 1 crash (ANR) ÷ daily active testers (Crashlytics) | ≤ 1% · ≤ 0.5% | Course requirement | O1 |
+| Time to first alarm | First `scheduled` − `date_joined`, median | ≤ 10 min; ≥ 80% within 24 h | US-25 (a tester sets it up alone), US-38 (first-run guide), US-3 | O2 |
+| Active days · alarm mornings · retention | Days with a request; days with a `fired`; active on one of the last two days | median ≥ 4 / 5 · ≥ 3 / 5 · ≥ 60% | US-25 (uses it for a week), US-24 | O3 |
+| Trip completion | Dismissed alarms followed by a departure and an arrival before start + 2 h | ≥ 70% | US-6 (automatic departure and arrival), US-32 (manual arrival) | O3 |
+| Feature usage | Events added, alarm time changes and proposal answers, route lookups, weekly report views, calendar import, problem reports | reported | US-3, US-40, US-48, US-27, US-15 | O3 |
+| Prep time MAE | Mean \|predicted − observed prep\| (dismissal → departure) | ≤ 12 min (N13) | US-31 (prep learning), US-30 | O4 |
+| Travel time MAE | Corrected estimate vs raw Kakao, reduction | ≥ 20% (N14) | US-30, US-24 | O4 |
+| Calibration | Promised τ vs observed on-time rate per τ bucket (≥ 3 arrivals) | gap ≤ 0.10 (N15) | US-13 (on-time probability), US-15 (promised rate) | O4 |
+| On-time rate per tester and week | Arrivals on time ÷ arrivals, with the promised τ | reported (AT-31) | US-24, US-15, US-16 (late causes) | O4 |
+| Response time | p95 of `duration_ms` | `POST events` and recompute ≤ 300 ms (N8); `routes/candidates` ≤ 2 s (N9) | US-3, US-48 | quality |
+| Server error rate | 5xx ÷ requests, per day and app version | reported | US-11 | O1, O3 |
+| LLM summary acceptance | Answers accepted by `check_text` on the first call ÷ calls | ≥ 80% (5.2) | US-27 (weekly summary) | AI |
+
+O4 metrics are judged only with at least 12 completed trips across testers; below that they are
+written as "insufficient data, n = …", not as passed or failed. US-24 also asks for the change in
+sleep; the server has no sleep record, so it is not claimed as measured. A proxy (how much later
+the personalized alarm rang than raw Kakao + a fixed buffer) is available in `beta_summary`;
+whether to report it is ⏳ a team decision.
+
+### 9.3 Evidence so far
+
+**The instruments are built and tested.** `telemetry_daily`: 75 new tests (31 aggregation, 10
+version recording, 34 QA exclusion), whole backend 2,500 passed on 11-28. `beta_summary`:
+`apps/common/tests/test_beta_summary.py` covers the KST day boundaries, tester numbering and QA
+exclusion, every missed-alarm rule, the ring-delay percentile at the 5,000 ms boundary, the minimum
+sample rule and that no personal data is printed. Both were checked on constructed records in an
+in-memory SQLite database, not on the production database. Crashlytics is on in the release build
+(`crashlyticsEnabled = true`); the console check is ⏳ before day 0.
+
+**Success criteria and what shows them today.**
+
+| Criterion | Evidence now | Status now | Final evidence |
+| --- | --- | --- | --- |
+| Alarm rings on the lock screen, in silent mode, offline | UAT cycle 2 steps 27, 29–35: 16 / 16 accepted; alpha S3 completed 4 / 4 (2 with difficulty, A-1) | ✅ in class | Beta O1 |
+| No missed alarms, ring delay p95 ≤ 5 s (N1, N2) | Seven-morning device test (AT-24): the form (`docs/iter5/evidence/alarms.csv`) is empty | ⏳ | Beta O1, AT-24 |
+| Crash ≤ 1%, ANR ≤ 0.5% | No release build in testers' hands yet | ⏳ | Crashlytics, beta |
+| A new user reaches a first alarm alone | Alpha S1 (set an alarm, target 6 min): 4 / 4 unaided; UAT steps 1–15: 30 / 30 accepted | ✅ in class | Beta O2 (median ≤ 10 min) |
+| Usability | Alpha SUS 88.75 (n = 4); UAT satisfaction 4.89 (n = 81) | ✅ | Beta survey |
+| Prep MAE ≤ 12 min (N13) | Offline set: 4.31 global, 4.01 personal (5.1) | ✅ offline | Beta O4 |
+| Travel MAE ≥ 20% lower than Kakao (N14) | Offline set: 48.7% lower (5.1) | ✅ offline | Beta O4 |
+| Less slack at the same on-time rate, significantly (AT-21) | 30.8% less slack ✅, sign test p = 0.791 ❌ (5.1) | ❌ offline | — |
+| Calibration gap ≤ 0.10 (N15) | Offline: promised 0.993, delivered 0.933 overall (gap 0.06, not per bucket) | ⏳ | Beta O4 |
+| Response time (N8, N9) | Not yet measured on the shared server (Iteration 5 server not deployed) | ⏳ | `telemetry_daily` on the beta period |
+| Weekly summary quality | Set of 42 cases built; no LLM run (5.2) | ⏳ | `eval_weekly_summary` |
+
+**Collection.** On 12-12 – 12-13, after the last offline uploads and before `ApiRequestLog` is
+purged:
+
+```bash
+cd backend
+python manage.py telemetry_daily --from 2026-12-07 --to 2026-12-11 --users <cohort ids> --csv telemetry-daily.csv
+python manage.py beta_summary --from 2026-12-07 --to 2026-12-11 --users <cohort ids> --csv beta-summary.csv
+```
+
+The commit, the period, the number of testers and the time of the run are recorded with the
+results in 8.2.
