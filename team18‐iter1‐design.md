@@ -18,6 +18,7 @@
 | 4.1 | 2026-11-19 | Iteration 4 final. The page now reflects the Iteration 4 final code on `main` `16b232e` (app 0.15.1, server 0.21.0). App (section 2.2.1, "Added or changed in 4.1"): the three app commits after `d296ce4` — `fffab60` (11-17) and `e598e97`, `4ecf9bc` (11-18) — add the "알람 추가" (add alarm) bottom sheet with its required-field rule, past-time rule and origin sheet, the alarm confirmation sheet, the user's own alarm time with revert and confirm (`UserAlarmRule`), change proposals as a card with a heads-up and a deadline alarm on the phone (`AlarmProposal`, `ProposalCard`, `ProposalHeadsUp`, `ProposalDeadlineReceiver`), the login-lock countdown (`LoginLock`), saved-home name checks (`SavedHomeLabel`), recent destinations from the route history (`RouteHistoryApi`, `RecentDestinations`), ④ and ⑬ Route choice redrawn (`AlarmDecisionLogic`, `RouteChoiceLogic`, `RoutePrefill`), trip tracking that resumes after the app is killed (`ActiveTripStore`, `TripResume`, `TripWatchdog`), an offline copy of the way there (`RouteSegmentsStore`), one clock format (`ClockText`) and plain wording on most older screens; no new package. The class diagrams and the API and alarm-control notes (2.2.5, 2.2.6) say what the app now calls; 2.3 gives `HomeViewModel`'s size and direct `ApiClient` calls at the final code. Server: one fix, `82e044e` in `planning/risk_options.py` (quick picks get a probability when only one of prep and travel has a spread); the version string stays 0.21.0 |
 | 4.2 | 2026-11-20 | Iteration 4 final: `main` `9496202`. The three app-only commits after `16b232e` (`0a15bc5`, `17816cd`, `0b3d308`; app still 0.15.1, server unchanged) are described in section 2.2.1, "Added or changed in 4.2": the token refresh on its own OkHttp dispatcher (also under Concurrency), a problem-report entry reusing the contact sheet (`Inquiry.Source`), system back that follows the on-screen ‹ (`SystemBack`, `AuthViewModel.SystemBack`), an alarm screen that hands over to a second alarm (`AlarmHandover`), a retry card on ④ (`AlarmDecisionRules`), add-sheet endpoint rules (`AddEndpoints`), code-point text limits (`TextLimit`), measured text widths (`TextWidth`), `NavState.push` and `close`, one server probability for the time that rings (the alarm-time sheet no longer reads the distribution, 2.2.5 and 2.2.6) and the release signing config; 2.3 gives `HomeViewModel`'s size and direct `ApiClient` calls at `9496202` |
 | 4.3 | 2026-11-20 | Server 0.22.0 on `back-iter4` (`0a66637`; 14 commits by Park Junha on top of `main` `1179ab8`), **not merged or deployed**: `main` and the shared server stay at 0.21.0, and the merge and deployment are planned after UAT cycle 2 (11-23). Described as such in 2.2.2 (new modules `planning/on_time.py` and `routing/timing.py`), 2.2.4 (migration `planning 0015_alarm_probability_precise`: four nullable decimal probability columns on `AlarmPlan`), 2.2.5 (new fields and `routes/candidates?arrive_by=`) and 2.2.6 (one on-time probability formula, never 100%; the prep minutes of the time that rings; the AI summary for thin and unfinished weeks and one record count for the summary and the verdict; the default route from the last trip from the same origin). Nothing else changed |
+| 5.0 (draft) | 2026-11-30 | Iteration 5, checked against `main` `38b3a69` (app 0.18.0, server changes merged but not deployed). Section 2.3 Design Patterns written: Strategy (prep-time sources), Chain of Responsibility (alarm plan computation), Factory (faster-route alternative), Repository and dependency injection with Observer (app feature ViewModels), each with where, why, alternatives, roles, code and benefits, and the outcome of the refactoring planned in 4.0.2. New 2.2.9 lists the other Iteration 5 changes; sections 2.1–2.2.8 still describe 4.3 |
 
 ---
 
@@ -2122,26 +2123,334 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 | `PATCH profile` saving every field (4.0, back-iter4) | Found in review (H4-1, H4-2): a guide-seen `PATCH` could put back an old home sent at the same moment, and two quick guide `PATCH`es could null each other | Save only the fields sent, under a row lock |
 | Throttle records in the static-map cache (4.0, back-iter4) | Found in review (X-1): map images evicted throttle records at random, so "5 per hour" limits restarted from zero | A separate file cache for throttles |
 
+#### 2.2.9 Changed in Iteration 5
+
+Sections 2.1–2.2.8 describe the system as of 4.3 (app 0.15.1, server 0.22.0). The changes of
+Iteration 5 are listed here; they are merged on `main` `38b3a69` (11-30). App 0.18.0 is built;
+the server changes are **not yet deployed** to the shared server. Deploy order: server first,
+because the app no longer sends coordinates.
+
+| Area | Change | Commits |
+| --- | --- | --- |
+| Location privacy (on-device location) | The app decides departure and arrival on the phone and uploads observations without coordinates. The server accepts coordinate-free observations, and a migration deletes the stored observation coordinates while keeping home, chosen destinations, origins and alarm records | `3ad4929`, `0f8f2ef` |
+| Event completion | An event counts as completed after a GPS arrival or a confirmed manual arrival, even one before the start, and never just because the start passed. A manual arrival more than 100 m from the destination is stored as `arrival_position=far`: it appears in the report but is left out of buffer learning | `96285ae`, `43369bf`, `cf66d96`, `0f8f2ef` |
+| Open trips | `close_open_trips` closes trips with no arrival by start + 1 h as "arrival not confirmed", just before the nightly training | `6b0ea77`, `b2908cb` |
+| Quick picks | The three risk options are spread at least 5 minutes apart, and the app keeps their names | `b71ee84`, `cb33731` |
+| Restore the recommendation | Also clears the stored risk level, so the profile's default comes back | `4840430` |
+| Fare-aware route | A transit route up to 5 min slower and at least ₩500 cheaper is recommended (`recommended_key`, `fare_saving`) | `ad1328b`, `ba66da3` |
+| Car routes | Two car routes: `car` (recommended) and `car:distance` (shortest) | `b37ff4e` |
+| Late causes | `wake_late` ("늦게 일어남") added | `c86077a` |
+| Morning late warning (AT-20, US-17) | When the morning prep runs late, the phone recomputes the on-time probability and notifies if it drops by 10 points or more | `7df5fd7` |
+| App structure | `AppContainer`, repository interfaces, feature ViewModels (2.3.4); `HomeNavigation` owns the screen stack and back paths; confirm, save and edit actions pinned outside the scroll area; trip progress moved into the alarm screen; morning-routine entry on Home | `3ad4929`, `0f8f2ef` |
+| Server structure | Strategy, Chain of Responsibility, Factory (2.3.1–2.3.3) | `43bb75d`, `061d6c3`, `70ee14d`, `8e424be` |
+| Errors and tokens | Django REST framework default messages in 해요체; refresh-token rotation recorded; 0.21/0.22 API contract checks | `f81ed81`, `4925cfa`, `284a209`, `27e7b13`, `35eb67c` |
+| Telemetry and evaluation | `telemetry_daily` (QA accounts excluded from learning and counts), `beta_summary`, `eval_learning_baseline`, `eval_weekly_summary` (Testing, Iteration 5, sections 5 and 9) | `bda0e72`, `6a559dc`, `b658276`, `815f340`, `c3ea88f` |
+| Groups (rooms) | Dropped from the schedule; the entry in Me is removed. The earlier code and contract are kept as a record and not shipped as a feature | `0f8f2ef` |
+| Text size | The remaining 51 places under 12 sp raised to 12 sp (N31) | `894785f` |
+
 ---
 
 ### 2.3 Design Patterns
 
-To be documented in Iteration 5, as the course schedules. Already visible in the code:
-Repository (`data/repository`), Observer through `StateFlow` (ViewModels and
-`TripLiveState` to screens), and polymorphic distributions (`Distribution` → `Normal`,
-`Empirical`, `Mixture`). Planned in the full specification: Strategy for swapping the prep
-estimator, Chain of Responsibility for the alarm decision pipeline, and Factory for replan
-alternatives. Added in Iteration 2 and worth documenting then: the weekly summary's
-LLM-or-template choice behaves like a Strategy with a guaranteed fallback, and the
-DTO → screen-state mappings (`ReportMapping`, `RiskOptionsMapping`) act as Adapters.
+Iteration 5 applied the patterns planned in the full specification to the server's alarm
+computation (P40, Jinho Kim, `43bb75d`, `061d6c3`, `70ee14d`, `8e424be`; notes in
+`docs/iter5/server-refactoring.md`) and carried out the app refactoring planned in 4.0.2 (0.17.0,
+`3ad4929`; notes in `docs/iter5/frontend-architecture.md`). The refactorings change no behavior:
 
-**Planned refactoring for Iteration 5 (draft of 4.0.2, to be agreed with the app owner)**
+- The whole server suite passed with the same count before and after (2,756 / 2,756), and no
+  expected value in a test was edited.
+- The alarm baseline evaluation printed byte-identical output before and after, and so did the
+  learning baseline evaluation (AT-21, Testing, Iteration 5, 5.1) after the merge.
+- `makemigrations --check` reports no change.
 
-| Target | Pattern | Rationale |
+On the app side, the ViewModel line coverage rose from 7.3% to 32.6% (target 30%; Testing,
+Iteration 5, 4.3).
+
+| Pattern | Where | Problem it solves |
 | --- | --- | --- |
-| `ui/home/HomeViewModel.kt` (5,487 lines at `d296ce4`, 6,284 at the Iteration 4 final code `9496202`) holds about 30 `StateFlow`s for nearly every screen: Home, the trip tab, the decision screen, add and edit, route choice, the map pick, event types, calendar import, routines, password and email, the alarm-time sheet | Split by feature into one ViewModel per tab or flow (Home, Trip, AlarmDecision with the alarm-time sheet, EventEditor with route choice, map pick and event types, Me with settings, calendar and routines). Navigation stays in `NavState`, which is already a plain class with its own tests | ViewModel coverage is 7.1% against a 30% target (Testing, Iteration 4, 4.4): a 5,500-line class can't be tested by state transition. Smaller ViewModels with fake repositories can |
-| The calls from `HomeViewModel` straight to `ApiClient` (at the final code: sign out everywhere `:1447`, learning reset `:1483`, inquiry and problem report `:1527`, and since 4.1 route history `:2213`) | Repository: move them behind repositories like the rest of the data layer | The ViewModels then depend only on repositories and can be tested without a network |
-| Refreshes that one screen triggers in another (a saved event reloads Home and re-registers alarms; a reset reloads Home) | Observer: a "changed" flow on the event repository that the feature ViewModels collect, instead of one ViewModel calling into another's state | Keeps the split ViewModels independent; the current code can do this only because everything is in one class |
+| Strategy | `backend/apps/planning/estimators.py`: `PrepSource` and its five subclasses, `PREP_SOURCES` | Five ways to estimate prep time, tried in a fixed order of trust |
+| Chain of Responsibility | `backend/apps/planning/alarm_chain.py`: `PlanStep`, nine steps, `COMPUTE_CHAIN`, `PlanContext` | Event → alarm plan in nine steps, any of which may stop with a status |
+| Factory | `backend/apps/routing/alternatives.py` | One "faster route now" alternative, built in four shapes for four callers |
+| Repository + dependency injection (with Observer) | App: `AppContainer.kt`, `data/repository/*Repository.kt`, the feature ViewModels | Feature ViewModels testable with fake repositories; one screen's change seen by another without shared state |
 
-After the refactoring the unit and device tests are rerun (course requirement for Iteration 5) and
-the ViewModel coverage is measured again.
+#### 2.3.1 Strategy — prep-time sources
+
+**Where.** `apps/planning/estimators.py`: the abstract `PrepSource`, the concrete strategies
+`GpsPrepSource`, `BlockRecordSource`, `DeclaredRangeSource`, `OnboardingSource` and
+`FixedDefaultSource`, their order `PREP_SOURCES`, and the context `PrepInputs`. The entry point
+`estimate_prep(...)` keeps its signature and return value.
+
+**Why.** Before P40, `estimate_prep` called a prior function twice (with and without block
+records), and that function branched with `if` on "are there blocks?" and "is there an onboarding
+answer?". Which source the alarm trusts, and in what order, was spread over three functions. That
+order is exactly what a user asks about ("why is my prep 32 minutes?"), and the AT-21 evaluation
+has to call the same estimator without a database.
+
+**Alternatives considered.** (1) Keep the `if` chain and add comments: cheapest, but every new
+source (for example the snooze-aware prep the beta may need) would touch the shared function.
+(2) A lookup table of functions: shorter, but the per-source "can I answer?" rule and the
+answer would live apart. (3) One class per source with one method, ordered in a tuple: chosen.
+
+**Roles.**
+
+| Role | Class |
+| --- | --- |
+| Strategy (interface) | `PrepSource.estimate(inputs) -> PrepEstimate \| None` |
+| Concrete strategies | The five sources; each returns `None` when it has no material, which passes the question on |
+| Context | `PrepInputs`, built once per estimate. It holds the event, the profile, the chosen blocks, the block records, the GPS samples, and the cached `prior` and `declared` estimates |
+| Client | `estimate_prep`, through `_first_estimate(PREP_SOURCES, inputs)` |
+
+```python
+class PrepSource:
+    """One prep-time source (Strategy). Returns None to pass to the next source."""
+    def estimate(self, inputs: PrepInputs) -> PrepEstimate | None:
+        raise NotImplementedError
+
+class OnboardingSource(PrepSource):
+    def estimate(self, inputs):
+        minutes = inputs.profile.onboarding_prep_min
+        if not minutes:
+            return None
+        return PrepEstimate(distribution=dist.Normal(float(minutes), 0.0),
+                            block_count=0, source="onboarding", breakdown=[])
+
+PRIOR_SOURCES = (BlockRecordSource(), DeclaredRangeSource(), OnboardingSource(), FixedDefaultSource())
+PREP_SOURCES = (GpsPrepSource(), *PRIOR_SOURCES)      # order of trust
+DECLARED_SOURCES = PRIOR_SOURCES[1:]                   # what the user declared: filters GPS mornings
+
+def _first_estimate(sources, inputs):
+    for source in sources:
+        estimate = source.estimate(inputs)
+        if estimate is not None:
+            return estimate
+```
+
+(Comments translated and shortened.)
+
+**Benefits.**
+
+- The order of trust is one line (`PREP_SOURCES`), and the same strategies are reused for two
+  other questions:
+  - the prior without GPS (`PRIOR_SOURCES`);
+  - the user's declared value, which filters out GPS mornings far from it (`DECLARED_SOURCES`).
+- `FixedDefaultSource` always answers, so an estimate always exists.
+- `PrepInputs` builds the block list once; an event with block records used to read it twice.
+- A new source is one class plus a place in the tuple.
+
+#### 2.3.2 Chain of Responsibility — computing an alarm plan
+
+**Where.** `apps/planning/alarm_chain.py`. The handler interface is `PlanStep.handle(ctx)`. The
+nine concrete handlers, in `COMPUTE_CHAIN` order, are:
+
+1. `ResolveDestination`
+2. `ResolveOrigin`
+3. `CheckDistance`
+4. `LookupRoute`
+5. `ChooseBuffer`
+6. `EstimateComponents`
+7. `AlarmTime`
+8. `RouteFields`
+9. `StorePlan`
+
+`PlanContext` holds the shared request, and `run(chain, ctx)` drives the chain.
+`services.compute_and_store(event, trigger)`, called by every create, edit, recompute and nightly
+refresh, now only calls `alarm_chain.run(COMPUTE_CHAIN, PlanContext(event, trigger=trigger))`.
+
+**Why.** `compute_and_store` was one 110-line function. It resolved the destination, then the
+origin, checked the distance, looked up the route, built the distributions, computed the time,
+filled the route fields and stored the plan. Along the way it returned early in four places with a
+status (`no_home`, `no_place`, `route_failed`, or the previous plan kept). To add a step, or to
+check that the route lookup comes after the distance check (so no external call is made for a
+too-short trip), one had to read the whole function.
+
+**Alternatives considered.**
+
+- A Template Method on a base class: the steps are fixed, but the early stops would become flags
+  between steps.
+- A pipeline of plain functions: close, but each function would need its own convention for
+  "stop here with this status".
+- Chain of Responsibility, where each step either fills the context and returns `None`, or returns
+  a plan and stops the chain: chosen, because "stop with a status" is the main thing the steps
+  differ in.
+- The proposal and own-time state machine (`alarm_control.Control.after_compute`) was deliberately
+  **not** moved into a chain. Its steps skip each other with `if/elif`, so a chain would need skip
+  markers between handlers and would read worse.
+
+**Roles.**
+
+| Role | Class |
+| --- | --- |
+| Handler | `PlanStep.handle(ctx) -> AlarmPlan \| None` |
+| Concrete handlers | The nine steps. A stopping step calls `ctx.stop(status)`, which still stores the plan (so its history and the proposal rules run as before) |
+| Request | `PlanContext`: event, trigger, profile, the plan fields being filled (`defaults`), destination, origin, route, buffer, prep and travel |
+| Client | `services.compute_and_store` |
+
+```python
+class PlanStep:
+    """None → next step; a returned plan stops the chain."""
+    def handle(self, ctx: PlanContext) -> AlarmPlan | None:
+        raise NotImplementedError
+
+class ResolveOrigin(PlanStep):
+    def handle(self, ctx):
+        ctx.origin = ctx.event.resolve_origin(ctx.profile)
+        if ctx.origin is None:
+            return ctx.stop(AlarmPlan.Status.NO_HOME)
+        return None
+
+COMPUTE_CHAIN = (ResolveDestination(), ResolveOrigin(), CheckDistance(), LookupRoute(),
+                 ChooseBuffer(), EstimateComponents(), AlarmTime(), RouteFields(), StorePlan())
+
+def run(chain, ctx):
+    for step in chain:
+        plan = step.handle(ctx)
+        if plan is not None:
+            return plan
+    raise AssertionError("the alarm plan chain returned no plan")
+```
+
+**Benefits.** The order is visible in one tuple, and the module's docstring documents it as a
+table. Each step can be tested alone with a hand-made `PlanContext`. The refresh paths that
+recompute without a new route lookup (`refresh._refresh`, `_remix`) have five skip reasons of the
+same shape, so they can become a second chain later.
+
+#### 2.3.3 Factory — the "faster route now" alternative
+
+**Where.** `apps/routing/alternatives.py`, in the routing app, which does not import `planning`.
+It builds one alternative in four shapes:
+
+| Function | Product | Client |
+| --- | --- | --- |
+| `faster_transit`, `attach_faster` | The route response's `alternative` | `clients.resolve_route` |
+| `plan_fields`, `blank_plan_fields` | `AlarmPlan.alt_route_*` | `alarm_chain.RouteFields`, `services._blank_fields` |
+| `live_candidate` | A candidate for switching routes on the way | `planning.live_switch.assess` |
+| `live_route` | `POST /api/routes/live` `route` | `events.views.RouteLiveView` |
+
+**Why.** The alternative is produced in one place (the fastest transit candidate in the same Kakao
+response), but four callers each built their own dict. The field names, and the rule for "there
+is an alternative", drifted between files. One subtle rule matters a great deal: the difference in
+minutes must compare two raw Kakao values. If a caller subtracts the alternative's raw minutes
+from the plan's learned `travel_minutes`, it gets a wrong "faster by".
+
+**Alternatives considered.** A single `Alternative` class with four `to_*()` methods. Rejected
+because the "is there one?" rule differs per caller on purpose: the plan fields need
+`faster_minutes > 0`, while the live candidate needs raw minutes. Merging the rules could change
+results for hand-made routes. Separate creation functions keep each caller's rule as it was.
+
+```python
+def faster_transit(chosen: dict, fastest: dict) -> dict | None:
+    """The faster candidate, or None. Both minutes are raw Kakao values."""
+    if fastest["key"] == chosen["key"]:
+        return None
+    faster_by = chosen["minutes"] - fastest["minutes"]
+    if faster_by <= 0:
+        return None
+    return {"key": fastest["key"], "label": transit_label(fastest["key"]),
+            "faster_minutes": faster_by, "path": fastest.get("path") or [],
+            "minutes": fastest["minutes"], "mode": fastest.get("mode") or "",
+            "segments": fastest.get("segments") or []}
+
+def plan_fields(route: dict) -> dict:
+    alt = route.get("alternative") or {}
+    faster = alt.get("faster_minutes")
+    if not alt.get("key") or not faster or faster <= 0:
+        return blank_plan_fields()      # overwrite: no stale alternative survives a recompute
+    return {"alt_route_key": alt["key"][:120], "alt_route_label": (alt.get("label") or "")[:120],
+            "alt_faster_minutes": faster, "alt_route_path": alt.get("path") or []}
+```
+
+**Benefits.** Every shape of the alternative is created in one module, next to the rule for
+computing "faster by". The old private names (`services._alternative_fields`,
+`clients._with_alternative`, `clients._transit_label`) remain as aliases, so no caller broke. No
+extra Kakao call is made: `attach_faster` only reads the candidate list the lookup already
+returned.
+
+#### 2.3.4 Repository and dependency injection, with Observer — the app's feature ViewModels
+
+**Where.**
+
+- `APP/.../AppContainer.kt` is a hand-written DI container.
+- Repository interfaces sit in `data/repository`: `AlarmDecisionRepository`,
+  `TripPlanRepository`, `EventEditorRepository`, `MeRepository`, `AccountActions`. Each has a
+  production implementation (`EventAlarmDecisionRepository`, `EventTripPlanRepository`, …).
+- The feature ViewModels are `AlarmDecisionViewModel`, `TripViewModel`, `EventEditorViewModel`
+  and `MeViewModel`, each with a JVM test of the same name.
+
+**Why.** This is the refactoring planned in 4.0.2. `HomeViewModel` held about 30 `StateFlow`s for
+nearly every screen, and it called `ApiClient` directly for sign-out, learning reset, inquiries
+and route history. It could not be tested by state transition, and ViewModel coverage was 7.3%
+against 30%.
+
+**Alternatives considered.**
+
+- Hilt was not used. The app already used constructor injection and had test interfaces for its
+  APIs, so a plugin and generated code would add build complexity without adding capability.
+- A manual `AppContainer` gathers creation and lifetimes in one place.
+  `homeRepositories()` builds a fresh set of repositories per sign-in, with the offline cache
+  owned by that account. Nothing from the previous account is reused.
+
+**Roles.**
+
+| Role | Class |
+| --- | --- |
+| Repository (interface) | e.g. `AlarmDecisionRepository`: `plan`, `options`, `choose(tau)`, `custom(alarmAt)`, `revert` |
+| Concrete repository | `EventAlarmDecisionRepository(events)`; tests pass a fake |
+| Injector | `AppContainer.homeRepositories()` |
+| Subject / observer | `TripPlanRepository.changes` (a `SharedFlow`) is the subject. `HomeViewModel.onRouteChanged` publishes a route change, and `TripViewModel` collects it and drops its stale stop cache |
+
+```kotlin
+interface AlarmDecisionRepository {
+    suspend fun plan(eventId: Long): EventRepository.Result<AlarmPlanView>
+    suspend fun options(eventId: Long): EventRepository.Result<RiskOptionsView>
+    suspend fun choose(eventId: Long, tau: Double): EventRepository.Result<AlarmPlanView>
+    suspend fun custom(eventId: Long, alarmAt: String): EventRepository.Result<AlarmPlanView>
+    suspend fun revert(eventId: Long): EventRepository.Result<AlarmPlanView>
+}
+
+class AppContainer(context: Context) {
+    val tokenStore = TokenStore(context.applicationContext)
+    fun homeRepositories(): HomeRepositories {
+        val cache = OfflineCache(appContext, tokenStore.email)   // owner fixed at sign-in
+        val events = EventRepository(cache = cache)
+        ...
+        return HomeRepositories(..., trips = EventTripPlanRepository(events),
+            alarmDecisions = EventAlarmDecisionRepository(events), ...)
+    }
+}
+
+interface TripPlanRepository {
+    data class Change(val eventId: Long, val plan: AlarmPlanView?)
+    val changes: Flow<Change>          // observed by TripViewModel
+}
+```
+
+**Benefits.**
+
+- Each feature ViewModel is tested with fakes. The tests cover duplicate requests, late
+  responses after a newer request, offline copies, retry, cancellation and blocking after logout
+  (`TripViewModelTest`, `AlarmDecisionViewModelTest`, `EventEditorViewModelTest`,
+  `MeViewModelTest`). ViewModel coverage is 32.6%.
+- Screens no longer copy each other's state: a route change reaches the trip screen through the
+  repository's flow.
+
+**Still open.** The split is partial. The alarm detail and proposals, the event form with route
+choice, and parts of Me and settings are still in `HomeViewModel` (5,768 lines on `main`
+`38b3a69`). Its public methods are kept, so the screens did not change.
+
+#### 2.3.5 Other patterns in the code
+
+| Pattern | Where |
+| --- | --- |
+| Observer | `StateFlow` from every ViewModel to its Compose screen; `TripLiveState` |
+| Polymorphism over distributions | `Distribution` → `Normal`, `Empirical`, `Mixture` (`planning/distributions.py`) |
+| Strategy with a guaranteed fallback | The weekly summary: the LLM answer if `check_text` accepts it, otherwise the template sentence (`reports/summary.py`) |
+| Adapter | DTO → screen-state mappings (`ReportMapping`, `RiskOptionsMapping`) |
+
+#### 2.3.6 The plan of 4.0.2 and what was done
+
+| Planned (4.0.2) | Done in Iteration 5 |
+| --- | --- |
+| Split `HomeViewModel` by feature | Partly: Trip, AlarmDecision, EventEditor and Me have their own ViewModels; the rest is still in `HomeViewModel` (2.3.4) |
+| Move the direct `ApiClient` calls behind repositories | ✅ `AccountActionsRepository` (sign out everywhere, learning reset, inquiry, route history) |
+| An Observer "changed" flow instead of one ViewModel calling into another | ✅ for route changes (`TripPlanRepository.changes`); a saved event still reloads Home inside `HomeViewModel` |
+| Rerun the tests and measure ViewModel coverage | ✅ JVM 1,783 and device 107 tests passed; ViewModel 32.6% (target 30%) |
