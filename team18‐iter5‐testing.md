@@ -7,6 +7,7 @@
 | 5.0 (draft) | 2026-11-22 | Page started for Iteration 5. Section 4.4: the first end-to-end run against the shared server (11-22). The other sections are filled in during the iteration |
 | 5.1 (draft) | 2026-11-30 | UAT cycle 2 results from the sheet (now section 6.3) and the in-class alpha of 11-30 (section 8.1) |
 | 5.2 (draft) | 2026-11-30 | Responsibilities and schedule (2). Unit and integration results of 11-28 and 11-30 (4.1–4.3). AT-21 offline evaluation and the weekly-summary set (5). UAT cycle 2 scenarios and acceptance criteria, changes since cycle 1, results by scenario, key findings (6.1–6.5). Alpha: reading of the results, changes, unresolved issues with reasons (8.1). New section 9, Telemetry: data collected, metrics and their user stories, evidence against the success criteria |
+| 5.3 (draft) | 2026-12-01 | Section 9: crashes are reported as counts with their details, no crash rate; ANR target below 1% (Beta Testing Plan 1.2) |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -514,7 +515,8 @@ their output has tester numbers (T1…Tn) only, no ids, names, places or coordin
 | --- | --- | --- | --- | --- |
 | Missed alarms | Alarms in force with no `fired` within 60 s of `alarm_at` (moved, cancelled, superseded by the first-alarm-of-the-day rule are not missed) | 0 caused by the app | US-5, US-11, US-23 (fires 7 days in a row), N1 | O1 |
 | Ring delay | First `fired` − `alarm_at`, p50 / p95 | p95 ≤ 5 s | US-5, N2 | O1 |
-| Crash rate · ANR rate | Testers with ≥ 1 crash (ANR) ÷ daily active testers (Crashlytics) | ≤ 1% · ≤ 0.5% | Course requirement | O1 |
+| ANR rate | Testers with ≥ 1 user-perceived ANR ÷ daily active testers (Crashlytics) | < 1% | Course requirement | O1 |
+| Crashes | Number of crashes and of testers with one, per app version; each with screen, stack trace, device and its issue (Crashlytics) | counted, no rate claimed; each triaged | Course requirement (crash reports) | O1 |
 | Time to first alarm | First `scheduled` − `date_joined`, median | ≤ 10 min; ≥ 80% within 24 h | US-25 (a tester sets it up alone), US-38 (first-run guide), US-3 | O2 |
 | Active days · alarm mornings · retention | Days with a request; days with a `fired`; active on one of the last two days | median ≥ 4 / 5 · ≥ 3 / 5 · ≥ 60% | US-25 (uses it for a week), US-24 | O3 |
 | Trip completion | Dismissed alarms followed by a departure and an arrival before start + 2 h | ≥ 70% | US-6 (automatic departure and arrival), US-32 (manual arrival) | O3 |
@@ -549,7 +551,7 @@ in-memory SQLite database, not on the production database. Crashlytics is on in 
 | --- | --- | --- | --- |
 | Alarm rings on the lock screen, in silent mode, offline | UAT cycle 2 steps 27, 29–35: 16 / 16 accepted; alpha S3 completed 4 / 4 (2 with difficulty, A-1) | ✅ in class | Beta O1 |
 | No missed alarms, ring delay p95 ≤ 5 s (N1, N2) | Seven-morning device test (AT-24): the form (`docs/iter5/evidence/alarms.csv`) is empty | ⏳ | Beta O1, AT-24 |
-| Crash ≤ 1%, ANR ≤ 0.5% | No release build in testers' hands yet | ⏳ | Crashlytics, beta |
+| ANR rate < 1%; crashes counted and triaged | No release build in testers' hands yet | ⏳ | Crashlytics, beta |
 | A new user reaches a first alarm alone | Alpha S1 (set an alarm, target 6 min): 4 / 4 unaided; UAT steps 1–15: 30 / 30 accepted | ✅ in class | Beta O2 (median ≤ 10 min) |
 | Usability | Alpha SUS 88.75 (n = 4); UAT satisfaction 4.89 (n = 81) | ✅ | Beta survey |
 | Prep MAE ≤ 12 min (N13) | Offline set: 4.31 global, 4.01 personal (5.1) | ✅ offline | Beta O4 |

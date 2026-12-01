@@ -12,6 +12,7 @@ them changes during or after the beta, the change and its reason are added to
 | --- | --- | --- |
 | 1.0 | 2026-11-26 | First version: objectives, participants, telemetry, AI quality evaluation, feedback and bug handling |
 | 1.1 | 2026-11-26 | Before the beta, following the course's telemetry requirements: crash and ANR rate limits (crash ≤ 1%, ANR ≤ 0.5%), the required metric groups in section 3.0, and response time per feature. The crash-free threshold of 1.0 (≥ 95%) is replaced, see section 8 |
+| 1.2 | 2026-12-01 | Before the beta, after the course clarified its requirements: crashes are reported as counts with their details, not as a rate; the ANR target is below 1%. See section 8 |
 
 ---
 
@@ -70,8 +71,11 @@ ANR reports; problem reports that mention a missed alarm.
 | --- | --- |
 | Missed alarms: alarms that were switched on, not changed or cancelled before their time, and have no `fired` row within 60 s | **0** caused by the app (a missed alarm caused by a force-stop or the phone being off is counted but reported separately) |
 | Ring delay: `fired.occurred_at − alarm_at` | p95 ≤ 5 s (N2) |
-| Crash rate: beta users with at least one crash ÷ daily active beta users, over the beta (Crashlytics) | ≤ 1% |
-| ANR rate: beta users with at least one user-perceived ANR (App Not Responding) ÷ daily active beta users, over the beta (Crashlytics) | ≤ 0.5% |
+| ANR rate: beta users with at least one user-perceived ANR (App Not Responding) ÷ daily active beta users, over the beta (Crashlytics); the number of ANRs is reported with it | < 1% |
+| Crashes: number of crashes and of testers who had one, per app version, each with its stack trace, screen and device (Crashlytics) | reported as counts, no rate claimed; every crash is triaged (section 5.3) and a crash on the alarm screen is S1 |
+
+With a handful of testers, one crash would move a crash rate by many points, so a rate would say
+nothing; crashes are therefore reported as counts with their details, and each one is triaged.
 
 N1 asks for 30 days, which the schedule doesn't allow. As decided on 11-23, the evidence for N1 is
 the seven-morning device test (AT-24) plus the five-day beta, and it is reported as such, not as a
@@ -208,8 +212,8 @@ recorded in section 8.
 
 | Required | Where in this plan |
 | --- | --- |
-| ANR rate below 0.5% and crash rate below 1% | O1 thresholds; Crashlytics rows of 3.2 |
-| Crash reports | Firebase Crashlytics (crashes and ANRs with stack traces, app version and device), section 3.2 and 5.2 |
+| ANR (App Not Responding) rate below 1% | O1 threshold; "ANR rate" row of 3.2 |
+| Crash reports: whether the app crashed, and the details | Firebase Crashlytics (each crash with stack trace, app version and device); "Crashes" row of 3.2, triage in 5.2–5.3. Counted, no crash rate is claimed |
 | Usage count per feature | "Feature usage" rows of 3.2: events added, alarm time changes, alarms rung / snoozed / dismissed, trips recorded, weekly report views, route lookups, problem reports |
 | Response time | "Response time" row of 3.2: p50 / p95 per API endpoint |
 | Team-specific metrics | Missed alarms and ring delay (O1), time to first alarm (O2), trip completion (O3), prep / travel MAE, calibration and on-time rate (O4), LLM summary acceptance (section 4) |
@@ -239,7 +243,7 @@ for the beta.
 | Server error rate | 5xx ÷ all requests, per day and app version | `ApiRequestLog` (`status_code`, `app_version`) | O1, O3 |
 | Response time | p50 and p95 of `duration_ms` per endpoint (`route`) and app version; targets: `POST events` and recompute p95 ≤ 300 ms (N8), `routes/candidates` p95 ≤ 2 s (N9) | `ApiRequestLog` | quality |
 | Feature usage | Requests per feature, per tester and day: events added (`POST events`), event edits, alarm time changes, route candidates and history, weekly report views, calendar import, learning reset, problem reports (`POST support/inquiries`) | `ApiRequestLog` (`route`, `method`) | O3 |
-| Crash rate | Beta users with ≥ 1 crash ÷ daily active beta users; crash-free users as reported by Crashlytics | Firebase Crashlytics, `ApiRequestLog` for active users | O1 |
+| Crashes | Number of crashes and number of testers with ≥ 1 crash, per app version and day; for each crash the screen, stack trace, device and the issue it was filed as. Counts only, no rate | Firebase Crashlytics | O1 |
 | ANR rate | Beta users with ≥ 1 user-perceived ANR ÷ daily active beta users | Firebase Crashlytics (ANR reports), `ApiRequestLog` for active users | O1 |
 | Prep / travel MAE, calibration, on-time rate | Section 1, O4 | `TripObservation`, `PlanRevision`, learned values | O4 |
 | LLM summary acceptance | LLM answers accepted by `check_text` on the first call ÷ calls | `LlmCall` | section 4 |
@@ -446,3 +450,4 @@ objectives and thresholds above are left as they were.
 | Date | Section | Change | Reason |
 | --- | --- | --- | --- |
 | 2026-11-26 | 1 (O1), 3.0, 3.2 | "Crash-free users ≥ 95%" replaced by crash rate ≤ 1% and ANR rate ≤ 0.5%; response time per endpoint and usage per feature listed as their own metrics; section 3.0 added | The course set these telemetry requirements after version 1.0. Changed before the beta started, so no result was seen |
+| 2026-12-01 | 1 (O1), 3.0, 3.2 | Crash rate ≤ 1% removed: crashes are reported as counts with their details. ANR threshold changed from ≤ 0.5% to < 1% | The course clarified that crashes are to be counted, not claimed as a rate, and set the ANR target at below 1%. Changed before the beta started, so no result was seen |
