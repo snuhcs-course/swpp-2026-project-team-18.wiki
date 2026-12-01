@@ -8,6 +8,7 @@
 | 5.1 (draft) | 2026-11-30 | UAT cycle 2 results from the sheet (now section 6.3) and the in-class alpha of 11-30 (section 8.1) |
 | 5.2 (draft) | 2026-11-30 | Responsibilities and schedule (2). Unit and integration results of 11-28 and 11-30 (4.1–4.3). AT-21 offline evaluation and the weekly-summary set (5). UAT cycle 2 scenarios and acceptance criteria, changes since cycle 1, results by scenario, key findings (6.1–6.5). Alpha: reading of the results, changes, unresolved issues with reasons (8.1). New section 9, Telemetry: data collected, metrics and their user stories, evidence against the success criteria |
 | 5.3 (draft) | 2026-12-01 | Section 9: crashes are reported as counts with their details, no crash rate; ANR target below 1% (Beta Testing Plan 1.2) |
+| 5.4 (draft) | 2026-12-01 | Section 9: response time split into server's own time (judged on N8 / N9), external API calls and total time (reported) (Beta Testing Plan 1.3) |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -525,7 +526,9 @@ their output has tester numbers (T1…Tn) only, no ids, names, places or coordin
 | Travel time MAE | Corrected estimate vs raw Kakao, reduction | ≥ 20% (N14) | US-30, US-24 | O4 |
 | Calibration | Promised τ vs observed on-time rate per τ bucket (≥ 3 arrivals) | gap ≤ 0.10 (N15) | US-13 (on-time probability), US-15 (promised rate) | O4 |
 | On-time rate per tester and week | Arrivals on time ÷ arrivals, with the promised τ | reported (AT-31) | US-24, US-15, US-16 (late causes) | O4 |
-| Response time | p95 of `duration_ms` | `POST events` and recompute ≤ 300 ms (N8); `routes/candidates` ≤ 2 s (N9) | US-3, US-48 | quality |
+| Response time: server's own time | p50 / p95 of `duration_ms − upstream_ms` (minus the wait on external APIs) | `POST events` and recompute p95 ≤ 300 ms (N8); `routes/candidates` p95 ≤ 2 s (N9) | US-3, US-48 | quality |
+| Response time: external API calls | p50 / p95 of `upstream_ms` (Kakao, Seoul bus / subway), number of calls, failures and timeouts | reported (outside the team's control) | US-3, US-48 | quality |
+| Response time: total | p50 / p95 of `duration_ms`, the time the user waited | reported | US-3, US-48 | quality |
 | Server error rate | 5xx ÷ requests, per day and app version | reported | US-11 | O1, O3 |
 | LLM summary acceptance | Answers accepted by `check_text` on the first call ÷ calls | ≥ 80% (5.2) | US-27 (weekly summary) | AI |
 
@@ -558,7 +561,7 @@ in-memory SQLite database, not on the production database. Crashlytics is on in 
 | Travel MAE ≥ 20% lower than Kakao (N14) | Offline set: 48.7% lower (5.1) | ✅ offline | Beta O4 |
 | Less slack at the same on-time rate, significantly (AT-21) | 30.8% less slack ✅, sign test p = 0.791 ❌ (5.1) | ❌ offline | — |
 | Calibration gap ≤ 0.10 (N15) | Offline: promised 0.993, delivered 0.933 overall (gap 0.06, not per bucket) | ⏳ | Beta O4 |
-| Response time (N8, N9) | Not yet measured on the shared server (Iteration 5 server not deployed) | ⏳ | `telemetry_daily` on the beta period |
+| Response time (N8, N9), judged on the server's own time | Not yet measured: the external-call time (`upstream_ms`) is requested from the backend (12-01). The 11-30 alpha has total time only, which can't be split | ⏳ | `telemetry_daily` on the beta period; if the split isn't deployed by day 0, total time with a note |
 | Weekly summary quality | Set of 42 cases built; no LLM run (5.2) | ⏳ | `eval_weekly_summary` |
 
 **Collection.** On 12-12 – 12-13, after the last offline uploads and before `ApiRequestLog` is

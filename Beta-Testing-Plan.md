@@ -13,6 +13,7 @@ them changes during or after the beta, the change and its reason are added to
 | 1.0 | 2026-11-26 | First version: objectives, participants, telemetry, AI quality evaluation, feedback and bug handling |
 | 1.1 | 2026-11-26 | Before the beta, following the course's telemetry requirements: crash and ANR rate limits (crash ≤ 1%, ANR ≤ 0.5%), the required metric groups in section 3.0, and response time per feature. The crash-free threshold of 1.0 (≥ 95%) is replaced, see section 8 |
 | 1.2 | 2026-12-01 | Before the beta, after the course clarified its requirements: crashes are reported as counts with their details, not as a rate; the ANR target is below 1%. See section 8 |
+| 1.3 | 2026-12-01 | Before the beta: response time is split into our server's own time (judged against N8 / N9), external API call time (Kakao, Seoul bus / subway; reported only) and the total time the user waited (reported only). Needs one server addition, requested from the backend. See section 8 |
 
 ---
 
@@ -215,15 +216,16 @@ recorded in section 8.
 | ANR (App Not Responding) rate below 1% | O1 threshold; "ANR rate" row of 3.2 |
 | Crash reports: whether the app crashed, and the details | Firebase Crashlytics (each crash with stack trace, app version and device); "Crashes" row of 3.2, triage in 5.2–5.3. Counted, no crash rate is claimed |
 | Usage count per feature | "Feature usage" rows of 3.2: events added, alarm time changes, alarms rung / snoozed / dismissed, trips recorded, weekly report views, route lookups, problem reports |
-| Response time | "Response time" row of 3.2: p50 / p95 per API endpoint |
+| Response time | "Response time" rows of 3.2: p50 / p95 per API endpoint, split into our server's own time (judged), external API call time and total time (both reported) |
 | Team-specific metrics | Missed alarms and ring delay (O1), time to first alarm (O2), trip completion (O3), prep / travel MAE, calibration and on-time rate (O4), LLM summary acceptance (section 4) |
 
 ### 3.1 Principle
 
 The app does not send separate analytics events. Almost every core event is already stored by the
 server as a side effect of normal use, so the beta metrics are **computed from server records**
-(decision S-4, Iteration 4), plus **Firebase Crashlytics** for crashes. No new collection is added
-for the beta.
+(decision S-4, Iteration 4), plus **Firebase Crashlytics** for crashes. One addition is made for the beta, requested from the
+backend: each request log row also records the time spent waiting on external APIs (Kakao, Seoul
+bus / subway) and the number of those calls, so that response time can be split (3.2).
 
 ### 3.2 Metrics
 
@@ -241,7 +243,9 @@ for the beta.
 | Alarm time changes | `PUT events/{id}/alarm/time` and proposal accept / reject requests | `ApiRequestLog` | O3 |
 | Weekly report views | `GET reports/weekly` requests per tester | `ApiRequestLog` | O3 |
 | Server error rate | 5xx ÷ all requests, per day and app version | `ApiRequestLog` (`status_code`, `app_version`) | O1, O3 |
-| Response time | p50 and p95 of `duration_ms` per endpoint (`route`) and app version; targets: `POST events` and recompute p95 ≤ 300 ms (N8), `routes/candidates` p95 ≤ 2 s (N9) | `ApiRequestLog` | quality |
+| Response time: server's own time | `duration_ms − upstream_ms` (time minus the wait on external APIs), p50 and p95 per endpoint (`route`) and app version. Pass / fail applies here: `POST events` and recompute p95 ≤ 300 ms (N8), `routes/candidates` p95 ≤ 2 s (N9) | `ApiRequestLog` (`duration_ms`, `upstream_ms`) | quality |
+| Response time: external API calls | Time spent waiting on Kakao and Seoul bus / subway APIs (`upstream_ms`), p50 and p95 per endpoint, number of calls (`upstream_calls`), failed and timed-out calls. Reported only, no pass / fail: outside the team's control | `ApiRequestLog` (`upstream_ms`, `upstream_calls`) | quality |
+| Response time: total | `duration_ms`, the whole time the user waited, p50 and p95 per endpoint. Reported only | `ApiRequestLog` (`duration_ms`) | quality |
 | Feature usage | Requests per feature, per tester and day: events added (`POST events`), event edits, alarm time changes, route candidates and history, weekly report views, calendar import, learning reset, problem reports (`POST support/inquiries`) | `ApiRequestLog` (`route`, `method`) | O3 |
 | Crashes | Number of crashes and number of testers with ≥ 1 crash, per app version and day; for each crash the screen, stack trace, device and the issue it was filed as. Counts only, no rate | Firebase Crashlytics | O1 |
 | ANR rate | Beta users with ≥ 1 user-perceived ANR ÷ daily active beta users | Firebase Crashlytics (ANR reports), `ApiRequestLog` for active users | O1 |
@@ -259,6 +263,7 @@ be compared before and after.
 | Crashlytics enabled in the release build (A-6), test crash seen in the console | ✅ in the build (`crashlyticsEnabled = true` for release, off for the QA build); console check ⏳ before day 0 | App |
 | **S-4** management command: the daily counts of 3.2 per day and app version | ⏳ to be built | Server |
 | **S-6** management command: the end-of-beta summary (AT-31, O4) | ⏳ to be built | Server |
+| External API call time on each request log (`upstream_ms`, `upstream_calls`) and the split response-time output of `telemetry_daily`. Rows recorded before it is deployed (including the 11-30 alpha) can't be split; if it isn't deployed by day 0, N8 / N9 are judged on total time and the report says so | ⏳ requested 2026-12-01 | Server |
 | Beta cohort list (user ids) and the exclusion of team and QA accounts (`qa-ui-…`, `depcheck_…`) from learning and from every count (N26) | ⏳ | Server |
 | Problem reports delivered to all three team members (`SUPPORT_INBOX_EMAILS`) | ✅ since server 0.21.0 | Server |
 
@@ -451,3 +456,4 @@ objectives and thresholds above are left as they were.
 | --- | --- | --- | --- |
 | 2026-11-26 | 1 (O1), 3.0, 3.2 | "Crash-free users ≥ 95%" replaced by crash rate ≤ 1% and ANR rate ≤ 0.5%; response time per endpoint and usage per feature listed as their own metrics; section 3.0 added | The course set these telemetry requirements after version 1.0. Changed before the beta started, so no result was seen |
 | 2026-12-01 | 1 (O1), 3.0, 3.2 | Crash rate ≤ 1% removed: crashes are reported as counts with their details. ANR threshold changed from ≤ 0.5% to < 1% | The course clarified that crashes are to be counted, not claimed as a rate, and set the ANR target at below 1%. Changed before the beta started, so no result was seen |
+| 2026-12-01 | 3.0, 3.1, 3.2, 3.3 | Response time split in three: our server's own time (`duration_ms − upstream_ms`) is judged against N8 / N9; external API call time (Kakao, Seoul bus / subway) and total time are reported without pass / fail. 3.1 now names the one added field | To tell our server's performance apart from Kakao's latency, which the 11-30 alpha mixed together (`POST events` p95 8,862 ms, `routes/candidates` p95 5,269 ms in total time). Changed before the beta started |
