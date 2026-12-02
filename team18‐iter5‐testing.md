@@ -182,11 +182,33 @@ of N13 and N14 (section 9).
 | Item | Status |
 | --- | --- |
 | Set and command | ✅ committed in `c3ea88f`: `backend/apps/reports/eval/weekly_summary_cases.json`, 42 cases (declared: at least 35), and `python manage.py eval_weekly_summary` |
-| Run against the real LLM | ⏳ not run yet |
-| Human rating of 10 allowed cases by two raters | ⏳ the form (`docs/iter5/evidence/weekly-summary-human-ratings.csv`) is empty |
+| Run against the real LLM | ✅ 2026-12-02, model `openai/gpt-4.1-mini`, `PROMPT_VERSION` 5, commit `c96f481`, one run; 37 allowed weeks, 37 calls, 0 call failures |
+| Human rating of 10 allowed cases by two raters | ✅ 2026-12-02, two raters (8 LLM texts, 2 template fallbacks) |
 
-The thresholds stay as declared (first-call acceptance ≥ 80%, shown summaries passing the checks
-100%, invented numbers 0, mean human rating ≥ 4.0).
+| Metric | Result | Threshold | |
+| --- | --- | --- | --- |
+| First-call acceptance (`check_text`) | 0.676 (25 / 37) | ≥ 0.8 | ❌ |
+| Shown summaries passing the checks or the template | 1.000 | 1.0 | ✅ |
+| Invented numbers | 0 | 0 | ✅ |
+| Template without an LLM call for not-allowed weeks | 1.000 | 1.0 | ✅ |
+| Mean human rating | **4.1** (rater 1: 4.7, rater 2: 3.5; n = 20) | ≥ 4.0 | ✅ |
+
+**Rejections (12, the template was shown instead).** `not_haeyo` 6 (endings such as "…했답니다"),
+`number_word` 6 ("한 번", "네 번", including "한 번도").
+
+**What the raters found** (not caught by the automatic checks):
+
+- A wrong number: edge-03 says "평균 6분 늦었어요", but its only late arrival was 4 minutes; the 6 is
+  the mean of the lateness cause. late-01 words the same field as the mean lateness of all late days.
+- With a single late arrival, texts still say "가장 많이", "최대", "주된", "평균".
+- The template fallback reads awkwardly at the extremes ("5번 중 0번", "3번에서 3번").
+- Weeks with few or missing records are judged too firmly (miss-01 "목표 달성" with 3 of 6
+  recorded; thin-01 mentions an alarm count that the facts do not support as a highlight).
+- Suggestions could say what the app will do (e.g. "○분 더 일찍 깨워 드릴게요").
+
+**Decision.** This run is the record for `PROMPT_VERSION` 5. The thresholds and the set stay as
+declared. A prompt revision for the points above is run as `PROMPT_VERSION` 6 on the same set and
+reported next to this one. Ratings: `docs/iter5/evidence/weekly-summary-human-ratings.csv`.
 
 ---
 
