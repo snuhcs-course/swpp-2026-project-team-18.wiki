@@ -10,6 +10,7 @@
 | 5.3 (draft) | 2026-12-01 | Section 9: crashes are reported as counts with their details, no crash rate; ANR target below 1% (Beta Testing Plan 1.2) |
 | 5.4 (draft) | 2026-12-01 | Section 9: response time split into server's own time (judged on N8 / N9), external API calls and total time (reported) (Beta Testing Plan 1.3) |
 | 5.5 (draft) | 2026-12-03 | Section 5.2: results of `PROMPT_VERSION` 5 (12-02) and the `PROMPT_VERSION` 6 run and first rating (5.2.1) |
+| 5.6 (draft) | 2026-12-03 | Alpha follow-up (8.1): the issues fixed in app 0.19.0 (versionCode 20) and server 0.23.0 with their commits and checks, the alpha build, the unresolved issues. Backend coverage of `main` (4.1) and the app suites of 12-02 (4.2). Heuristic-evaluation items left from Iteration 4 (7) |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -71,7 +72,8 @@ target).
 | App — ViewModel | 30% | **32.6% ✅** (1,311 / 4,017) | 7.3% ⚠️ |
 | App — View | 15% on a device | 11.3% on the JVM; device report ⏳ | 34.3% on a device |
 | App — Platform | 30% | **43.1% ✅** (1,061 / 2,461) | 13.2% ⚠️ |
-| Backend — Computation, API | 90%, 85% | ⏳ | 95.6%, 96.2% |
+| Backend — Computation | 90% | **95.6% ✅** (4,198 / 4,389 statements; `main` `fc9021e`, 12-03) | 95.6% |
+| Backend — API | 85% | **96.4% ✅** (6,388 / 6,627; same run) | 96.2% |
 
 ### 4.2 Tests run
 
@@ -84,6 +86,11 @@ target).
 | Signed release build | `assembleRelease` and `lintVitalRelease` succeeded, APK v2 signature verified | — |
 | End-to-end against a throwaway local server with a real Kakao key (11-29) | — | `run_local_suite.py` 8 passed; `qa/e2e-iter5` 64 passed, 1 failed (no social-login key on the local server) |
 
+After the alpha fixes, app 0.19.0 (versionCode 20, `front-iter5`, 12-02; `docs/iter5/alpha-feedback-app.md`):
+JVM tests **1,945 passed**, lint 0 errors, **134 device tests** without a server passed on an
+emulator (1 skipped), including `AlarmRingDeviceTest`, which fires a real `AlarmManager` alarm with
+the full-screen permission blocked and the screen off.
+
 ### 4.3 Coverage against targets
 
 The two layers below target in Iteration 4 now meet it: ViewModel 7.3% → 32.6% and Platform
@@ -91,8 +98,12 @@ The two layers below target in Iteration 4 now meet it: ViewModel 7.3% → 32.6%
 repositories behind interfaces (`AppContainer`, 0.17.0 `3ad4929`), so the view models are tested
 with fake repositories. Platform rose with new JVM tests of the platform packages (on 11-28: `alarm`
 36.4%, `background` 41.0%, `sensing` 42.3%, `reminder` 50.3%).
-View is still measured on the JVM only (11.3%); the device measurement and the backend coverage of
-the merged code are ⏳.
+View is still measured on the JVM only (11.3%); the device measurement is ⏳.
+
+Backend coverage was measured for this page on `main` `fc9021e` (12-03, server 0.23.0) with
+`python -m pytest --cov --cov-report=json` and `scripts/coverage_summary.py`, in-memory SQLite:
+**3,086 passed**, 0 failed, in 100 s. Total 96.1% (10,773 / 11,206 statements; `support`, shown as
+"Other" by the script, 98.4%). The lowest apps are `routing` 92.9% and `routines` 94.3%.
 
 ### 4.4 End-to-end check against the shared server (2026-11-22)
 
@@ -435,7 +446,20 @@ in the beta (O2, section 9).
 
 ## 7. Heuristic Evaluation — Remaining Items
 
-⏳ H2-1, H2-3, H2-4, H2-6, H2-7, H2-10 from [Testing, Iteration 4, section 7.2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter4%E2%80%90testing).
+The items left open in [Testing, Iteration 4, section 7.2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter4%E2%80%90testing),
+checked against the code on `main` `fc9021e` (12-03).
+
+| Theme | Left in Iteration 4 | Iteration 5 | Status |
+| --- | --- | --- | --- |
+| H2-1 Wording | About 4 sentence-like lines, about 57 short labels and the τ symbol | No user-facing string in the app contains τ any more. The server's own and framework error messages are in 해요체 with a test that scans them (P28). The 51 places under 12 sp were raised to 12 sp (`894785f`). Short state labels ending in ~음 / ~됨 remain ("기록 없음" 8 places, "측정 안 됨" 6, "계획 없음", "늦음" …) | 🚧 labels left; they are short tags, not sentences |
+| H2-3 Confirming the alarm | Confirming again after a recompute was not designed | Home and the alarm screen offer "이 알람 확인" for a computed future alarm the server reports as unconfirmed; it disappears once confirmed (`0f8f2ef`, `2994464`). In 0.19.0 it sits inside the alarm card (`b1a4641`) | ✅ |
+| H2-4 Help | One help answer named a renamed button | The risk-level FAQ was rewritten with the quick-pick names (`cb33731`) | ✅ |
+| H2-6 Button levels | Primary and secondary buttons not consistent app-wide | Confirm, save and edit actions are pinned outside the scroll area as the one primary action (`0f8f2ef`); the alarm detail uses four equal tiles instead of three stacked buttons (`b1a4641`). No separate app-wide audit was made | 🚧 |
+| H2-7 Back | The predictive-back preview | Not done (`enableOnBackInvokedCallback` is not set). Back inside setup and the first-run guide still skips forward or closes the guide (section 6.5) | ❌ low priority (P3) |
+| H2-10 Route choice | A legend for the route bar | The route confirm button is pinned and always visible (`0f8f2ef`); extra transit routes are under "더 보기" (`0afdea0`). No legend for the bar | 🚧 |
+
+The onboarding back path, which UAT cycle 2 also raised (section 6.4),
+is the one usability item still open before the beta ⏳.
 
 ---
 
@@ -449,7 +473,8 @@ the app, signed up and set their home ("setup finished before testing": yes for 
 five scenarios taken from the UAT stories (*Alpha Testing Sheet - Team 18*, "Team Info" tab), then
 filled in the System Usability Scale (SUS) and three open questions. For each scenario the sheet
 records completion (success unaided / with difficulty / failed), where the tester got stuck, and
-free comments. Build: ⏳ version and commit. Shared server: 0.22.0 (`back-iter5` not deployed).
+free comments. Build: app 0.18.0 (versionCode 19) from `main` `38b3a69`, the merged Iteration 5
+code of 11-30, with the server of the same commit (version string 0.22.0) (`docs/iter5/alpha-feedback-server.md`).
 
 | ID | Scenario | Target | UAT story |
 | --- | --- | --- | --- |
@@ -490,26 +515,45 @@ breakdown.
 
 **Issues found, changes and status.** Severity uses the UAT scale (1 severe … 4 minor). The team
 rated and decided them at the meeting of 11-30 ([Nov 30 meeting log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Nov-30-Meeting-Log):
-"important" → 2, "minor" → 3 or 4). No code has changed since the alpha (the latest commit on any
-branch is `38b3a69`, 11-30 09:42), so every change below is decided and not built yet; the beta
-build of 12-07 is the target, and the beta is where its result is checked.
+"important" → 2, "minor" → 3 or 4). The changes were built on 12-01 and 12-02: server 0.23.0
+(`c96f481`, 12-01; `docs/iter5/alpha-feedback-server.md`) and app 0.19.0, versionCode 20
+(`19bd1ba`, 12-02; `docs/iter5/alpha-feedback-app.md`), merged into `main` (`58cd5f8`, 12-03). The
+changed screens are drawn in Figma (*Iteration 5 · 알파 피드백 · 2026-12-02*). The server change is
+additive: an 0.18.0 app keeps working against 0.23.0, and the app sends the new `scope` only to a
+server of 0.23.0 or later.
 
-| # | Issue (scenario; testers) | Severity | Change decided | Status (11-30) | How the result is checked |
+| # | Issue (scenario; testers) | Severity | Change made | Commits | Status (12-03) |
 | --- | --- | --- | --- | --- | --- |
-| A-1 | The alarm did not show on the lock screen until the tester turned on the full-screen notification setting (S3; 01, 03) | 2 | Ask for the full-screen permission during setup, allowed by default | ⏳ to build | Beta O1: missed alarms = 0, ring delay p95 ≤ 5 s |
-| A-2 | The tester's usual route is not among the candidates, and there is no way to set it (S1; 01, 03) | 2 | Show every transit option the route API returns | ⏳ to build | Beta survey; route changes per trip (`TripReroute`) |
-| A-3 | Changing the alarm time of a repeating event changes only that day (S2; 01) | 2 | Ask whether to change only this alarm or all alarms of the event | ⏳ to build | Device test; beta |
-| A-4 | The three large buttons at the bottom of the alarm screen cover the content (S2; 03) | 2 | Four smaller buttons including 일정 수정 (edit event); the two bottom buttons removed | ⏳ to build | Device test at 1.5× text |
-| A-5 | The app focuses on waking up, not on when to leave (S5; 03) | 2 | Ring again when leaving now would be late even without the buffer (travel time only) | ⏳ to build | Device test; beta O3 trip completion ≥ 70% |
-| A-6 | Routine items that are not daily (exercise, breakfast) must be unchecked on every new event (Q3; 02) | 3 | Choose weekdays per routine item | ⏳ to build | Device test |
-| A-7 | The large time on the ringing screen is not the alarm time (S1; 03) | 3 | Show the ringing time large | ⏳ to build | Device test |
-| A-8 | The calendar-link check mark looks broken (S1; 01) | 4 | UI fix | ⏳ to build | Screenshot check |
-| A-9 | The "왜 오전 ○:○○인가요?" boxes change size and position with longer text (S2; 03) | 4 | Fixed box size | ⏳ to build | Device test at 1.5× text |
-| A-10 | Kakao login does not work (setup; 02) | ⏳ | ⏳ not decided | Open | — |
-| A-11 | A "매일" (every day) option for repeat (S1; 01, 03) | 4 | ⏳ not decided | Open | — |
-| A-12 | Travel time does not reflect morning traffic (Q1; 02) | ⏳ | ⏳ not decided | Open, explained below | Beta O4: travel MAE vs raw Kakao |
-| A-13 | Alarms without a route, set by clock time (naps, cooking) (Q3; 01; S3; 03) | ⏳ | ⏳ not decided | Open, explained below | — |
-| A-14 | Link with the built-in alarm app (Q3; 03); choose an alarm sound (01) | — | Not planned (dropped at the 11-30 meeting) | Won't fix | — |
+| A-1 | The alarm did not show on the lock screen until the tester turned on the full-screen notification setting (S3; 01, 03) | 2 | (1) The sound now comes from a foreground service, not from the alarm screen, so the alarm rings even without the full-screen permission and can be stopped from its notification ("끄기", "5분 뒤 다시"). (2) The permission is asked in the first-run permission step, with a Home banner "잠금 화면에 알람이 뜨지 않아요 [켜기]" and an explanation in Me › 알림·권한. Android does not let an app grant it itself, so the app opens the setting | `03e9423`, `7411b6a`, `70b2dbf`, `4e36c22` | ✅ built; emulator: with the permission blocked and the screen off, a real `AlarmManager` alarm rang on the alarm stream and stopped from the notification. On a phone with a PIN lock ⏳ |
+| A-2 | The tester's usual route is not among the candidates (S1; 01, 03) | 2 | Server: no cap on transit candidates; everything in the one Kakao response is returned, and routes beyond the 7 main ones or much slower are marked `extra`. App: the main routes as before, the others under "더 보기 (N개)"; an `extra` route never becomes the default | `d154711`, `a23eeed`, `06c24ef`, `0afdea0` | ✅ built; against `38b3a69` the order, badges and recommendation of the main routes were identical on 9,000 random inputs |
+| A-3 | Changing the alarm time of a repeating event changes only that day (S2; 01) | 2 | Setting or resetting the alarm time of a repeating event asks "이 일정만 / 이후 일정 모두"; "following" keeps the same lead before the start for later occurrences (`PUT/DELETE …/alarm/time` `scope`) | `e343f67`, `7404f53` | ✅ built (`test_recurrence_alarm_time.py`) |
+| A-4 | The three large buttons at the bottom of the alarm screen cover the content (S2; 03) | 2 | No pinned bottom buttons on the alarm detail; four tiles: 일정 수정 · 준비 항목 · 안 가요 · 일정 삭제. "시각 바꾸기" sits next to the time | `b1a4641` | ✅ built |
+| A-5 | The app focuses on waking up, not on when to leave (S5; 03) | 2 | The server gives `last_depart_at` = start − expected travel (no buffer, no τ quantile). The phone sets a second alarm there; if there is no departure, arrival or "안 가요" by then it rings "지금 나가도 늦어요" (logged as `late_fired`, kept out of prep learning) | `4266eb4`, `f74c9d8`, `2491d60` | ✅ built; with a real 0.23.0 plan on a phone ⏳ |
+| A-6 | Routine items that are not daily must be unchecked on every new event (Q3; 02) | 3 | Weekdays per routine block (매일 · 평일 · 주말 or single days); a block is included by default only on its weekdays | `e4aab61`, `3c0aced` | ✅ built |
+| A-7 | The large time on the ringing screen is not the alarm time (S1; 03) | 3 | The time this alarm actually rang is shown large (the snoozed time after a snooze) | `a32e1c6` | ✅ built |
+| A-8 | The calendar-link check mark looks broken (S1; 01) | 4 | A drawn check centred in the box instead of the "✓" glyph, in all 8 check boxes | `b9f3a2f` | ✅ built |
+| A-9 | The "왜 오전 ○:○○인가요?" boxes change size and position with longer text (S2; 03) | 4 | Fixed box width and height; the screen's content stops widening at 600 dp | `b1a4641` | ✅ built |
+| A-9b | Found while fixing: the hour wheel crossing 11↔12 did not flip AM/PM | 4 | AM/PM follows the hour wheel, midnight included | `3c25f6a` | ✅ built |
+| A-10 | Kakao login does not work (setup; 02) | ⏳ | Not investigated | — | Open, explained below |
+| A-11 | A "매일" (every day) option for repeat (S1; 01, 03) | 4 | Not changed for events (routine blocks got 매일 · 평일 · 주말 in A-6) | — | Open, explained below |
+| A-12 | Travel time does not reflect morning traffic (Q1; 02) | ⏳ | Not changed | — | Open, explained below |
+| A-13 | Alarms without a route, set by clock time (naps, cooking) (Q3; 01; S3; 03) | ⏳ | Not changed | — | Out of scope, explained below |
+| A-14 | Link with the built-in alarm app (Q3; 03); choose an alarm sound (01) | — | Not planned (dropped at the 11-30 meeting) | — | Won't fix |
+
+**Results of the changes.** Severity-2 issues: 5 of 5 built. Severity 3–4: 4 of 5 built (A-11
+open), plus one found while fixing. App 0.19.0 on 12-02: JVM tests 1,945 passed, lint 0 errors,
+134 device tests without a server passed on an emulator (1 skipped). While drawing the changes in
+Figma the team also fixed the "지금 나가도 늦어요" headline breaking inside a word and four touch
+areas under 48 dp (`07cd96a`). Not yet checked on a phone: the notification buttons under a PIN
+lock, starting the trip record after "끄기" with location set to "while using the app", and the
+late alarm with a real 0.23.0 plan ⏳. Whether the changes work for users is measured in the beta
+(O1 missed alarms and ring delay for A-1, A-5; the final survey for A-2, A-4).
+
+Remaining limits of the changes, decided by the team: the late alarm rings separately only when
+`last_depart_at` is at least 1 minute after the wake-up alarm (otherwise the wake-up alarm says
+"지금 나가도 늦을 수 있어요"); it only sees departures recorded on this phone, so with location
+off it can ring after the user has left; the routine weekdays don't yet affect the GPS-learned
+prep time, which pools all mornings.
 
 **Unresolved issues and why.**
 
@@ -518,8 +562,8 @@ build of 12-07 is the target, and the beta is where its result is checked.
   signing key of the build the tester installed is not registered with Kakao. Until it is found,
   beta testers should be told to sign up by email ⏳.
 - **A-11 "매일".** Repeat is chosen by weekday chips, so every day is possible by selecting all
-  seven; only a one-tap shortcut is missing. Minor; to be decided with A-6, which touches the same
-  weekday picker.
+  seven; only a one-tap shortcut is missing (severity 4). The routine weekday picker of A-6 has
+  매일 · 평일 · 주말 shortcuts; the event repeat picker does not yet.
 - **A-12 Morning traffic.** The raw travel time comes from the Kakao route lookup made when the
   event is added. The server then multiplies it by a learned time-of-day factor per hour and day
   type (`planning/estimators.py`, `_time_factor`), but that factor starts at 1.0 and only moves
