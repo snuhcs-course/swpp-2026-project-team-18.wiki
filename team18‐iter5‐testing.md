@@ -10,7 +10,7 @@
 | 5.3 (draft) | 2026-12-01 | Section 9: crashes are reported as counts with their details, no crash rate; ANR target below 1% (Beta Testing Plan 1.2) |
 | 5.4 (draft) | 2026-12-01 | Section 9: response time split into server's own time (judged on N8 / N9), external API calls and total time (reported) (Beta Testing Plan 1.3) |
 | 5.5 (draft) | 2026-12-03 | Section 5.2: results of `PROMPT_VERSION` 5 (12-02) and the `PROMPT_VERSION` 6 run and first rating (5.2.1) |
-| 5.6 (draft) | 2026-12-03 | Alpha follow-up (8.1): the issues fixed in app 0.19.0 (versionCode 20) and server 0.23.0 with their commits and checks, the alpha build, the unresolved issues. Backend coverage of `main` (4.1) and the app suites of 12-02 (4.2). Heuristic-evaluation items left from Iteration 4 (7). 6.3: tester 1's step-2 comment corrected to the sheet's text |
+| 5.6 (draft) | 2026-12-03 | Alpha follow-up (8.1): the issues fixed in app 0.19.0 (versionCode 20) and server 0.23.0 with their commits and checks, the alpha build, the unresolved issues. Backend coverage of `main` (4.1) and the app suites of 12-02 (4.2). Heuristic-evaluation items left from Iteration 4 (7). 6.3: tester 1's step-2 comment corrected to the sheet's text. 8.1: A-10 and A-12 resolved, A-11 won't fix, A-13 out of scope (team, 12-03) |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -534,14 +534,14 @@ server of 0.23.0 or later.
 | A-8 | The calendar-link check mark looks broken (S1; 01) | 4 | A drawn check centred in the box instead of the "✓" glyph, in all 8 check boxes | `b9f3a2f` | ✅ built |
 | A-9 | The "왜 오전 ○:○○인가요?" boxes change size and position with longer text (S2; 03) | 4 | Fixed box width and height; the screen's content stops widening at 600 dp | `b1a4641` | ✅ built |
 | A-9b | Found while fixing: the hour wheel crossing 11↔12 did not flip AM/PM | 4 | AM/PM follows the hour wheel, midnight included | `3c25f6a` | ✅ built |
-| A-10 | Kakao login does not work (setup; 02) | ⏳ | Not investigated | — | Open, explained below |
-| A-11 | A "매일" (every day) option for repeat (S1; 01, 03) | 4 | Not changed for events (routine blocks got 매일 · 평일 · 주말 in A-6) | — | Open, explained below |
-| A-12 | Travel time does not reflect morning traffic (Q1; 02) | ⏳ | Not changed | — | Open, explained below |
-| A-13 | Alarms without a route, set by clock time (naps, cooking) (Q3; 01; S3; 03) | ⏳ | Not changed | — | Out of scope, explained below |
+| A-10 | Kakao login does not work (setup; 02) | ⏳ | Fixed by the team on 12-03 | — | ✅ resolved (12-03) |
+| A-11 | A "매일" (every day) option for repeat (S1; 01, 03) | 4 | Not changed for events (routine blocks got 매일 · 평일 · 주말 in A-6) | — | Won't fix (team decision, 12-03), explained below |
+| A-12 | Travel time does not reflect morning traffic (Q1; 02) | ⏳ | Covered by the learned time-of-day travel factor | — | ✅ resolved (12-03), explained below |
+| A-13 | Alarms without a route, set by clock time (naps, cooking) (Q3; 01; S3; 03) | ⏳ | Not changed | — | Out of scope for the beta (team decision, 12-03) |
 | A-14 | Link with the built-in alarm app (Q3; 03); choose an alarm sound (01) | — | Not planned (dropped at the 11-30 meeting) | — | Won't fix |
 
 **Results of the changes.** Severity-2 issues: 5 of 5 built. Severity 3–4: 4 of 5 built (A-11
-open), plus one found while fixing. App 0.19.0 on 12-02: JVM tests 1,945 passed, lint 0 errors,
+won't fix), plus one found while fixing. App 0.19.0 on 12-02: JVM tests 1,945 passed, lint 0 errors,
 134 device tests without a server passed on an emulator (1 skipped). While drawing the changes in
 Figma the team also fixed the "지금 나가도 늦어요" headline breaking inside a word and four touch
 areas under 48 dp (`07cd96a`). Not yet checked on a phone: the notification buttons under a PIN
@@ -555,24 +555,23 @@ Remaining limits of the changes, decided by the team: the late alarm rings separ
 off it can ring after the user has left; the routine weekdays don't yet affect the GPS-learned
 prep time, which pools all mornings.
 
-**Unresolved issues and why.**
+**Issues not built and why** (status decided by the team on 12-03).
 
 - **A-10 Kakao login.** The tester finished setup before the session another way, so it did not
-  block the test. The cause has not been investigated yet. One candidate, not checked, is that the
-  signing key of the build the tester installed is not registered with Kakao. Until it is found,
-  beta testers should be told to sign up by email ⏳.
+  block the test. The team fixed it on 12-03; Kakao sign-in is checked again on the beta build.
 - **A-11 "매일".** Repeat is chosen by weekday chips, so every day is possible by selecting all
   seven; only a one-tap shortcut is missing (severity 4). The routine weekday picker of A-6 has
-  매일 · 평일 · 주말 shortcuts; the event repeat picker does not yet.
+  매일 · 평일 · 주말 shortcuts. The team decided not to add them to the event repeat picker.
 - **A-12 Morning traffic.** The raw travel time comes from the Kakao route lookup made when the
   event is added. The server then multiplies it by a learned time-of-day factor per hour and day
   type (`planning/estimators.py`, `_time_factor`), but that factor starts at 1.0 and only moves
   with recorded trips, so a new user's first mornings use the lookup-time minutes. The beta
-  measures how much the learned correction closes the gap (N14, section 9); a departure-time
-  lookup is a possible follow-up if it does not.
+  measures how much the learned correction closes the gap (N14, section 9). The team treats A-12
+  as resolved by this correction; a departure-time lookup is a follow-up only if the beta shows it
+  does not close the gap.
 - **A-13 Alarms without a route.** The product is an alarm computed backwards from an arrival
   (prep + travel + margin); a plain clock alarm is what the built-in app already does, and it
-  would add a second alarm model to the scheduler. Not decided; it is out of scope for the beta.
+  would add a second alarm model to the scheduler. The team decided it is out of scope for the beta.
 - **A-14 Built-in alarm app and alarm sound.** Dropped at the meeting. Android lets an app hand an
   alarm to the clock app (`AlarmClock.ACTION_SET_ALARM`) but not read or manage that app's alarms,
   so a real link is not possible; at most JustInTime could send its alarm time there. Choosing a
