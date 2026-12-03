@@ -19,6 +19,7 @@
 | 4.2 | 2026-11-20 | Iteration 4 final: `main` `9496202`. The three app-only commits after `16b232e` (`0a15bc5`, `17816cd`, `0b3d308`; app still 0.15.1, server unchanged) are described in section 2.2.1, "Added or changed in 4.2": the token refresh on its own OkHttp dispatcher (also under Concurrency), a problem-report entry reusing the contact sheet (`Inquiry.Source`), system back that follows the on-screen ‹ (`SystemBack`, `AuthViewModel.SystemBack`), an alarm screen that hands over to a second alarm (`AlarmHandover`), a retry card on ④ (`AlarmDecisionRules`), add-sheet endpoint rules (`AddEndpoints`), code-point text limits (`TextLimit`), measured text widths (`TextWidth`), `NavState.push` and `close`, one server probability for the time that rings (the alarm-time sheet no longer reads the distribution, 2.2.5 and 2.2.6) and the release signing config; 2.3 gives `HomeViewModel`'s size and direct `ApiClient` calls at `9496202` |
 | 4.3 | 2026-11-20 | Server 0.22.0 on `back-iter4` (`0a66637`; 14 commits by Park Junha on top of `main` `1179ab8`), **not merged or deployed**: `main` and the shared server stay at 0.21.0, and the merge and deployment are planned after UAT cycle 2 (11-23). Described as such in 2.2.2 (new modules `planning/on_time.py` and `routing/timing.py`), 2.2.4 (migration `planning 0015_alarm_probability_precise`: four nullable decimal probability columns on `AlarmPlan`), 2.2.5 (new fields and `routes/candidates?arrive_by=`) and 2.2.6 (one on-time probability formula, never 100%; the prep minutes of the time that rings; the AI summary for thin and unfinished weeks and one record count for the summary and the verdict; the default route from the last trip from the same origin). Nothing else changed |
 | 5.0 (draft) | 2026-11-30 | Iteration 5, checked against `main` `38b3a69` (app 0.18.0, server changes merged but not deployed). Section 2.3 Design Patterns written: Strategy (prep-time sources), Chain of Responsibility (alarm plan computation), Factory (faster-route alternative), Repository and dependency injection with Observer (app feature ViewModels), each with where, why, alternatives, roles, code and benefits, and the outcome of the refactoring planned in 4.0.2. New 2.2.9 lists the other Iteration 5 changes; sections 2.1–2.2.8 still describe 4.3 |
+| 5.0.1 (draft) | 2026-12-03 | Weekly summary: `PROMPT_VERSION` 6 (`fc9021e`), prompt rules 10–12 and the template changes |
 
 ---
 
@@ -1838,6 +1839,13 @@ pass → store and return (llm);  fail → template, outcome recorded
 - Back-off after a failure: 10 min for a timeout, network error, 429 or 5xx; 60 min for a
   bad base URL or another 4xx. A sentence that failed the check isn't requested again until
   the figures change.
+- `PROMPT_VERSION` 6 (`main` `fc9021e`, 12-03), after the human rating of 12-02: the prompt forbids
+  "~답니다 / ~랍니다 / ~네요" and spelled counts, defines `top_cause_mean_min` as the step's overrun (not
+  minutes late), and adds rule 10 (one late arrival or an all-late week), rule 11 (no verdict on the
+  target when half or more of the events have no arrival) and rule 12 (no praise, nothing outside the
+  facts). The template says "N번 모두 정시 / 모두 늦어", hedges a half-unrecorded week, and names the
+  minutes when every late arrival was a travel overrun. `FACT_KEYS` and `check_text` are unchanged;
+  stored sentences are written again (Testing, Iteration 5, 5.2.1).
 - Changing the prompt bumps `PROMPT_VERSION`, which changes the hash and regenerates
   stored sentences.
 - `manage.py probe_report_summary` sends one sample request and prints the model, host,

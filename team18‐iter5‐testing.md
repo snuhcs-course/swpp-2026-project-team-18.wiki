@@ -9,6 +9,7 @@
 | 5.2 (draft) | 2026-11-30 | Responsibilities and schedule (2). Unit and integration results of 11-28 and 11-30 (4.1–4.3). AT-21 offline evaluation and the weekly-summary set (5). UAT cycle 2 scenarios and acceptance criteria, changes since cycle 1, results by scenario, key findings (6.1–6.5). Alpha: reading of the results, changes, unresolved issues with reasons (8.1). New section 9, Telemetry: data collected, metrics and their user stories, evidence against the success criteria |
 | 5.3 (draft) | 2026-12-01 | Section 9: crashes are reported as counts with their details, no crash rate; ANR target below 1% (Beta Testing Plan 1.2) |
 | 5.4 (draft) | 2026-12-01 | Section 9: response time split into server's own time (judged on N8 / N9), external API calls and total time (reported) (Beta Testing Plan 1.3) |
+| 5.5 (draft) | 2026-12-03 | Section 5.2: results of `PROMPT_VERSION` 5 (12-02) and the `PROMPT_VERSION` 6 run and first rating (5.2.1) |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -209,6 +210,47 @@ of N13 and N14 (section 9).
 **Decision.** This run is the record for `PROMPT_VERSION` 5. The thresholds and the set stay as
 declared. A prompt revision for the points above is run as `PROMPT_VERSION` 6 on the same set and
 reported next to this one. Ratings: `docs/iter5/evidence/weekly-summary-human-ratings.csv`.
+
+#### 5.2.1 `PROMPT_VERSION` 6 (2026-12-03)
+
+**What changed** (`backend/apps/reports/summary.py`, commit `fc9021e`, from the findings above; the set,
+`check_text` and the thresholds are unchanged):
+
+- Prompt: no "~답니다", "~랍니다", "~네요" endings; counts as digits ("1번", never "한 번");
+  `top_cause_mean_min` defined as how much longer that step took than planned, not minutes late;
+  rule 10, one late arrival is told without "평균 / 최대 / 주된", and an all-late week as "모두 늦었어요";
+  rule 11, when half or more of the events have no arrival, no verdict on the target; rule 12, no praise
+  and nothing that is not in the facts.
+- Template: "N번 모두 정시 / 모두 늦어" instead of "N번 중 N번 / 0번"; a week with half or more
+  unrecorded says the rate is uncertain; a one-arrival thin week has its own sentence; when every late
+  arrival was a travel overrun of 3 min or more on average, the suggestion names the minutes.
+
+**Run.** 2026-12-03, model `openai/gpt-4.1-mini`, `PROMPT_VERSION` 6, the same 42-case set, one run
+(on `1425722` with the change applied; the change was then committed as `fc9021e`); 37 allowed weeks,
+37 calls, 0 call failures.
+
+| Metric | v5 (`c96f481`) | v6 | Threshold | v6 |
+| --- | --- | --- | --- | --- |
+| First-call acceptance (`check_text`) | 0.676 (25 / 37) | **0.892 (33 / 37)** | ≥ 0.8 | ✅ |
+| Shown summaries passing the checks or the template | 1.000 | 1.000 | 1.0 | ✅ |
+| Invented numbers | 0 | 0 | 0 | ✅ |
+| Template without an LLM call for not-allowed weeks | 1.000 | 1.000 | 1.0 | ✅ |
+| Mean human rating (same 10 cases, two raters) | 4.1 | rater 1: 4.8; rater 2 ⏳ | ≥ 4.0 | ⏳ |
+
+**Rejections (4).** `number_word` 3 ("한 번도", which the prompt forbids: ord-02, late-05, buf-01),
+`not_haeyo` 1 ("없었답니다", ord-08).
+
+**Still not caught by the automatic checks** (read from the 37 texts):
+
+- A median written as a mean (bound-02, edge-01) and a field name shown as is (ord-10,
+  `median_slack_min`).
+- miss-01 says the 90% target was exceeded with 3 of 6 recorded, against rule 11.
+- edge-03 calls arrival records "출발 기록"; ord-03 and buf-04 compare with "평소" instead of the plan.
+- Rater 1 gave 4 to ord-03 and late-01: the suggestion still does not say how the app will change the
+  alarm. Not added in v6, because the alarm moves with the learned estimates by an amount the summary
+  cannot promise.
+
+Ratings: `weekly-summary-rating-v6.csv` (project files), to be committed with rater 2's scores.
 
 ---
 
