@@ -10,7 +10,7 @@
 | 5.3 (draft) | 2026-12-01 | Section 9: crashes are reported as counts with their details, no crash rate; ANR target below 1% (Beta Testing Plan 1.2) |
 | 5.4 (draft) | 2026-12-01 | Section 9: response time split into server's own time (judged on N8 / N9), external API calls and total time (reported) (Beta Testing Plan 1.3) |
 | 5.5 (draft) | 2026-12-03 | Section 5.2: results of `PROMPT_VERSION` 5 (12-02) and the `PROMPT_VERSION` 6 run and first rating (5.2.1) |
-| 5.6 (draft) | 2026-12-03 | Alpha follow-up (8.1): the issues fixed in app 0.19.0 (versionCode 20) and server 0.23.0 with their commits and checks, the alpha build, the unresolved issues. Backend coverage of `main` (4.1) and the app suites of 12-02 (4.2). Heuristic-evaluation items left from Iteration 4 (7). 6.3: tester 1's step-2 comment corrected to the sheet's text. 8.1: A-10 and A-12 resolved, A-11 won't fix, A-13 out of scope (team, 12-03) |
+| 5.6 (draft) | 2026-12-03 | Alpha follow-up (8.1): the issues fixed in app 0.19.0 (versionCode 20) and server 0.23.0 with their commits and checks, the alpha build, the unresolved issues. Backend coverage of `main` (4.1) and the app suites of 12-02 (4.2). Heuristic-evaluation items left from Iteration 4 (7). 6.3: tester 1's step-2 comment corrected to the sheet's text. 8.1: A-10 and A-12 resolved, A-11 won't fix, A-13 out of scope (team, 12-03). 4.1, 4.3: View coverage on a device, 50.7% |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -70,7 +70,7 @@ target).
 | App — Model: Domain | 80% | 97.5% ✅ (1,824 / 1,871 lines) | 97.5% |
 | App — Model: Data | 60% | 73.5% ✅ (2,871 / 3,907) | 71.3% |
 | App — ViewModel | 30% | **32.6% ✅** (1,311 / 4,017) | 7.3% ⚠️ |
-| App — View | 15% on a device | 11.3% on the JVM; device report ⏳ | 34.3% on a device |
+| App — View | 15% on a device | **50.7% ✅ on a device** (7,241 / 14,285; `main` `fc9021e`, 12-03); 11.3% on the JVM (11-28) | 34.3% on a device |
 | App — Platform | 30% | **43.1% ✅** (1,061 / 2,461) | 13.2% ⚠️ |
 | Backend — Computation | 90% | **95.6% ✅** (4,198 / 4,389 statements; `main` `fc9021e`, 12-03) | 95.6% |
 | Backend — API | 85% | **96.4% ✅** (6,388 / 6,627; same run) | 96.2% |
@@ -98,7 +98,13 @@ The two layers below target in Iteration 4 now meet it: ViewModel 7.3% → 32.6%
 repositories behind interfaces (`AppContainer`, 0.17.0 `3ad4929`), so the view models are tested
 with fake repositories. Platform rose with new JVM tests of the platform packages (on 11-28: `alarm`
 36.4%, `background` 41.0%, `sensing` 42.3%, `reminder` 50.3%).
-View is still measured on the JVM only (11.3%); the device measurement is ⏳.
+View on a device rose from 34.3% to **50.7%** (7,241 / 14,285 lines). It was measured for this page on
+`main` `fc9021e` (12-03, app 0.19.0) with `jacocoDebugAndroidTestReport` on the
+`com.swpp.wakeup.integration` package, on an API 37 emulator (Asia/Seoul): 134 device tests, 133
+passed, 0 failed, 1 skipped (`HomeViewModelStartupTest`, which runs only in the `.qa` build). The
+report covers the device tests alone, not merged with the JVM run. The least-covered View packages
+on the device are `ui/onboarding` 1.3%, `ui/calendar`, `ui/places` and `ui/nav` 0%, and `ui/home`
+13.8%; the best are `ui/help` 90.5% and `ui/morning` 88.7%.
 
 Backend coverage was measured for this page on `main` `fc9021e` (12-03, server 0.23.0) with
 `python -m pytest --cov --cov-report=json` and `scripts/coverage_summary.py`, in-memory SQLite:
