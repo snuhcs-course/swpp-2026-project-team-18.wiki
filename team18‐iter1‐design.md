@@ -20,6 +20,7 @@
 | 4.3 | 2026-11-20 | Server 0.22.0 on `back-iter4` (`0a66637`; 14 commits by Park Junha on top of `main` `1179ab8`), **not merged or deployed**: `main` and the shared server stay at 0.21.0, and the merge and deployment are planned after UAT cycle 2 (11-23). Described as such in 2.2.2 (new modules `planning/on_time.py` and `routing/timing.py`), 2.2.4 (migration `planning 0015_alarm_probability_precise`: four nullable decimal probability columns on `AlarmPlan`), 2.2.5 (new fields and `routes/candidates?arrive_by=`) and 2.2.6 (one on-time probability formula, never 100%; the prep minutes of the time that rings; the AI summary for thin and unfinished weeks and one record count for the summary and the verdict; the default route from the last trip from the same origin). Nothing else changed |
 | 5.0 (draft) | 2026-11-30 | Iteration 5, checked against `main` `38b3a69` (app 0.18.0, server changes merged but not deployed). Section 2.3 Design Patterns written: Strategy (prep-time sources), Chain of Responsibility (alarm plan computation), Factory (faster-route alternative), Repository and dependency injection with Observer (app feature ViewModels), each with where, why, alternatives, roles, code and benefits, and the outcome of the refactoring planned in 4.0.2. New 2.2.9 lists the other Iteration 5 changes; sections 2.1–2.2.8 still describe 4.3 |
 | 5.0.1 (draft) | 2026-12-03 | Weekly summary: `PROMPT_VERSION` 6 (`fc9021e`), prompt rules 10–12 and the template changes |
+| 5.0.2 (draft) | 2026-12-03 | Section 2.2.9, "After the alpha test": app 0.19.0 (versionCode 20) and server 0.23.0 on `main` `fc9021e`. The alarm sounds from a foreground service; a second, "late" alarm at `last_depart_at`; transit candidates without a cap (`extra`); `scope` on the alarm time of repeating events; weekdays per routine block; the new fields, endpoints and migrations |
 
 ---
 
@@ -2155,6 +2156,31 @@ because the app no longer sends coordinates.
 | Telemetry and evaluation | `telemetry_daily` (QA accounts excluded from learning and counts), `beta_summary`, `eval_learning_baseline`, `eval_weekly_summary` (Testing, Iteration 5, sections 5 and 9) | `bda0e72`, `6a559dc`, `b658276`, `815f340`, `c3ea88f` |
 | Groups (rooms) | Dropped from the schedule; the entry in Me is removed. The earlier code and contract are kept as a record and not shipped as a feature | `0f8f2ef` |
 | Text size | The remaining 51 places under 12 sp raised to 12 sp (N31) | `894785f` |
+
+**After the alpha test (11-30).** Server 0.23.0 (`c96f481`, 12-01) and app 0.19.0, versionCode 20
+(`19bd1ba`, 12-02), merged on `main` `58cd5f8` (12-03). Every server change only adds fields and
+optional values: an 0.18.0 app works unchanged against 0.23.0, and 0.19.0 uses the new `scope` and
+`weekdays` only when `/api/health` reports 0.23.0 or later (`ServerVersion.isAtLeast`), because an
+0.22.0 server would silently ignore `scope` and still answer 200. Server first, then the app.
+Notes: `docs/iter5/alpha-feedback-server.md`, `alpha-feedback-app.md`, `late-alarm.md`.
+
+| Area | Change | Commits |
+| --- | --- | --- |
+| Ringing | The alarm sound and vibration come from a foreground service started by the `AlarmManager` receiver, not from the alarm screen. The alarm therefore rings even when the full-screen (lock-screen) permission is off, and its notification carries "끄기" and "5분 뒤 다시". The screen, when it can open, shows the time this alarm actually rang. Opening the app while an alarm sounds shows the ringing screen | `03e9423`, `7411b6a`, `70b2dbf`, `a32e1c6` |
+| Lock-screen permission | Asked in the first-run permission step; a Home banner when it is off; explained in Me › 알림·권한. Android lets the app only open the setting | `4e36c22` |
+| Late alarm | `AlarmPlan.last_depart_at` = start − expected travel (mean of the travel distribution, rounded up; no buffer, no τ quantile), null when the plan can't be computed. The phone sets one more device alarm there, only when it is at least 1 minute after the wake-up alarm; if no departure, arrival or "안 가요" is seen by then it rings "지금 나가도 늦어요" (no snooze). Logged as `AlarmLog.kind = late_fired`, never `fired`/`dismissed`, so prep learning and the wake statistics don't count it | `4266eb4`, `f74c9d8`, `2491d60` |
+| Transit candidates | No cap (`CANDIDATE_LIMITS["transit"] = None`): every merged route of the one Kakao response. A new field `extra` is true beyond the 7 main ones (`TRANSIT_MAIN_COUNT`) and for routes much slower than the fastest; the `extra: false` list equals the former 7-cap list. `extra` routes never become `recommended_key` or `fastest_key`, take a comparison badge only on a tie, and get no live arrivals. The app shows them under "더 보기 (N개)" | `d154711`, `a23eeed`, `06c24ef`, `0afdea0` |
+| Alarm time of a repeating event | `PUT …/alarm/time` and `DELETE …/alarm/time?scope=following` apply to this and later occurrences, keeping the same lead before the start; the lead is stored on the rule (`EventRecurrence.alarm_lead_minutes`, `alarm_lead_from`) and applied to occurrences created later. No `scope` or `this` = this occurrence only | `e343f67`, `7404f53` |
+| Routine weekdays | `RoutineBlock.weekdays` (Mon = 0 … Sun = 6, default every day). A block is in an event by its explicit per-event choice, otherwise if it is included by default and the event's weekday is listed (`RoutineBlock.included_on`, used by the alarm computation and `GET events/{id}/blocks`) | `e4aab61`, `3c0aced` |
+| Alarm detail and controls | Four tiles (일정 수정 · 준비 항목 · 안 가요 · 일정 삭제) instead of pinned bottom buttons; fixed-size evidence boxes, content no wider than 600 dp; the hour wheel flips AM/PM across 11↔12; check marks drawn, not the "✓" glyph | `b1a4641`, `3c25f6a`, `b9f3a2f` |
+| Weekly summary | `PROMPT_VERSION` 6 after the human rating of 12-02 (section 2.2.6) | `fc9021e` |
+
+| Migration | Content |
+| --- | --- |
+| `planning.0016` | `AlarmPlan.last_depart_at`, null |
+| `observations.0009` | `late_fired` added to the alarm-log kinds (no database change) |
+| `events.0019` | `EventRecurrence.alarm_lead_minutes`, `alarm_lead_from`, null |
+| `routines.0002` | `RoutineBlock.weekdays`, database default `[0..6]` |
 
 ---
 
