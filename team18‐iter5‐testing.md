@@ -10,7 +10,7 @@
 | 5.3 (draft) | 2026-12-01 | Section 9: crashes are reported as counts with their details, no crash rate; ANR target below 1% (Beta Testing Plan 1.2) |
 | 5.4 (draft) | 2026-12-01 | Section 9: response time split into server's own time (judged on N8 / N9), external API calls and total time (reported) (Beta Testing Plan 1.3) |
 | 5.5 (draft) | 2026-12-03 | Section 5.2: results of `PROMPT_VERSION` 5 (12-02) and the `PROMPT_VERSION` 6 run and first rating (5.2.1) |
-| 5.6 (draft) | 2026-12-03 | Alpha follow-up (8.1): the issues fixed in app 0.19.0 (versionCode 20) and server 0.23.0 with their commits and checks, the alpha build, the unresolved issues. Backend coverage of `main` (4.1) and the app suites of 12-02 (4.2). Heuristic-evaluation items left from Iteration 4 (7) |
+| 5.6 (draft) | 2026-12-03 | Alpha follow-up (8.1): the issues fixed in app 0.19.0 (versionCode 20) and server 0.23.0 with their commits and checks, the alpha build, the unresolved issues. Backend coverage of `main` (4.1) and the app suites of 12-02 (4.2). Heuristic-evaluation items left from Iteration 4 (7). 6.3: tester 1's step-2 comment corrected to the sheet's text |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -317,7 +317,7 @@ Severity is the sheet's scale (1 severe … 4 minor). Satisfaction is 1–5.
 | # | Requirement | Case (Given → When → Then, shortened) | ± | Tester 1 | Sat. | Tester 2 | Sat. | Notes (tester's comment, translated) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Alarm Setting | App just installed from ONE store → open it → sign-in screen with email, password and sign-up link | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
-| 2 | Alarm Setting | Sign-in screen → sign up and agree to the terms → "집이 어디인가요?" (where is your home?) opens | + | ✅ Accepted | 3 | ✅ Accepted | 5 | T1: after picking an address, the button to go on should stay at the bottom of the screen (as on route choice), not below the list |
+| 2 | Alarm Setting | Sign-in screen → sign up and agree to the terms → "집이 어디인가요?" (where is your home?) opens | + | ✅ Accepted | 3 | ✅ Accepted | 5 | T1: tapping an address in the list should select it right away ("리스트의 주소를 누르면 바로 선택되게 하면 좋을 것 같음") |
 | 3 | Alarm Setting | Home setup → search and pick 서울대입구역 → prep-time screen opens | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
 | 4 | Alarm Setting | Prep-time screen → pick 20 min and save → saved message, next guide screen | + | ✅ Accepted | 5 | ✅ Accepted | 5 |  |
 | 5 | Alarm Setting | First-run guide → next … start (skip calendar) → empty Home with the add-event hint | + | ✅ Accepted | 5 | ✅ Accepted | 4 | T2: back in the guide should return to the previous guide page; it landed on Home |
