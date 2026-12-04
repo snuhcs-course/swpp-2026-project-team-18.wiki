@@ -20,7 +20,7 @@
 | 4.3 | 2026-11-20 | Server 0.22.0 on `back-iter4` (`0a66637`; 14 commits by Park Junha on top of `main` `1179ab8`), **not merged or deployed**: `main` and the shared server stay at 0.21.0, and the merge and deployment are planned after UAT cycle 2 (11-23). Described as such in 2.2.2 (new modules `planning/on_time.py` and `routing/timing.py`), 2.2.4 (migration `planning 0015_alarm_probability_precise`: four nullable decimal probability columns on `AlarmPlan`), 2.2.5 (new fields and `routes/candidates?arrive_by=`) and 2.2.6 (one on-time probability formula, never 100%; the prep minutes of the time that rings; the AI summary for thin and unfinished weeks and one record count for the summary and the verdict; the default route from the last trip from the same origin). Nothing else changed |
 | 5.0 (draft) | 2026-11-30 | Iteration 5, checked against `main` `38b3a69` (app 0.18.0, server changes merged but not deployed). Section 2.3 Design Patterns written: Strategy (prep-time sources), Chain of Responsibility (alarm plan computation), Factory (faster-route alternative), Repository and dependency injection with Observer (app feature ViewModels), each with where, why, alternatives, roles, code and benefits, and the outcome of the refactoring planned in 4.0.2. New 2.2.9 lists the other Iteration 5 changes; sections 2.1–2.2.8 still describe 4.3 |
 | 5.0.1 (draft) | 2026-12-03 | Weekly summary: `PROMPT_VERSION` 6 (`fc9021e`), prompt rules 10–12 and the template changes |
-| 5.0.2 (draft) | 2026-12-03 | Section 2.2.9, "After the alpha test": app 0.19.0 (versionCode 20) and server 0.23.0 on `main` `fc9021e`. The alarm sounds from a foreground service; a second, "late" alarm at `last_depart_at`; transit candidates without a cap (`extra`); `scope` on the alarm time of repeating events; weekdays per routine block; the new fields, endpoints and migrations |
+| 5.1 (draft) | 2026-12-04 | Cross-checked the design inventory against main 8744879: no mismatches found. Added the Iteration 4.3 baseline note to 2.2.1; updated 2.2.9 to record the shared-server 0.23.0 deployment and the onboarding back-path change, with physical-phone verification still pending |
 
 ---
 
@@ -166,6 +166,8 @@ Distributions are our own code (`planning/distributions.py`), not numpy.
 ### 2.2 Design Details
 
 #### 2.2.1 App components
+
+**Baseline.** This subsection describes the Iteration 4.3 app structure. Iteration 5 changes are recorded in 2.2.9, with design patterns in 2.3.
 
 ```
 ui/              Compose screens
@@ -2134,7 +2136,7 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 
 #### 2.2.9 Changed in Iteration 5
 
-Sections 2.1–2.2.8 describe the system as of 4.3 (app 0.15.1, server 0.22.0). The changes of
+Sections 2.1–2.2.8 describe the system through the Iteration 4.3 baseline. Iteration 5 changes are listed here; the design-pattern details are in 2.3. The Iteration 5 changes were first merged on main 38b3a69 (11-30), with the later app/server work on main 8744879 (checked 12-04). App 0.19.0 (versionCode 20) is built, and server 0.23.0 is deployed to the shared server (health check 12-04). Server-first deployment was required because the app no longer sends coordinates.
 Iteration 5 are listed here; they are merged on `main` `38b3a69` (11-30). App 0.18.0 is built;
 the server changes are **not yet deployed** to the shared server. Deploy order: server first,
 because the app no longer sends coordinates.
@@ -2151,6 +2153,7 @@ because the app no longer sends coordinates.
 | Late causes | `wake_late` ("늦게 일어남") added | `c86077a` |
 | Morning late warning (AT-20, US-17) | When the morning prep runs late, the phone recomputes the on-time probability and notifies if it drops by 10 points or more | `7df5fd7` |
 | App structure | `AppContainer`, repository interfaces, feature ViewModels (2.3.4); `HomeNavigation` owns the screen stack and back paths; confirm, save and edit actions pinned outside the scroll area; trip progress moved into the alarm screen; morning-routine entry on Home | `3ad4929`, `0f8f2ef` |
+| Onboarding back navigation | Back in setup and the first-run guide now returns to the previous step instead of marking a step as skipped or closing the guide; the change has not yet been checked on a physical phone | Source change recorded; device check pending |
 | Server structure | Strategy, Chain of Responsibility, Factory (2.3.1–2.3.3) | `43bb75d`, `061d6c3`, `70ee14d`, `8e424be` |
 | Errors and tokens | Django REST framework default messages in 해요체; refresh-token rotation recorded; 0.21/0.22 API contract checks | `f81ed81`, `4925cfa`, `284a209`, `27e7b13`, `35eb67c` |
 | Telemetry and evaluation | `telemetry_daily` (QA accounts excluded from learning and counts), `beta_summary`, `eval_learning_baseline`, `eval_weekly_summary` (Testing, Iteration 5, sections 5 and 9) | `bda0e72`, `6a559dc`, `b658276`, `815f340`, `c3ea88f` |
@@ -2163,6 +2166,7 @@ optional values: an 0.18.0 app works unchanged against 0.23.0, and 0.19.0 uses t
 `weekdays` only when `/api/health` reports 0.23.0 or later (`ServerVersion.isAtLeast`), because an
 0.22.0 server would silently ignore `scope` and still answer 200. Server first, then the app.
 Notes: `docs/iter5/alpha-feedback-server.md`, `alpha-feedback-app.md`, `late-alarm.md`.
+As of 2026-12-04, `main` `8744879` and `/api/health` on the shared server report 0.23.0.
 
 | Area | Change | Commits |
 | --- | --- | --- |
