@@ -12,6 +12,7 @@
 | 5.5 (draft) | 2026-12-03 | Section 5.2: results of `PROMPT_VERSION` 5 (12-02) and the `PROMPT_VERSION` 6 run and first rating (5.2.1) |
 | 5.6 (draft) | 2026-12-03 | Alpha follow-up (8.1): the issues fixed in app 0.19.0 (versionCode 20) and server 0.23.0 with their commits and checks, the alpha build, the unresolved issues. Backend coverage of `main` (4.1) and the app suites of 12-02 (4.2). Heuristic-evaluation items left from Iteration 4 (7). 6.3: tester 1's step-2 comment corrected to the sheet's text. 8.1: A-10 and A-12 resolved, A-11 won't fix, A-13 out of scope (team, 12-03). 4.1, 4.3: View coverage on a device, 50.7% |
 | 5.7 (draft) | 2026-12-04 | 6.5: documented the onboarding back-path fix and that it is not yet checked on a physical phone; updated server deployment notes to shared 0.23.0. 9.2–9.3: five consecutive alarm mornings confirmed by the team (AT-24, N1, N2), with per-alarm CSV not yet attached; updated LLM-summary evidence to PROMPT_VERSION 6 results (acceptance 0.892, human rating 4.1) |
+| 5.8 (draft) | 2026-12-04 | Expanded 8.2 with a concise pre-beta protocol from the linked Beta Testing Plan; actual results remain pending because the beta has not started. Checked alpha-fix commit associations; no related GitHub issues or pull requests were found, and this is noted in 8.1 |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -546,6 +547,8 @@ server of 0.23.0 or later.
 | A-13 | Alarms without a route, set by clock time (naps, cooking) (Q3; 01; S3; 03) | ⏳ | Not changed | — | Out of scope for the beta (team decision, 12-03) |
 | A-14 | Link with the built-in alarm app (Q3; 03); choose an alarm sound (01) | — | Not planned (dropped at the 11-30 meeting) | — | Won't fix |
 
+**GitHub issue/PR links.** The alpha-fix rows list direct commits. A repository check on 2026-12-04 found no associated pull requests for those commits and no matching GitHub issues; the commit IDs above are the available traceability references, so no unrelated issue/PR links are added.
+
 **Results of the changes.** Severity-2 issues: 5 of 5 built. Severity 3–4: 4 of 5 built (A-11
 won't fix), plus one found while fixing. App 0.19.0 on 12-02: JVM tests 1,945 passed, lint 0 errors,
 134 device tests without a server passed on an emulator (1 skipped). While drawing the changes in
@@ -588,7 +591,9 @@ screens (03); the breakdown into prep, travel and buffer made the time understan
 
 ### 8.2 Beta Testing
 
-The plan is the [Beta Testing Plan](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan). ⏳ Results after the beta.
+**Plan (not yet run).** Planned distribution is a signed release build through the ONE Store; testers who cannot use the store receive the same signed APK and install guide. Record the actual app version/commit and shared-server version from `/api/health` at day 0 and at the end. Target cohort: about 3 course-assigned in-class testers and about 4 invited out-of-class testers on Android 14+; only testers who consent are included in measured results. Use period: 5 days, 2026-12-07–12-11, with no team help during use. Objectives: O1 alarm reliability, O2 first alarm without help, O3 real use, O4 learning accuracy. Feedback uses the in-app report, tester chat and Crashlytics; the PM triages daily, files defects with severity/component labels, and tracks test, CI, release and phone verification. Full thresholds and procedure: [Beta Testing Plan](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan).
+
+**Results.** Pending: the beta has not started as of 2026-12-04. After 12-11, record the actual build/version, tester and trip counts, period, task completion and ratings, qualitative themes, and bugs by severity/status with fixes and any linked GitHub issue/PR. Write-up is scheduled for 2026-12-12–12-13.
 
 ---
 
