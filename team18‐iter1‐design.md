@@ -2154,7 +2154,7 @@ because the app no longer sends coordinates.
 | Late causes | `wake_late` ("늦게 일어남") added | `c86077a` |
 | Morning late warning (AT-20, US-17) | When the morning prep runs late, the phone recomputes the on-time probability and notifies if it drops by 10 points or more | `7df5fd7` |
 | App structure | `AppContainer`, repository interfaces, feature ViewModels (2.3.4); `HomeNavigation` owns the screen stack and back paths; confirm, save and edit actions pinned outside the scroll area; trip progress moved into the alarm screen; morning-routine entry on Home | `3ad4929`, `0f8f2ef` |
-| Onboarding back navigation | Back in setup and the first-run guide now returns to the previous step instead of marking a step as skipped or closing the guide; the change has not yet been checked on a physical phone | Source change recorded; device check pending |
+| Onboarding back navigation | ✅ Fixed: Back in setup and the first-run guide now returns to the previous step instead of marking a step as skipped or closing the guide; not yet checked on a physical phone | Source change recorded; device check pending |
 | Server structure | Strategy, Chain of Responsibility, Factory (2.3.1–2.3.3) | `43bb75d`, `061d6c3`, `70ee14d`, `8e424be` |
 | Errors and tokens | Django REST framework default messages in 해요체; refresh-token rotation recorded; 0.21/0.22 API contract checks | `f81ed81`, `4925cfa`, `284a209`, `27e7b13`, `35eb67c` |
 | Telemetry and evaluation | `telemetry_daily` (QA accounts excluded from learning and counts), `beta_summary`, `eval_learning_baseline`, `eval_weekly_summary` (Testing, Iteration 5, sections 5 and 9) | `bda0e72`, `6a559dc`, `b658276`, `815f340`, `c3ea88f` |
