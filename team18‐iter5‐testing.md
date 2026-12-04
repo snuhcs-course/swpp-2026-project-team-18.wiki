@@ -435,9 +435,8 @@ on both builds.
 
 ### 6.5 What changed after cycle 2
 
-The cycle-2 findings were addressed in 0.18.0 (versionCode 19,
-`0f8f2ef`, 11-28) and in later commits on `main` that did not raise the version. The server
-As of 2026-12-04 the shared server reports 0.23.0; the server-side changes listed below are deployed.
+The cycle-2 findings were addressed in 0.18.0 (versionCode 19, 0f8f2ef, 11-28) and in later commits on main that did not raise the app version.
+As of 2026-12-04, the shared server reports 0.23.0; the server-side changes listed below are deployed.
 
 | Cycle 2 finding | Change | Version |
 | --- | --- | --- |
@@ -448,7 +447,7 @@ As of 2026-12-04 the shared server reports 0.23.0; the server-side changes liste
 | Quick picks with nearly the same probability | App shows only quick picks at least 5 minutes apart (0f8f2ef); the server spreads the three picks at least 5 minutes apart and the app names them (b71ee84, cb33731) | 0.18.0 and later · shared server 0.23.0 live (12-04) |
 | Routes ignore fare (bus 3500) | A transit route up to 5 min slower and ₩500 or more cheaper is recommended, with the fare-saving explanation (ad1328b, app ba66da3) | after 0.18.0 · shared server 0.23.0 live (12-04) |
 | The trip tab; a crowded alarm detail page | Trip progress, arrival and map moved into the alarm screen and the trip tab only links there; prep, travel and margin shown as boxes with their source, the repeated timeline removed (`0f8f2ef`) | 0.18.0 |
-| Back during sign-up setup and the first-run guide lands on Home instead of the previous step (debrief; case 5, tester 2) | Fixed: system Back in setup and the first-run guide now returns to the previous step instead of marking the step as skipped or closing the guide. The fix has not yet been checked on a physical phone | Reported fixed 2026-12-04; phone check pending |
+| Back during sign-up setup and the first-run guide lands on Home instead of the previous step (debrief; case 5, tester 2) | ✅ Fixed: system Back in setup and the first-run guide now returns to the previous step instead of marking the step as skipped or closing the guide. The fix has not yet been checked on a physical phone | Reported fixed 2026-12-04; phone check pending |
 
 **Result of the changes so far.** The automated checks of 0.18.0 on 11-28 (`docs/iter5/schedule-frontend-verification.md`; JVM 1,783 and device 107 tests passed) cover the pinned actions, quick picks, recommendation restore and trip-screen layout. The server-side changes in this table are deployed to the shared 0.23.0 server (12-04). The onboarding back-path fix is reported complete but still needs a physical-phone check; whether new users complete setup unaided remains measured in the beta (O2).
 ---
