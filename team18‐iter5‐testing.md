@@ -252,7 +252,7 @@ reported next to this one. Ratings: `docs/iter5/evidence/weekly-summary-human-ra
 | Shown summaries passing the checks or the template | 1.000 | 1.000 | 1.0 | ✅ |
 | Invented numbers | 0 | 0 | 0 | ✅ |
 | Template without an LLM call for not-allowed weeks | 1.000 | 1.000 | 1.0 | ✅ |
-| Mean human rating (same 10 cases, two raters) | 4.1 | rater 1: 4.8; rater 2 ⏳ | ≥ 4.0 | ⏳ |
+| Mean human rating (same 10 cases, two raters) | 4.1 | **4.1** (rater 1: 4.8; rater 2: 3.4) | ≥ 4.0 | ✅ |
 
 **Rejections (4).** `number_word` 3 ("한 번도", which the prompt forbids: ord-02, late-05, buf-01),
 `not_haeyo` 1 ("없었답니다", ord-08).
@@ -267,7 +267,17 @@ reported next to this one. Ratings: `docs/iter5/evidence/weekly-summary-human-ra
   alarm. Not added in v6, because the alarm moves with the learned estimates by an amount the summary
   cannot promise.
 
-Ratings: `weekly-summary-rating-v6.csv` (project files), to be committed with rater 2's scores.
+- Rater 2 (3.4; lowest 2 for buf-04) scored the wording and missing facts: the on-time rate and the
+  90% target are left out in 5 of the 8 LLM texts (ord-03, ord-06, late-01, late-02, buf-04); a mean is
+  written as "모두 N분" (late-02, buf-04); buf-04 suggests "6분 일찍" with a number the summary never
+  states; facts and the suggestion are joined with "~고" (ord-06, late-01); thin-01 says "지금까지" for a
+  finished week; the template still says "이 주". Rater 2 found v6 better than v5 on edge-03's wrong
+  number, the one-late-week superlatives, and the hedge for a week with missing records.
+- The two raters agree on no case exactly (rater 1 judged usefulness, rater 2 wording). The mean meets
+  the threshold, but rater 2's points are candidates for a v7 prompt: the rate and target first, numbers
+  in the suggestion only when the summary already states them, and the suggestion as its own sentence.
+
+Ratings: `weekly-summary-rating-v6.csv` (project files; both raters' scores and notes).
 
 ---
 
