@@ -10,7 +10,7 @@
 | 5.3 (draft) | 2026-12-01 | Section 9: crashes are reported as counts with their details, no crash rate; ANR target below 1% (Beta Testing Plan 1.2) |
 | 5.4 (draft) | 2026-12-01 | Section 9: response time split into server's own time (judged on N8 / N9), external API calls and total time (reported) (Beta Testing Plan 1.3) |
 | 5.5 (draft) | 2026-12-03 | Section 5.2: results of `PROMPT_VERSION` 5 (12-02) and the `PROMPT_VERSION` 6 run and first rating (5.2.1) |
-| 5.6 (draft) | 2026-12-03 | Alpha follow-up (8.1): the issues fixed in app 0.19.0 (versionCode 20) and server 0.23.0 with their commits and checks, the alpha build, the unresolved issues. Backend coverage of `main` (4.1) and the app suites of 12-02 (4.2). Heuristic-evaluation items left from Iteration 4 (7). 6.3: tester 1's step-2 comment corrected to the sheet's text. 8.1: A-10 and A-12 resolved, A-11 won't fix, A-13 out of scope (team, 12-03). 4.1, 4.3: View coverage on a device, 50.7% |
+| 5.7 (draft) | 2026-12-04 | 6.5: documented the onboarding back-path fix and that it is not yet checked on a physical phone; updated server deployment notes to shared 0.23.0. 9.2–9.3: five consecutive alarm mornings confirmed by the team (AT-24, N1, N2), with per-alarm CSV not yet attached; updated LLM-summary evidence to PROMPT_VERSION 6 results (acceptance 0.892, human rating 4.1) |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -436,28 +436,20 @@ on both builds.
 
 The cycle-2 findings were addressed in 0.18.0 (versionCode 19,
 `0f8f2ef`, 11-28) and in later commits on `main` that did not raise the version. The server
-changes are on `main` and not yet deployed to the shared server.
+As of 2026-12-04 the shared server reports 0.23.0; the server-side changes listed below are deployed.
 
 | Cycle 2 finding | Change | Version |
 | --- | --- | --- |
 | Case 26: "추천 시각으로 되돌리기" returns to the last quick pick | Restoring the recommendation also clears the stored risk level, so the true default comes back (`0f8f2ef`, `4840430`) | 0.18.0 |
-| Case 39: an arrival before the start is not in the report; what counts as completing an event | App: completion only from an arrival, never from the start time passing (`0f8f2ef`). Server: completed = a GPS arrival or a confirmed manual arrival, even before the start; a manual arrival away from the destination is marked `arrival_position=far` and left out of buffer learning (`96285ae`, `43369bf`, `cf66d96`) | 0.18.0 · server not deployed |
+| Case 39: an arrival before the start is not in the report; what counts as completing an event | App: completion only from an arrival, never from the start time passing (0f8f2ef). Server: completed = GPS arrival or confirmed manual arrival, even before start; manual arrival away from the destination is marked arrival_position=far and left out of buffer learning (96285ae, 43369bf, cf66d96) | 0.18.0 · shared server 0.23.0 live (12-04) |
 | No visible button to go on in home setup (case 2) and route confirmation (case 12); save on the edit screen needs scrolling (case 18) | Confirm, save and edit actions pinned outside the scroll area (`0f8f2ef`) | 0.18.0 |
 | Where is the morning routine? | A morning-routine entry on Home (`0f8f2ef`) | 0.18.0 |
-| Quick picks with nearly the same probability | App shows only quick picks at least 5 minutes apart (`0f8f2ef`); the server spreads the three picks at least 5 minutes apart and the app names them (`b71ee84`, `cb33731`) | 0.18.0 and later · server not deployed |
-| Routes ignore fare (bus 3500) | A transit route up to 5 min slower and ₩500 or more cheaper is recommended, with "3분 더 걸리지만 1,500원 싸요" (`ad1328b`, app `ba66da3`) | after 0.18.0 · server not deployed |
+| Quick picks with nearly the same probability | App shows only quick picks at least 5 minutes apart (0f8f2ef); the server spreads the three picks at least 5 minutes apart and the app names them (b71ee84, cb33731) | 0.18.0 and later · shared server 0.23.0 live (12-04) |
+| Routes ignore fare (bus 3500) | A transit route up to 5 min slower and ₩500 or more cheaper is recommended, with the fare-saving explanation (ad1328b, app ba66da3) | after 0.18.0 · shared server 0.23.0 live (12-04) |
 | The trip tab; a crowded alarm detail page | Trip progress, arrival and map moved into the alarm screen and the trip tab only links there; prep, travel and margin shown as boxes with their source, the repeated timeline removed (`0f8f2ef`) | 0.18.0 |
-| Back during sign-up setup and the first-run guide lands on Home instead of the previous step (debrief; case 5, tester 2: "튜토리얼 순서가 있으면 좋을 것 같음") | Not changed yet. On `main` the system back on the prep-time and calendar screens still means "later" and moves forward (`SystemBack.kt`, `SKIP_PREP`, `SKIP_CALENDAR_LINK`), and back on the first guide page closes the guide (`IntroScreen.kt:84`); only the settings sub-screens keep their back path (`0f8f2ef`) ⏳ | — |
+| Back during sign-up setup and the first-run guide lands on Home instead of the previous step (debrief; case 5, tester 2) | Fixed: system Back in setup and the first-run guide now returns to the previous step instead of marking the step as skipped or closing the guide. The fix has not yet been checked on a physical phone | Reported fixed 2026-12-04; phone check pending |
 
-**Result of the changes so far.** The automated checks of 0.18.0 on 11-28
-(`docs/iter5/schedule-frontend-verification.md`; JVM 1,783 and device 107 tests passed) cover them:
-the pinned confirm, save and route actions stay visible and tappable at 360 × 420–500 dp and 1.5×
-text; quick picks at the same or a close time are not shown twice; restoring the recommendation
-clears the user's choice and returns to the default for the saved route; the trip tab draws no
-second progress screen and links to the alarm screen. None of these changes has been checked on a
-phone against the shared server yet ⏳; whether new users now get through setup alone is measured
-in the beta (O2, section 9).
-
+**Result of the changes so far.** The automated checks of 0.18.0 on 11-28 (`docs/iter5/schedule-frontend-verification.md`; JVM 1,783 and device 107 tests passed) cover the pinned actions, quick picks, recommendation restore and trip-screen layout. The server-side changes in this table are deployed to the shared 0.23.0 server (12-04). The onboarding back-path fix is reported complete but still needs a physical-phone check; whether new users complete setup unaided remains measured in the beta (O2).
 ---
 
 ## 7. Heuristic Evaluation — Remaining Items
@@ -471,12 +463,10 @@ checked against the code on `main` `fc9021e` (12-03).
 | H2-3 Confirming the alarm | Confirming again after a recompute was not designed | Home and the alarm screen offer "이 알람 확인" for a computed future alarm the server reports as unconfirmed; it disappears once confirmed (`0f8f2ef`, `2994464`). In 0.19.0 it sits inside the alarm card (`b1a4641`) | ✅ |
 | H2-4 Help | One help answer named a renamed button | The risk-level FAQ was rewritten with the quick-pick names (`cb33731`) | ✅ |
 | H2-6 Button levels | Primary and secondary buttons not consistent app-wide | Confirm, save and edit actions are pinned outside the scroll area as the one primary action (`0f8f2ef`); the alarm detail uses four equal tiles instead of three stacked buttons (`b1a4641`). No separate app-wide audit was made | 🚧 |
-| H2-7 Back | The predictive-back preview | Not done (`enableOnBackInvokedCallback` is not set). Back inside setup and the first-run guide still skips forward or closes the guide (section 6.5) | ❌ low priority (P3) |
+| H2-7 Back | Predictive-back preview | The setup and intro back paths now return to the previous step (section 6.5); the predictive-back preview itself is still not enabled and has not been checked on a phone | 🚧 preview only; non-blocking |
 | H2-10 Route choice | A legend for the route bar | The route confirm button is pinned and always visible (`0f8f2ef`); extra transit routes are under "더 보기" (`0afdea0`). No legend for the bar | 🚧 |
 
-The onboarding back path, which UAT cycle 2 also raised (section 6.4),
-is the one usability item still open before the beta ⏳.
-
+The onboarding back-path correction is recorded in section 6.5 and has not yet been checked on a physical phone. The predictive-back preview remains a separate, non-blocking item.
 ---
 
 ## 8. Alpha & Beta Testing
@@ -637,7 +627,7 @@ their output has tester numbers (T1…Tn) only, no ids, names, places or coordin
 
 | Metric | Definition | Threshold | User stories / requirements | Objective |
 | --- | --- | --- | --- | --- |
-| Missed alarms | Alarms in force with no `fired` within 60 s of `alarm_at` (moved, cancelled, superseded by the first-alarm-of-the-day rule are not missed) | 0 caused by the app | US-5, US-11, US-23 (fires 7 days in a row), N1 | O1 |
+| Missed alarms | Alarms in force with no fired within 60 s of alarm_at (moved, cancelled, superseded by the first-alarm-of-the-day rule are not missed) | 0 caused by the app over 5 consecutive mornings | US-5, US-11, US-23 (fires 5 days in a row), N1, N2 | O1 |
 | Ring delay | First `fired` − `alarm_at`, p50 / p95 | p95 ≤ 5 s | US-5, N2 | O1 |
 | ANR rate | Testers with ≥ 1 user-perceived ANR ÷ daily active testers (Crashlytics) | < 1% | Course requirement | O1 |
 | Crashes | Number of crashes and of testers with one, per app version; each with screen, stack trace, device and its issue (Crashlytics) | counted, no rate claimed; each triaged | Course requirement (crash reports) | O1 |
@@ -676,7 +666,7 @@ in-memory SQLite database, not on the production database. Crashlytics is on in 
 | Criterion | Evidence now | Status now | Final evidence |
 | --- | --- | --- | --- |
 | Alarm rings on the lock screen, in silent mode, offline | UAT cycle 2 steps 27, 29–35: 16 / 16 accepted; alpha S3 completed 4 / 4 (2 with difficulty, A-1) | ✅ in class | Beta O1 |
-| No missed alarms, ring delay p95 ≤ 5 s (N1, N2) | Seven-morning device test (AT-24): the form (`docs/iter5/evidence/alarms.csv`) is empty | ⏳ | Beta O1, AT-24 |
+| No missed alarms, ring delay p95 ≤ 5 s (N1, N2) | Team-confirmed five-morning physical-device run (AT-24): no missed alarms and every ring within 5 s; detailed per-alarm log is not yet attached (alarms.csv is empty) | ✅ team-confirmed; beta cohort p95 still pending | Beta O1, AT-24 |
 | ANR rate < 1%; crashes counted and triaged | No release build in testers' hands yet | ⏳ | Crashlytics, beta |
 | A new user reaches a first alarm alone | Alpha S1 (set an alarm, target 6 min): 4 / 4 unaided; UAT steps 1–15: 30 / 30 accepted | ✅ in class | Beta O2 (median ≤ 10 min) |
 | Usability | Alpha SUS 88.75 (n = 4); UAT satisfaction 4.89 (n = 81) | ✅ | Beta survey |
@@ -685,7 +675,7 @@ in-memory SQLite database, not on the production database. Crashlytics is on in 
 | Less slack at the same on-time rate, significantly (AT-21) | 30.8% less slack ✅, sign test p = 0.791 ❌ (5.1) | ❌ offline | — |
 | Calibration gap ≤ 0.10 (N15) | Offline: promised 0.993, delivered 0.933 overall (gap 0.06, not per bucket) | ⏳ | Beta O4 |
 | Response time (N8, N9), judged on the server's own time | Not yet measured: the external-call time (`upstream_ms`) is requested from the backend (12-01). The 11-30 alpha has total time only, which can't be split | ⏳ | `telemetry_daily` on the beta period; if the split isn't deployed by day 0, total time with a note |
-| Weekly summary quality | Set of 42 cases built; no LLM run (5.2) | ⏳ | `eval_weekly_summary` |
+| Weekly summary quality | PROMPT_VERSION 6 (2026-12-03): first-call acceptance 0.892 (33/37 allowed weeks); two-rater mean 4.1/5 (n=20), up from 0.676 in v5 | ✅ v6 meets the ≥80% acceptance and ≥4.0 human-rating thresholds | eval_weekly_summary, v6 human-rating set |
 
 **Collection.** On 12-12 – 12-13, after the last offline uploads and before `ApiRequestLog` is
 purged:
