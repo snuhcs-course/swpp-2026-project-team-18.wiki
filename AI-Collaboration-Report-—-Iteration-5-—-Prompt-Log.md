@@ -327,4 +327,208 @@ listed.
 
 ## 7. Park Junha (server)
 
-_To be added._
+Prompts verbatim, with an English gloss; times are KST. Claude Code (Opus 5.5) in the Claude
+desktop app. Pasted material (the teammates' notes, ONE store's reply, the alpha-test list) is
+shortened to `(…)`; background-task notices and sub-agent reports are left out.
+
+### 7a. [11-24 21:36 → 21:37] Where does measured location go? (ONE store)
+
+> JustInTime팀 혹시 위치서비스 처리 서버에서 하나요? 아니면 기기내에서 처리가 가능한가요? 서버에서 위치정보를 처리하려면 원스토어에서 문제가 돼서 사업자등록 후 위치기반서비스사업 신고필증 받거나 온디바이스 처리를 해야한다고 전해들었네요
+>
+> (…)
+>
+> 등록이 통과된다고 신고의무가 없어지는 건 아니라고 하네요ㅜㅠ
+>
+> JustInTime을 원스토어에 등록했는데 이런 상황이라는데
+> 지금 뭐 어떻게 조치해야해?
+
+(A teammate's question: does the team process location on the server or on the device? On the
+server, ONE store needs a business registration and a location-business report, or else on-device
+processing. ONE store's reply pasted; passing the registration does not remove the duty. What
+should we do now?)
+
+- **Output:** from the code, measured coordinates reach the server in four flows (trip observations,
+  live route checks, a route from the current position, place search and reverse geocoding), and two
+  are stored (observations, an event's origin). Declare location truthfully on ONE store, ask KISA
+  whether a course project must report, and the cheapest on-device step: send only the departure and
+  arrival results. The legal question was left to the team; the on-device change came later
+  (`3ad4929` in the app, `0f8f2ef` on the server; P3, Kim Jinho)
+
+### 7b. [11-29 17:54 → 19:53] The backend scope and the first eight server commits → `b658276` … `b37ff4e`
+
+> 최근 이 레포에서 작업한 에이전트 세션과, front-iter5 브랜치 진행상황, 이전 세션에 내가 공유했던 TODO 문서나 스케줄 문서 등등, GitHub 이 레포와 링크된 Wiki, 아래 첨부한 Iteration 5 관련 전달 문서, front 작업 팀원의 텔레메트리 관련 노트 보고, 지금 진행상황이 어떻고, backend 개발자로서 iter5에 어떤 순서로 무엇들 해야하는지 뽑아서 알려줘. (…)
+
+(Read the recent agent sessions in this repository, the state of front-iter5, the to-do and schedule
+documents I shared before, the wiki, the attached Iteration 5 handoff note and the frontend
+teammate's telemetry note; say where things stand and what I should do for Iteration 5 as the
+backend developer, in order.)
+
+> 더 짧게 답변.
+>
+> 우선순위대로 지금 backend로서 해야하는게 뭐야? 날짜는 어디에 정해져있어?
+>
+> front-iter5 변경사항은 텔레메트리 관련이야?
+>
+> 리뷰는왜 해야해? 요구사항에 백엔드가 이거 리뷰해야한다고 적혀있어?
+>
+> 마이그레이션/서버 배포는 김진호님이 하고있어.
+> 그럼 그거 기준으로 백엔드에서 지금 코드로 구현해야하는거 우선순위별로 다시 나열해봐.
+>
+> 각각 좀더 쉽게 설명해봐.
+>
+> 혹시 내가 전달한 컨텍스트 또는 너가 찾아본 문서에 UAT 피드백 결과도 있었어? 한 줄로 대답.
+
+(Shorter. What must the backend do now, by priority, and where are the dates set? Are the
+front-iter5 changes about telemetry? Why a review — does any requirement say the backend reviews
+this? Kim Jinho is doing the migration and the deploy; on that basis, list again by priority what
+the backend must build in code now. Explain each more simply. Were UAT feedback results in the
+context I gave or the documents you found? One line.)
+
+> 그럼 지금 1-8 전부 구현할 수 있어?
+> 한다고 하면 worktree로 병렬로 몇 개 작업 가능하고, 몇 개 PR(back-iter5에 머지하는 거 기준)/commit으로 만들거야?
+>
+> fast-forward하고 1차 4개 병렬로 시작해
+
+(Can you build all of 1–8? If so, how many can run in parallel worktrees, and how many PRs into
+back-iter5 and commits will it be? — Fast-forward and start the first four in parallel.)
+
+> 바로 back-iter5에 머지한다면 커밋이 몇개야?
+>
+> 일렬로 붙이고 push해
+>
+> 끝나면 안쓰는 브랜치나 워크트리 정리해
+
+(How many commits if merged straight into back-iter5? Put them in a line and push. Then clean up
+the unused branches and worktrees.)
+
+- **Handed to AI:** the reading and the plan; `back-iter5` fast-forwarded to `front-iter5`
+  (`4840430`); four sub-agents in worktrees (AT-21, S-6, P28, routes); each branch's tests and diff
+  checked, then all four merged in a scratch worktree (2,951 tests, the local contract suite 8 of
+  8); the push; the cleanup (five worktrees and ten local branches; no remote branch deleted)
+- **Kept:** the deploy (Kim Jinho); which items to start; the team decisions the run raised (AT-21,
+  the S-6 sleep proxy, token rotation, the app using `recommended_key`)
+- **Output:** `b658276`, `815f340` (AT-21: 126 mornings; N13 4.3 min and N14 −49% pass; spare time
+  −31% at the same 93% on-time rate; the sign test fails at p = 0.79), `6a559dc` (S-6), `f81ed81`,
+  `284a209`, `4925cfa` (P28), `ad1328b` (P16), `b37ff4e` (car routes); pushed `3ad4929..b37ff4e`
+  with Kim Jinho's three `front-iter5` commits. The later batches of the plan (P26, P17, the
+  wake-late cause, P40) were built by Kim Jinho the same evening (log 6c)
+- **What went wrong:** the first plan put a review of `front-iter5` first; asked, the AI said no
+  requirement names it
+
+### 7c. [11-29 19:53 → 20:34] Meeting notes, AT-21 and S-6 in a few lines
+
+> Bulletpoint로 "완료한 작업" 회의록에 쓸만한 내용 간략하게 bulletpoint로 짧게 작성해줘. .md 블록 하나에 작성.
+>
+> 더 간결하고, 읽기 쉽게, 사람이 쓴거처럼
+>
+> "계약 검사"가 뭐야
+> 서버작업 8건에 대한 내용이 아래 bulletpoint들에 정리된거야, 아니면 별개야?
+
+(Write short "work done" bullets for the meeting notes in one .md block. — More concise, easier to
+read, as a person would write. — What is a "contract check"? Are the eight server items the
+bullets below, or something else?)
+
+> 학습 vs 고정 버퍼 비교 실험 세트
+> 이거 어떻게 실험했고 결과가 어땠는지 간략하게 별도 .md로 읽기 쉽게 줘봐
+>
+> 그럼 한줄로 학습 vs 고정 버퍼 보다 뭐가 나아? 한줄결론
+>
+> S-6: 베타 끝나고 돌릴 집계 명령 완성 (정시율, 미룸, 놓친 알람, 예측 오차)
+> 이거 어떻게 사용하는지 한줄로 설명
+
+(How was the learning vs fixed-buffer set run and what came out, as a short separate .md? In one
+line, which is better? How is the S-6 command used, in one line?)
+
+- **Output:** the backend "work done" bullets and the `beta_summary` command line in the Nov 30
+  Meeting Log (wiki `86decac`), and a one-page AT-21 summary
+- **What went wrong:** the first bullets carried commit hashes, test counts and requirement IDs; the
+  second still used "계약 검사" without saying what it is
+
+### 7d. [11-30 10:37 → 14:42] Merge into main, the deploy, an APK → `38b3a69`
+
+> back-iter5랑 front-iter5 메인에 머지해서 배포 가능한 상태야?
+>
+> 계속 작업하면서 추가 지시: 문제 없으면 main에 푸쉬해서 배포하고, 최신 버전으로 apk 만들어줘. (그리고 apk 다운받아서 쓰면 최신 버전으로 잘 작동하는지 검사해)
+>
+> 그럼 main에 푸쉬만 하면 자동으로 Render 서버 배포까지 진행되는거야?
+
+(Are back-iter5 and front-iter5 ready to merge into main and deploy? — An extra instruction while
+you work: if nothing is wrong, push to main to deploy, build an APK of the latest version, and check
+that it works when downloaded and used. — So a push to main deploys to Render by itself?)
+
+> 지금 확인해봐
+>
+> 내 Chrome으로 확인해
+>
+> 그럼 APK는 이미 완성됐고 Render 배포만 되면 정상 작동하는거야?  main 버전 앱으로?
+>
+> 배포했다고 하니까 확인할거 해봐
+>
+> 지금 서버 됐다는데 다시 확인해봐
+
+(Check now. — Check in my Chrome. — So the APK is done, and it works once Render deploys, as the
+main version of the app? — They say it's deployed; check what needs checking. — They say the
+server is up now; check again.)
+
+> 네가 회원가입해서 진행해
+>
+> 네가 알아서 하라고 괜찮으니까
+>
+> 작업하면서 apk 파일 위치 알려줘
+>
+> apk 파일 위치 어디냐고. 내가 복사해서 보내줘야해
+
+(Sign up yourself and go on. — Do it yourself, it's fine. — While you work, tell me where the APK
+file is. — I asked where the APK file is; I have to copy and send it.)
+
+- **Handed to AI:** the checks on the merged commit (3,023 server tests, migrations, the contract
+  suite, 1,841 JVM tests, lint, the build); the fast-forward of `main` from `3ad4929` to `38b3a69`;
+  watching the deploy; a release APK; the emulator update check; a throwaway local server for the
+  logged-in walk
+- **Kept:** Render (a teammate deployed it); the production password; `check_deployed.py`
+- **Output:** `main` CI 4 of 4. Render did not deploy the push; the server did not answer from 13:53
+  to 14:10 and served the new code from 14:27, recognised by its 401 message. APK 0.18.0 (19),
+  signed with the debug key because the team key is not on this PC, so it cannot update a
+  team-signed install. On the emulator it installed over 0.14.0 and started; the old session ended
+  with a 401 on refresh. With a debug build of the same commit on a throwaway local server:
+  sign-up, home, prep time, route candidates (car 33 and 38 min), an event, an alarm, "이 알람
+  확인", no server errors. Not done: a logged-in check on production
+- **What went wrong:** "a push to main deploys" (from `render.yaml`) did not hold; the built-in
+  browser was not signed in to Render and Claude in Chrome was not connected (two tries); emulator
+  taps by coordinates opened the keyboard settings and were replaced by taps from the UI dump
+
+### 7e. [12-01 16:11 → 23:21] The alpha-test feedback on the server → `d154711` … `c96f481`
+
+> (The alpha-test feedback list (…).)
+> 위에서 빌드한 APK 버전 기준으로 alpha testing 피드백이 왔어. 이걸 개선하기 위해 back-iter5에서 무엇을 할 수 있을까?
+>
+> 그리고 추가로, 지금까지 우리가 back-iter5의 작업 범위로 인지하고 있었던 것들 중 아직 구현 안된 것도 별도로 보고해.
+>
+> 전반적으로 짧고 간략하게 보고해.
+
+(Alpha-test feedback came in on the APK built above. What can back-iter5 do about it? Also report
+separately what we took as back-iter5's scope and is not built yet. Keep it short.)
+
+> 이번 알파 피드백 관련 작업하면 몇 개 커밋으로 가능할까
+>
+> 그래 순서대로 쭉 진행하고, Opus 에이전트로 각각 리뷰도 받아.
+>
+> 지금 어떤거 구현됐는지 짧게 보고
+
+(How many commits would the alpha work take? — OK, go through them in order, and have an Opus
+agent review each. — Report briefly what is built.)
+
+- **Handed to AI:** which feedback needs the server (four items; the rest is app only); a plan of
+  five commits; the code, tests and a handoff page; seven fresh Opus reviewers (one per feature
+  commit, one across all of them, one for each fix), each given the diff and the intent; the fixes
+- **Kept:** the rebase onto `main` and the push to `back-iter5` (12-01 23:21; Kim Sooyeon moved
+  `main` to it on 12-02), the deploy, the app side (Kim Jinho, log 6e)
+- **Output:** `d154711` every merged transit route, the old seven first and the rest `extra`;
+  `4266eb4` `last_depart_at` (the start minus the mean travel time, no buffer) and the alarm-log
+  kind `late_fired`; `e343f67` `scope` on `PUT/DELETE …/alarm/time`, the lead kept on the series;
+  `e4aab61` `weekdays` on routine blocks; `a23eeed`, `06c24ef` review fixes; `c96f481` 0.23.0,
+  contract tests, `docs/iter5/alpha-feedback-server.md`. 3,078 server tests. Compared with
+  `38b3a69` at the response level on random inputs: the transit order, badges and default route
+  of the 0.18.0 app are unchanged
+- **What went wrong:** the claim that the 0.18.0 app keeps its seven routes was wrong three times,
+  twice after it was committed (report, section 4)
