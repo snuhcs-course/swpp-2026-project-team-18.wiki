@@ -3,13 +3,18 @@
 | Version | Date | Changes |
 | --- | --- | --- |
 | 0.1 (draft) | 2026-12-02 | Kim Sooyeon's part (PM), sections 1–7 and prompt log 1–5 |
+| 0.2 (draft) | 2026-12-04 | Kim Jinho's part (app), sections 1–7 and prompt log 6a–6e; the bullets already in sections 2, 3, 5 and 6 tagged with Kim Sooyeon's name |
 
-Written by: Kim Sooyeon (PM) · Contributors: Kim Sooyeon (PM), Kim Jinho (app), Park Junha (server); _the app and server parts are to be added_<br>
-Tools used: Claude (Opus 5.5) in Claude project threads, with Claude Code sessions on the PM's PC (builds, emulator, git) and Claude's built-in browser (Google Sheets, GitHub wiki) (Kim Sooyeon); _others to be added_<br>
+Written by: Kim Sooyeon (PM) · Contributors: Kim Sooyeon (PM), Kim Jinho (app), Park Junha (server); _the server part is to be added_<br>
+Tools used: Claude (Opus 5.5) in Claude project threads, with Claude Code sessions on the PM's PC (builds, emulator, git) and Claude's built-in browser (Google Sheets, GitHub wiki) (Kim Sooyeon); Codex (`gpt-6.1-sol`) in VS Code with sub-agent threads on 11-27 – 11-28, then Claude Code (Opus 5.5) in VS Code with sub-agents in their own git worktrees, the Figma MCP server, an Android emulator and a throwaway local server (Kim Jinho); _Park Junha's to be added_<br>
 Full prompt log: [AI Collaboration Report — Iteration 5 — Prompt Log](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/AI-Collaboration-Report-%E2%80%94-Iteration-5-%E2%80%94-Prompt-Log)
 
 **How we reviewed the history.** Kim Sooyeon's eight Claude threads from 11-19 to 12-01, checked
-against the commits on `main` `c96f481` and `front-iter4` and the wiki history.
+against the commits on `main` `c96f481` and `front-iter4` and the wiki history. Kim Jinho's Claude
+Code session from 11-22 to 12-04 and his Codex thread of 11-27 – 11-28 with its sub-agent threads,
+prompts and replies, checked against the commits on `front-iter5`, `back-iter5` and `main`, the
+Figma sections and the wiki history. Parts of that period about matters outside the project are
+left out.
 
 ---
 
@@ -22,30 +27,75 @@ against the commits on `main` `c96f481` and `front-iter4` and the wiki history.
 | Kim Sooyeon · Claude + PC | Coverage: 147 new tests; Platform 13.2% → 40.8%, overall 26.0% → 30.1% | `becce81` … `c65e417` on `front-iter4`; log 1 |
 | Kim Sooyeon · Claude + PC | Beta Testing Plan 1.0 → 1.3; weekly-summary evaluation set (42 weeks); alpha telemetry check | wiki `3321479` … `eaef480`; `c3ea88f`; log 4 |
 | Kim Sooyeon · Claude + PC | ONE store update 0.17.0 / 0.17.1 with the terms viewable at sign-up; license PDF | `787ebf3` (`TermsDocuments.kt`); log 5 |
+| Kim Jinho · Claude Code, one sub-agent | UAT cycle 2 (11-23): the 23-step draft checked against the ONE store build 0.16.0 and split into 45 rows of one action each, with a movement-and-arrival story that runs in the classroom; a demo account with nine weeks of past events, filled by a script that asks for the password itself | Testing, Iteration 5, sections 6.1–6.3; team folder `uat/cycle2`; log 6a |
+| Kim Jinho · Claude Code, one sub-agent | The ONE store location question (11-22): where measured coordinates leave the phone and which are stored; three ONE store developer pages read for the rule | No commit; log 6a |
+| Kim Jinho · Codex, sub-agent threads | `front-iter5` (11-27 – 11-28), Figma first: measured coordinates kept on the phone, alarm evidence and confirmation, trip progress, renaming the saved home, notification guidance; then the schedule sheet's app items (pinned actions, the quick picks and the default recommendation restored, manual arrival with a confirmation, large text) | `3ad4929`, `0f8f2ef`; Figma `711:2500`, `725:2976`; `docs/iter5/schedule-frontend-status.md`; log 6b |
+| Kim Jinho · Codex, sub-agent threads | S-4 `telemetry_daily`, and the QA accounts left out of the aggregates and the learning (N26) | `bda0e72`; `docs/iter5/telemetry-daily.md`; log 6b |
+| Kim Jinho · Codex + emulator | The alarm on Home (7:53) differed from "보통 · 추천" (7:34): reproduced, then fixed in the server and the app | `4840430`; `docs/iter5/alarm-time-consistency.md`; log 6b |
+| Kim Jinho · Claude Code, sub-agents in git worktrees | 11-29: the schedule's remaining Iteration 5 items in the app and the server (AT-20, 12 sp text, the fare-aware default route; P14, P17, P26, the wake-late cause of US-16, server texts in 해요체, the P40 refactoring), then a run on a throwaway local server with the real Kakao keys | `894785f` … `cd2e906`, `2994464`; `docs/iter5/schedule-backend-status.md`; log 6c |
+| Kim Jinho · Claude Code | 11-30: our work fitted onto Park Junha's `back-iter5`, keeping his version wherever both had built the same item | `3543f72`, `38b3a69` |
+| Kim Jinho · Claude Code + Figma MCP | Figma for the screens built in code on 11-29 and for the alpha changes of 12-02 | Figma `743:3046`, `759:3192`; logs 6c, 6e |
+| Kim Jinho · Claude Code | 11-30: the Render deploy timeout explained; a release APK 0.18.0 (19) | No commit; log 6d |
+| Kim Jinho · Claude Code, sub-agents in git worktrees | 12-02: the alpha-test feedback in the app, 0.19.0 (20) | `b9f3a2f` … `07cd96a`; `docs/iter5/alpha-feedback-app.md`; log 6e |
+| Kim Jinho · Claude Code | 12-02 and 12-04: scores, with reasons, for the 10 human-rating cases of the weekly summary at `PROMPT_VERSION` 5 and 6 | The v5 scores and notes are the rater 2 column of `docs/iter5/evidence/weekly-summary-human-ratings.csv` (`1425722`) |
 
 **Not handed to AI:** the PM decisions (not merging `fix/iter4-he-bugs`, dropping the group feature,
 every beta threshold and date, the open beta); sending the ONE store inquiry and every console step;
 Render settings and deploys; the help text fix (`HelpFaq.kt`, H2-4). The production database was
 only read, each time after Kim Sooyeon allowed it.
 
+**Not handed to AI (Kim Jinho):** merging into `main` and deploying; the Figma, GitHub and Firebase
+logins; running the demo-account script on the shared server; whether to use the AT-21 learning fix.
+
 ## 2. Prompt History (excerpt)
 
-1. [11-22 11:44] "Platform 로직 분리 테스트와 AuthViewModel 테스트를 시작하라"
-2. [11-26 12:25] "왜 20개야?"
-3. [12-01 21:50] "우리는 pm이라 코드 수정해선 안 돼. 수정햇으면 되돌려"
+1. [11-22 11:44] Kim Sooyeon: "Platform 로직 분리 테스트와 AuthViewModel 테스트를 시작하라"
+2. [11-26 12:25] Kim Sooyeon: "왜 20개야?"
+3. [12-01 21:50] Kim Sooyeon: "우리는 pm이라 코드 수정해선 안 돼. 수정햇으면 되돌려"
+
+4. [11-22 18:44] Kim Jinho: "시트는 실제로 아직 고치지 않았고, 그냥 우리 디렉토리 내부에서의 파일을 확인해봐"
+   → the 11-17 cycle-2 draft found in the team folder and checked against the build testers would get
+5. [11-30 09:32] Kim Jinho: "백엔드 작업자분이 이미 올린게 있을 수도 있는데, 있으면 그분걸 우선으로 하고, 그분이
+   커버 못한 것만 우리걸 올려줘" → Park Junha's versions of seven items kept, ours added only for the rest
+6. [12-02 14:30] Kim Jinho: "캘린더 연결할 때 등 이런 체크상자가 나오는데, 체크 표시가 상자 중심이랑 안맞는 문제도
+   있는 것 같아, 확인하고 개선해줘" → the "✓" glyph replaced by a tick drawn from the box's centre, in eight places
 
 ## 3. What AI Did Well
 
-- **E2E from where the server was reachable** (11-22): showed the shared server was still 0.21.0
+- **E2E from where the server was reachable** (Kim Sooyeon, 11-22): showed the shared server was still 0.21.0
   and found two server defects the app hid (no `Retry-After` on 423, two messages not in 해요체),
   both fixed in `f81ed81`.
-- **Coverage without new libraries** (11-22): decisions moved into plain functions with no behavior
+- **Coverage without new libraries** (Kim Sooyeon, 11-22): decisions moved into plain functions with no behavior
   change; Platform 13.2% → 40.8%.
-- **Stored vs. sent location** (11-22 – 11-23): four places where coordinates leave the phone, only
+- **Stored vs. sent location** (Kim Sooyeon, 11-22 – 11-23): four places where coordinates leave the phone, only
   two stored; this made the ONE store inquiry precise.
-- **Build checks before upload** (11-26): signing certificate matched to the first release.
-- **Telemetry on real records** (12-01): the alpha was recorded (1,133 requests, 6 users, no 5xx);
+- **Build checks before upload** (Kim Sooyeon, 11-26): signing certificate matched to the first release.
+- **Telemetry on real records** (Kim Sooyeon, 12-01): the alpha was recorded (1,133 requests, 6 users, no 5xx);
   p95 8.9 s on `POST events` led to measuring Kakao time separately.
+- **A flaky device test that was a real bug** (Kim Jinho, 12-02): `MorningLateCardTest` failed now
+  and then. Instead of retrying it, the AI swept every millisecond of a minute and found that the
+  "minutes behind" figure dropped by one for about 12% of start times, from float rounding. Fixed
+  with a JVM test over the whole minute (`839952c`).
+- **Ringing without the permission** (Kim Jinho, 12-02): the alarm sound used to start in the alarm
+  screen, which Android opens only with the full-screen-intent permission. The sound moved to a
+  foreground service (`03e9423`); on the emulator the alarm rang with the permission denied and the
+  screen off.
+- **Real use before "done"** (Kim Jinho, 11-29): a QA build against a throwaway local server with
+  the real Kakao keys, used from sign-up to alarm confirmation, found five bugs the test suites had
+  missed: one car route only, the Home "이 알람 확인" button staying after confirmation, "수원역 ·
+  수원역", the 반말 heading "연동할까?", and a developer date format in an error message.
+- **A deploy failure explained without changing code** (Kim Jinho, 11-30): the log ended in a port
+  timeout, not a crash. The AI checked that the image and settings had not changed since the last
+  good deploy and that the app starts in about 1.4 s, so the new migrations (coordinate erasure, new
+  columns) had run before the server opened its port; the next attempt had nothing left to migrate.
+  It also noticed that health reported 0.22.0 for the old and the new code alike.
+- **A demo account that leaves others' learning alone** (Kim Jinho, 11-22): past departures and
+  arrivals went in as manual records, which the nightly learning skips, so the route and time-of-day
+  factors that all users share stayed as they were.
+- **Reproduce before fixing** (Kim Jinho with Codex, 11-28): asked to check the 7:53 vs 7:34
+  mismatch on an emulator itself, Codex reproduced it, found that the stored alarm and the app's cache
+  were not refreshed when preparation records changed the plan, and kept before-and-after screenshots
+  (`docs/iter5/evidence/alarm-time/`).
 
 ## 4. Hallucinations and Errors
 
@@ -55,26 +105,55 @@ only read, each time after Kim Sooyeon allowed it.
 | 11-26: the minimum sample of 20 trips was the AI's own number | Kim Sooyeon ("왜 20개야?") | Set to 12 |
 | 11-26: the beta plan claimed a crash rate; the course asked for a count | Kim Sooyeon, against the TA's note | Plan 1.2 corrected |
 | 12-01: started editing server code when only a plan change was asked | Kim Sooyeon ("그건 멈춰") | Reverted; request sent to the backend |
+| 11-22: the first demo-account script wrote arrivals only; without departures the weekly report said the cause of a late arrival could not be split | Kim Jinho, from the script's output ("이런 식으로 원인을 보여주지 못하면, 데모 시연때 평가가 안좋을 것 같아") | Departures added as manual records and the script run again |
+| 11-29: the run built seven server items that Park Junha was building at the same time. It looked at GitHub only when it started (18:47); his commits (18:37 – 18:59) reached `back-iter5` after 19:51, and the run reported "done" at 20:34 without fetching again | The AI's fetch before the push, 11-30 | Seven items built twice; ours dropped at integration (`3543f72`) |
+| 12-02: the new device test `RoutineWeekdayChipsTest` fixed its screen at 360 × 900 dp, taller than the CI emulator's, and the contract script (`check_app_contract.py`), which reads the app's request names, was not run after the app added `scope`. The local checks (JVM 1,945, lint, 134 device tests) passed | CI on `main` after Kim Sooyeon merged `front-iter5`, 12-03 | Kim Sooyeon fixed both (`1373ddf`, `8744879`) |
+| 12-02: scoring the `PROMPT_VERSION` 5 summaries from one-line data notes, the AI wrote two wrong reasons. For thin-01 it said the alarm count was not in the data (the server sends `alarm_events: 1`). For late-01 it took "평균 지각 시간은 10분" as an ambiguity; it was wrong, since 10 is the departure delay on the three late departures and their lateness averaged 8 min | The AI's own check of the raw cases and `build_facts` while scoring v6, 12-04 | Two wrong notes in the rater 2 column; late-01 should have scored lower and thin-01 higher (the mean stays 3.5) |
 
 ## 5. Prompt Revisions
 
-- **Real values** (log 3). Before: "6페이지 실제 값으로 채워넣고 7페이지 그래프 수정" → after: "근데 실제
+- **Real values** (Kim Sooyeon; log 3). Before: "6페이지 실제 값으로 채워넣고 7페이지 그래프 수정" → after: "근데 실제
   시뮬레이션 결과야? 실제 우리 코드로 확인한 결과야?" and "가상으로 시뮬레이션 하면 어떡해. 실제 우리
   db에 있는 데이터 기반으로 해야지. 6, 7페이지 모두". "Real" was read as "plausible"; naming the source
   (our DB) made the AI query production instead of inventing numbers.
-- **The ONE store question** (log 2). Before: "1번 내용은 반드시 수정해야 하는 거야?" → after: "아니 1번도
+- **The ONE store question** (Kim Sooyeon; log 2). Before: "1번 내용은 반드시 수정해야 하는 거야?" → after: "아니 1번도
   제거 안 하면 안 되냐는 걸 물어봐야지". The first asked the AI for a ruling it could not give; the
   second turned it into a question for ONE store, which the AI then wrote into the inquiry.
-- **Telemetry check** (log 4). Before: "telemetry 잘 기록됐어?" → after: "운영 DB 읽기 전용 조회 해도 돼".
+- **Telemetry check** (Kim Sooyeon; log 4). Before: "telemetry 잘 기록됐어?" → after: "운영 DB 읽기 전용 조회 해도 돼".
   The AI stopped at the first prompt because the answer needed production data; stating the scope
   (read-only) let it check without a risk of changing anything.
+- **Where the draft is** (Kim Jinho; log 6a). Before: "지금은 uat를 업데이트하긴 했는데, 실제 우리 앱을
+  전반적으로 테스트하기에 충분한지 확인해줘" → the AI read "updated" as recently changed, looked at the
+  cycle-2 sheet and at files changed after 11-20, found nothing and stopped. After: "시트는 실제로 아직
+  고치지 않았고, 그냥 우리 디렉토리 내부에서의 파일을 확인해봐" → it found the 11-17 draft and three steps
+  whose expected results no longer matched the build (a renamed button, quick picks a new account may
+  not get, the wheel's probability shown only at the server's times).
+- **Whose version wins** (Kim Jinho; log 6c). Before (11-29): "깃허브 제일 최신까지 본 다음 우리
+  스케쥴표에서 iter5까지 프론트랑 백이 되어야하는건 다 해줘" → every open item, including seven that Park
+  Junha was building at the same time. After (11-30): "백엔드 작업자분이 이미 올린게 있을 수도 있는데, 있으면
+  그분걸 우선으로 하고, 그분이 커버 못한 것만 우리걸 올려줘" → a rule the AI could apply item by item: his
+  seven kept, ours only where he had nothing.
+- **The behaviour, not the setting** (Kim Jinho; log 6e). The alpha list said "잠금 화면 알람 권한 허용을
+  기본으로 허용하도록" (allow the lock-screen permission by default), which an app cannot do itself. The
+  note added under it, "잠금화면 권한이 꺼져있었는데 알람이 아예 안 울리더라고요 -> 이거 화면서 상관없이 알람
+  소리 울리도록", named the failure and the behaviour wanted, and led to a ring that does not need the
+  permission instead of only a prompt to grant it.
 
 ## 6. Manual Fixes and Why
 
-- **Help text** (H2-4): a one-line change, faster by hand ("그건 간단하니 내가 직접 고치자").
-- **Beta numbers**: every threshold was set by the PM, not the AI.
-- **ONE store inquiry**: the AI drafted it; Kim Sooyeon sent it herself.
-- **License PDF**: she removed the date and the AI tool's name.
+- **Help text** (Kim Sooyeon, H2-4): a one-line change, faster by hand ("그건 간단하니 내가 직접 고치자").
+- **Beta numbers** (Kim Sooyeon): every threshold was set by the PM, not the AI.
+- **ONE store inquiry** (Kim Sooyeon): the AI drafted it; Kim Sooyeon sent it herself.
+- **License PDF** (Kim Sooyeon): she removed the date and the AI tool's name.
+- **Secrets stayed with the person** (Kim Jinho): he ran the demo-account script on the shared
+  server and typed its password into the script's own prompt, not into the chat; he registered the
+  GitHub OAuth secret himself (the AI checked only its length: 47 characters where GitHub's are 40);
+  a test account he gave in chat on 11-29 was used only on a throwaway local server, whose database
+  was deleted after the run.
+- **`main` stayed with the team** (Kim Jinho): the AI pushed only fast-forwards to `back-iter5` and
+  `front-iter5`. Render deploys `main`, so merging into it was left to the team.
+- **Held back** (Kim Jinho): the AI's fix of the learning for AT-21 stays on a local branch
+  (`i5/learn`), because it added 2 late mornings in 40; whether to use it is a team decision.
 
 ## 7. Takeaway for the Final Submission
 
@@ -82,3 +161,12 @@ only read, each time after Kim Sooyeon allowed it.
   came from.
 - State the role at the start of a session: as PM, the AI writes documents and requests, not code.
 - Name the branch and commit that hold the current work; the AI assumed `main` was out of date.
+- Fetch again right before calling work done, and say in the prompt whose version wins when a
+  teammate may cover the same item.
+- Say where the material is (a folder, a sheet, a branch), not only that it was updated.
+- Describe the failure and the behaviour you want; an app cannot "allow a permission by default",
+  but it can ring without it.
+- Run every CI job on the exact merge before handing it over, the contract script included; a test
+  that fits our emulator may not fit CI's.
+- Keep the AI's scores apart from the human ratings, and have it check its reasons against the raw
+  cases, not a one-line summary.
