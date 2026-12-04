@@ -363,7 +363,7 @@ Status: ✅ since 4.0 Me › "알림·권한" (notifications and permissions) ch
 
 - **AT-30** ✅ unit (`MeTabLogicTest`) · 4.0: notifications, "잠금 화면 알람" (lock-screen alarm, Android 14's full-screen permission) and precise location are listed with their state and a [켜기] (turn on) button that opens that setting, and the Me tab row turns orange naming what is off ("잠금 화면 알람이 꺼져 있어요", lock-screen alarm is off). Since 4.1 two more rows: "앱이 꺼져도 기록" (record even when the app is closed, location "항상 허용", shown once precise location is on; opens the app's settings) and "배터리 최적화 제외" (battery-optimization exemption; opens the system request). The Me tab row's orange summary still names only the first three · *Given* notifications, full-screen alarms or the battery-optimization exemption are not allowed · *When* opening ⑯ Settings · *Then* each setting that could silence the alarm is listed with its state and a shortcut to fix it
 
-**US-23** As a user, I want the alarm to fire every day for a week on my own phone, so that one miss doesn't end my trust.<br>
+**US-23** As a user, I want the alarm to fire every day for five consecutive mornings on my own phone, so that one miss does not end my trust.<br>
 Status: ✅ the team confirmed five consecutive mornings on a physical Galaxy phone; the per-alarm evidence has not yet been added to docs/iter5/evidence/alarms.csv.
 
 - **AT-24** [CORE] ✅ team-confirmed · Given the app on a physical Galaxy phone · When it is run for 5 mornings in a row, covering locked screen, power saving, reboot and network loss · Then it fires every morning within 5 s. Team confirmation is recorded here; the per-alarm CSV is still to be attached.
