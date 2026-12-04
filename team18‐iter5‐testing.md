@@ -10,6 +10,7 @@
 | 5.3 (draft) | 2026-12-01 | Section 9: crashes are reported as counts with their details, no crash rate; ANR target below 1% (Beta Testing Plan 1.2) |
 | 5.4 (draft) | 2026-12-01 | Section 9: response time split into server's own time (judged on N8 / N9), external API calls and total time (reported) (Beta Testing Plan 1.3) |
 | 5.5 (draft) | 2026-12-03 | Section 5.2: results of `PROMPT_VERSION` 5 (12-02) and the `PROMPT_VERSION` 6 run and first rating (5.2.1) |
+| 5.6 (draft) | 2026-12-03 | Alpha follow-up (8.1): the issues fixed in app 0.19.0 (versionCode 20) and server 0.23.0 with their commits and checks, the alpha build, the unresolved issues. Backend coverage of `main` (4.1) and the app suites of 12-02 (4.2). Heuristic-evaluation items left from Iteration 4 (7). 6.3: tester 1's step-2 comment corrected to the sheet's text. 8.1: A-10 and A-12 resolved, A-11 won't fix, A-13 out of scope (team, 12-03). 4.1, 4.3: View coverage on a device, 50.7% |
 | 5.7 (draft) | 2026-12-04 | 6.5: documented the onboarding back-path fix and that it is not yet checked on a physical phone; updated server deployment notes to shared 0.23.0. 9.2–9.3: five consecutive alarm mornings confirmed by the team (AT-24, N1, N2), with per-alarm CSV not yet attached; updated LLM-summary evidence to PROMPT_VERSION 6 results (acceptance 0.892, human rating 4.1) |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
