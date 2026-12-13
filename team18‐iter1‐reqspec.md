@@ -1,5 +1,19 @@
 # JustInTime — Requirements & Specifications
 
+## At a glance
+
+| | |
+| --- | --- |
+| **Product** | An Android alarm that starts from the event, not the clock: the user picks how sure they want to be of arriving on time, and the app works back through learned prep time, corrected Kakao travel time and a learned buffer to the wake-up time. |
+| **Final build** | `main` `d32ea2e`, app 0.19.2 (versionCode 22), server code 0.23.0 on Render. |
+| **Built** | 41 user stories ✅: event and alarm flow, route choice, lock-screen alarm, on-device departure / arrival, prep and travel learning, risk options, weekly report with an LLM summary, calendars, repeating events, social sign-in, account deletion. |
+| **Partly built** 🚧 | US-17 late warning (faster route while moving removed with on-device location), US-24 beta aggregation (beta too small for O4), US-40 user-set alarm and US-41 "this / following" (not checked end to end on a phone). |
+| **Not built** ❌ | US-19 one-line natural-language input (never scheduled); US-20, US-21 group rooms (dropped in Iteration 5); US-25 a week of real use (beta ran, but half of new testers set no alarm on day 1). |
+| **Non-functional** | Met: ring delay (N2), no crashes or ANRs, server errors 0, privacy (no trip coordinates on the server). Not judged: N8 / N9 (server time can't be split from Kakao's), N11 battery, N13–N15 in the field (7 trips of 12). |
+| **Where results are** | [Testing, Iteration 5](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing) and the [Release Readiness Report](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Release-Readiness-Report) |
+
+Sections: 2 abstract · 3 customer · 4 competitors · 5 functional requirements and user stories (each with its acceptance tests and status) · 6 non-functional requirements · 7 UI and screen transitions.
+
 ## 1. Document Revision History
 
 | Version | Date | Changes |
@@ -24,6 +38,7 @@
 | 5.2 (draft) | 2026-12-04 | Re-checked against main 8744879 and the shared server at 0.23.0 (12-04). Updated deployment-backed statuses, corrected US-4 / N56 facts, narrowed US-45 and revised N10, N28 and N29 to current product decisions. Five consecutive physical-device alarm mornings confirmed by the team; US-23, AT-24, N1 and N2 updated to five days. AT-21 retains the measured miss and adds the beta confirmatory analysis plan; US-19 rationale added |
 | 6.0 (draft) | 2026-12-11 | Final: checked against `main` `839b2ac` (12-10; app still 0.19.0, versionCode 20; server 0.23.0, also on the shared server; CI green on `839b2ac`). The four app commits after `8744879` were walked. `26efed3` (12-06) removes the Trip tab, so the app has three tabs, and replaces Home's three pinned buttons with a round + that opens "아침 루틴 · 일정 추가". `d143bd1` is a test fix. `acc2714` (12-09) removes ④'s "이 알람 확인" button and the source line under the prep, travel and buffer boxes, and puts the weekday chips on one line. `839b2ac` (12-10) shows where to board and transfer on ⑬'s transit cards. An older change was also caught: since `3ad4929` (11-28, on-device location) the app sends no position during a trip and no longer calls `routes/live`. Status notes marked **6.0** on US-4, US-5, US-6, US-9, US-13, US-17, US-23, US-24, US-25, US-27, US-29, US-30, US-32, US-35, US-36, US-38, US-40, US-41, AT-21, AT-31, AT-32, AT-34, AT-35, AT-55, AT-57, AT-61, AT-62, AT-66, N1, N2, N8, N9, N11, N13–N15, N29, N32 and N33, and on section 7. Marks changed on code or on evidence already on this page: N28 ✅ → 🚧 (no screen labels the buffer source any more), AT-58 🚧 → ❌ (the Trip tab is gone), AT-54 and N40 ✅ → ❌ (no route from the current position while moving), AT-48 🚧 → ✅ (N51 is deployed), US-38, US-39, US-42 and US-43 🚧 → ✅ (their tests passed on a phone on 11-22), N31 → 🚧 (partly reviewed). New N60 for crashes and ANRs. Beta-dependent results keep their marks and add figures labeled "interim (12-07–12-09)"; their final values are ⏳ TBD until the beta closes (12-11). Iteration 5 goal: a Final note |
 | 6.1 (draft) | 2026-12-13 | Final beta figures (KST 12-06 – 12-12, the PM's read-only extract of 12-12) replace the interim ones on US-6, US-24, US-25, US-27, AT-31, AT-32, N1, N2, N8, N9, N13–N15 and N60; marks unchanged except N60, now ✅ (Crashlytics, read by the team on 12-13: 0 crashes, 0 ANRs). Checked against `main` `09d2f47` (12-12): "현재 위치 사용" on ⑭, a calendar add link on Calendar import and in-app account deletion under 설정 (Me tab), whose server endpoint reached the shared server on 12-13. Evaluated build `d32ea2e` (12-13, app 0.19.2, versionCode 22; the submitted APK), which changes only the place picker. Final note updated |
+| 6.2 | 2026-12-13 | "At a glance" summary added at the top. Testers stated as 4 in-class + 4 out-of-class; final survey summarized (Final note under 5) |
 
 Status: ✅ done · 🚧 partial · ❌ not started
 
@@ -155,9 +170,10 @@ account deletion (`POST auth/me/delete`) is in `09d2f47`; the shared server retu
 and had it later that day. The beta ran
 12-07 – 12-11 ([Beta Testing Plan](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan)).
 Its figures on this page are the final extract for KST 12-06 – 12-12, read-only, delivered by the PM
-on 12-12: the cohort is the 4 non-QA accounts that signed up in the period, and a second view covers all
-10 active non-QA accounts, which may include team accounts. ⏳ TBD: final survey, tester comments and
-consented cohort list (Kim Sooyeon, PM). Dropped or deferred: group rooms (US-20, US-21, dropped in 5.0), one-line
+on 12-12: the testers were 4 in-class (the alpha testers) and 4 out-of-class; per-tester figures cover the 4 out-of-class
+testers (the 4 accounts that signed up in the period), and a second view covers all 10 active non-QA accounts, which
+include the in-class testers and may include team accounts. The final survey was favourable and testers asked no
+setup or usage questions (team summary, 12-13). Dropped or deferred: group rooms (US-20, US-21, dropped in 5.0), one-line
 natural-language input (US-19, never scheduled), the Trip tab (removed at the user's request of
 12-05; its "가는 길" card stays on ④), the confirm button on ④ (removed on 12-09), the faster route
 from the current position while moving (removed with on-device location in `3ad4929`; AT-54, N40,

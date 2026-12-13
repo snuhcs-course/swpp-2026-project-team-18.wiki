@@ -1,5 +1,17 @@
 # JustInTime — Design Documentation
 
+## At a glance
+
+| | |
+| --- | --- |
+| **Architecture** | Android app (Kotlin, Jetpack Compose, MVVM: screen → ViewModel → repository) and a Django REST server on Render with Neon Postgres. The server computes every alarm and is the only part that calls Kakao, Seoul transit and the LLM (2.1). |
+| **On the phone** | `AlarmManager` alarms that survive reboot and a dead server; a trip-tracking service that decides departure and arrival on the phone and uploads only times and decisions, no coordinates; WorkManager queues for offline uploads (2.2.1). |
+| **On the server** | Alarm = event start − learned buffer − τ-quantile of (prep + corrected travel). Prep from dismissal-to-departure gaps; travel corrected per route, time of day and walking speed; buffer adjusted nightly by a GitHub Actions job (2.2.6). |
+| **AI** | Learned estimates above, bounded and with fallbacks; a weekly summary written by an OpenAI-compatible LLM from the week's figures only, checked for invented numbers and replaced by a template when it fails (2.2.2, 2.2.6). |
+| **Data** | 26 tables in the schema diagram; the key ones are `Event`, `PlanRevision`, `AlarmLog`, `TripObservation`, `WeeklySummary`, `LlmCall`, `ApiRequestLog` (2.2.4); REST API in 2.2.5. |
+| **Patterns** | Strategy (prep sources), Chain of Responsibility (computing a plan), Factory (faster-route alternative), Repository + DI + Observer (app ViewModels) (2.3). |
+| **Final build** | `main` `d32ea2e`: app 0.19.2 (versionCode 22), server code 0.23.0 with account deletion (2.2.9). |
+
 ## 1. Document Revision History
 
 | Version | Date | Changes |
@@ -24,6 +36,7 @@
 | 5.1 (draft) | 2026-12-04 | Cross-checked the design inventory against main 8744879: no mismatches found. Added the Iteration 4.3 baseline note to 2.2.1; updated 2.2.9 to record the shared-server 0.23.0 deployment and the onboarding back-path change, with physical-phone verification still pending |
 | 6.0 (draft) | 2026-12-11 | Final: checked against `main` `839b2ac` (app 0.19.0 / versionCode 20 with no version bump since, server 0.23.0). 2.2.9 adds the four app commits after `8744879`: `26efed3` (12-06) removes the Trip tab (three tabs; the `TripTabScreen` composable is deleted, its file kept for ④'s "가는 길" card), adds the round + button on Home, drops the Trip tab from the coachmark and Home's [이 알람 확인]; `d143bd1` tidies the evidence boxes and fixes a server test; `acc2714` (12-09) removes ④'s [이 알람 확인] and slims the evidence boxes, form fields and weekday row; `839b2ac` (12-10) only adds boarding and transfer stops on route cards; the affected rows of 2.2.1 and 2.2.7 point there. Live position fixed in 2.1.1, 2.1.3, 2.2.1, 2.2.3, 2.2.5, 2.2.6, 2.2.7 and 2.3.3: since `3ad4929` (11-28) the app no longer calls `routes/live` and sends no position while moving (the 5.1 cross-check missed this). Inventory: Firebase Crashlytics and `requests` added to 2.1.2; the Iteration 5 columns added to the 2.2.4 diagram; five Iteration 5 migrations missing from 2.2.9 added; the planned `upstream_ms` noted as not implemented; deployment notes in 2.2.9 made factual, with TBDs; a leftover 5.0 sentence removed from 2.2.9. Endpoints, server version, app version and the 2.3 pattern locations match the code |
 | 6.1 (draft) | 2026-12-13 | Covers `main` up to `09d2f47` (Kim Sooyeon, 12-12; app still 0.19.0 / versionCode 20, server `APP_VERSION` still 0.23.0, no migration). 2.2.9 adds it as the fifth commit after `8744879`: in-app account deletion (Me › 설정 › 회원 탈퇴, `POST auth/me/delete`), "현재 위치 사용" on ⑭, "캘린더 변경 · 추가" on calendar import, shorter terms links and social sign-up text, larger screen headers and shorter Settings text. Its server part was missing on the shared server earlier on 12-13 (404) and is there later that day (401 without sign-in), still under 0.23.0. Later on 12-13, `d32ea2e` (app 0.19.2, versionCode 22; the evaluated build and the submitted APK) changes the place picker (2.2.9). Also: rows for account deletion and the current-location home in 2.2.1; `views_delete.py` / `AccountDeleteView` in the 2.2.2 table and diagram; `POST auth/me/delete` in the 2.2.5 Auth row with its contract; the 2.2.9 version table and latest-migration line; in 2.3.4, `HomeViewModel`'s size and a note that `DeleteAccountViewModel` calls `ApiClient` without a repository |
+| 6.2 | 2026-12-13 | "At a glance" summary added at the top; final evaluated build `d32ea2e` recorded in 2.2.9 |
 
 ---
 
@@ -2205,7 +2218,7 @@ Server-first deployment was required because the app no longer sends coordinates
 | Server, `main` `839b2ac` | 0.23.0 (`APP_VERSION`) | Runs on the shared server, deployed 12-02; `/api/health` reported 0.23.0 on 12-04. No server code changed after `8744879` (`d143bd1` changes one test file only). ⏳ TBD: whether the shared server runs `fc9021e` (`PROMPT_VERSION` 6, 12-03) or only `c96f481`; both report 0.23.0 (Render deploy log, Park Junha) |
 | Server, `main` `09d2f47` | 0.23.0 (not bumped) | Adds `POST auth/me/delete` (`accounts/views_delete.py`), no migration. Earlier on 12-13 the shared server answered 404 to `POST auth/me/delete` while an existing endpoint answered 401; later on 12-13 it answered 401 while an unknown path answered 404, so it was redeployed with it. `/api/health` still reports 0.23.0, so it can't tell the two server builds apart |
 | App, beta APK | 0.19.0, versionCode 20 | The version was set in `19bd1ba` (12-02); the beta from 12-07 uses an APK with this version |
-| App, `main` `839b2ac` | 0.19.0, versionCode 20 (not bumped) | Four app commits after `8744879` change screens without a version bump, so the beta APK and `main` share a version but not their code. ⏳ TBD: final evaluated build commit (team decision) |
+| App, `main` `839b2ac` | 0.19.0, versionCode 20 (not bumped) | Four app commits after `8744879` change screens without a version bump, so the beta APK and `main` share a version but not their code. Final evaluated build: `d32ea2e` (team decision, 12-13) |
 | App, `main` `09d2f47` | 0.19.0, versionCode 20 (not bumped) | A fifth commit, again without a version bump (below). Until the shared server had the endpoint (later on 12-13), a build from `09d2f47` couldn't delete accounts: the 404 shows "아직 지원하지 않는 기능이에요…" and nothing is deleted. Its other changes need nothing new from the server |
 | App, `main` `d32ea2e` | **0.19.2, versionCode 22** | The evaluated build and the submitted APK (12-13): the place picker change (below) and the first version bump since `19bd1ba`. Its build comment lists 0.19.1 (versionCode 21) for builds of `09d2f47`, which no commit sets |
 

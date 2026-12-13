@@ -2,6 +2,20 @@
 
 This page is also the team's final Testing Documentation. Test status is checked against `main` `839b2ac` (2026-12-10), with the CI runs of `09d2f47` (12-12) and `d32ea2e` (12-13, the evaluated build) added in 4.5; the beta results in 8.2.1 are the final extract of 12-12.
 
+## At a glance
+
+| Area | Result | Where |
+| --- | --- | --- |
+| Automated tests on the final build `d32ea2e` | Backend 3,095 passed (coverage 96.1%); app JVM 1,961 passed (JVM line coverage 33.5%); 134 device tests, 0 failed; app–server contract passed. CI green. | 4 |
+| AI modules | Learning vs fixed buffer: N13 ✅, N14 ✅ (48.7% lower travel error), AT-21 sign test ❌ (p = 0.791). Weekly summary v6: acceptance 0.892, 0 invented numbers, rating 4.1 ✅. | 5 |
+| UAT cycle 2 (11-23) | 16 of 16 ringing steps; findings fixed after the cycle. | 6 |
+| Alpha (11-30), 4 in-class testers | SUS 88.75, 20 of 20 tasks; 14 issues (A-1 – A-14): 11 fixed or resolved, 2 won't fix, 1 out of scope. | 8.1 |
+| Beta (12-06 – 12-12), 4 in-class + 4 out-of-class testers | Ring delay p95 1.19 s ✅; 0 crashes, 0 ANRs ✅; 0 server errors; 1 of 5 cohort alarms with no ring record ⏳; first alarm within 24 h 2 of 4 ❌; 7 trips (O4 needs 12); survey favourable, no help requests. | 8.2 |
+| Final build on a phone (12-13) | S1–S5 and account deletion passed with the submitted APK (`team18-final.apk`, tag `v0.19.2`). | Release Readiness Report 4.2 |
+| Open | Cause of the alarms with no ring record; per-alarm and battery logs. | 8.2.1, 9.3 |
+
+The release decision is in the [Release Readiness Report](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Release-Readiness-Report).
+
 ## 1. Revision History
 
 | Version | Date | Changes |
@@ -17,6 +31,7 @@ This page is also the team's final Testing Documentation. Test status is checked
 | 5.8 (draft) | 2026-12-04 | Expanded 8.2 with a concise pre-beta protocol from the linked Beta Testing Plan; actual results remain pending because the beta has not started. Checked alpha-fix commit associations; no related GitHub issues or pull requests were found, and this is noted in 8.1 |
 | 6.0 (draft) | 2026-12-11 | Final: page marked as the final Testing Documentation. Section 4: test status checked against `main` `839b2ac` from CI run 48462208134 (backend 3,086 passed, 96.1%; 134 device tests, 0 failed), the CI failures after 12-04 with their failing lines (4.5), the tests added or changed since 12-04. Section 5: AI-module tests at `839b2ac` (288 passed) and no evaluation re-run. 8.2: beta plan marked as run; new 8.2.1 with interim beta results (12-07–12-09) against the Beta Testing Plan thresholds, its limits and the open items. New 8.3: unplanned internal UI findings of 12-09, untriaged, with items 4 and 14 checked against `839b2ac`. Section 9: evidence rows point to 8.2.1; final marks left pending; `upstream_ms` recorded as never built. 5.1 reading: the slack comparison corrected to the eval's figure (786 vs 544 min, 30.8% less with learning) and the 1.83 vs 1.75 travel figure attributed to u1 |
 | 6.1 (draft) | 2026-12-13 | 8.2.1: final beta figures (KST 12-06 – 12-12, the PM's read-only extract of 12-12) replace the interim ones: cohort of the 4 new sign-ups plus a view of all 10 active accounts, O1–O4 results, response time and LLM use (0 calls). Feedback commits `839b2ac`, `09d2f47` (12-12) and `d32ea2e` (12-13, app 0.19.2, the evaluated build and the submitted APK). The account-deletion endpoint of `09d2f47` was missing on the shared server earlier on 12-13 and is there later that day. 9.3: final-evidence column and the collection note updated to match. Crashlytics, read by the team on 12-13: 0 crashes and 0 ANRs in the beta period (8.2.1, 9.3). Section 4 still reports `main` at `839b2ac` |
+| 6.2 | 2026-12-13 | "At a glance" summary added at the top. Testers stated as 4 in-class + 4 out-of-class (8.2.1). Open items filled: JVM tests and coverage on `d32ea2e` (1,961 passed, 33.5%), survey and help requests, beta defects by severity, the accounts behind the missing ring records, the reason for 0 LLM calls; the 14 internal findings triaged S3 / S4 (8.3) |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -72,8 +87,8 @@ from that run's job logs. The `main` runs after 12-04, including two failures, a
 | Suite | Result at `839b2ac` (CI run 48462208134) | Same suite before |
 | --- | --- | --- |
 | Backend pytest | **3,086 passed**, 0 failed, in 108.6 s; coverage 96.1% (10,773 / 11,206 statements) | 3,086 passed, 96.1% (`fc9021e`, 12-03) |
-| App JVM tests, lint, debug build | `testDebugUnitTest`, `lintDebug` and `assembleDebug` succeeded. The log does not print the test count. ⏳ TBD: JVM test count and JVM layer coverage at `839b2ac` (job summary of CI run 48462208134, app side) | 1,945 passed (0.19.0, 12-02) |
-| App device tests (`com.swpp.wakeup.integration`, API 34 emulator) | **134 tests: 133 passed, 1 skipped** (`HomeViewModelStartupTest`, `.qa` build only), 0 failed. ⏳ TBD: View coverage on a device at `839b2ac` (job summary of CI run 48462208134) | 134: 133 passed, 1 skipped; View 50.7% (`fc9021e`, 12-03) |
+| App JVM tests, lint, debug build | `testDebugUnitTest`, `lintDebug` and `assembleDebug` succeeded. The log does not print the test count. On the final build `d32ea2e`, run locally on 12-13: **1,961 passed, 0 failed**; JVM line coverage 33.5% (9,330 / 27,829 lines, whole app; `jacocoDebugUnitTestReport`) | 1,945 passed (0.19.0, 12-02) |
+| App device tests (`com.swpp.wakeup.integration`, API 34 emulator) | **134 tests: 133 passed, 1 skipped** (`HomeViewModelStartupTest`, `.qa` build only), 0 failed. View coverage on a device was not re-measured after `fc9021e` (it needs the device-coverage run, about an hour on an emulator); the six later commits change screens only | 134: 133 passed, 1 skipped; View 50.7% (`fc9021e`, 12-03) |
 | App–server contract (throwaway local server) | `run_local_suite.py`: 8 scripts, 0 failed; `check_app_contract.py` 145 passed, 0 failed, 5 skipped | — |
 | AI module (learning) tests | 288 passed in the isolated-database job of the daily training run 48476665724 on `839b2ac` (12-10); see section 5 | — |
 
@@ -666,8 +681,9 @@ Firebase Crashlytics console, read by the team on 12-13 for the beta period. Sur
 | --- | --- |
 | Build | Beta APK versionName 0.19.0, versionCode 20. Requests by app version: 0.19.0 1,226, 0.18.0 42. `main` moved on after the beta build without a version bump until `d32ea2e` (12-13, 0.19.2, versionCode 22) (4.2, 4.5). Evaluated build: `main` `d32ea2e` |
 | Server | Shared server 0.23.0, on `/api/health` on 12-04 and 12-13; no server code changed on `main` from 12-03 to 12-12, so the beta ran on 0.23.0. The server part of `09d2f47` (12-12, account deletion) was missing earlier on 12-13 and is on the shared server later that day (401 without sign-in), still under 0.23.0 |
+| Distribution | A signed APK file given to each tester (the plan's fallback; the ONE store listing was not used for the beta) |
 | Period | 7 days, one more on each side than the planned 12-07 – 12-11; the last day is partial |
-| Cohort | The 4 non-QA accounts that signed up in the period (T1–T4, the PM's numbering). Server-wide usage and latency cover every non-QA account, team accounts included; a second view covers all 10 active non-QA accounts (6 existing, 4 new). ⏳ TBD: T1–T4 checked against the consented tester list (Kim Sooyeon, PM) |
+| Testers | **8: 4 in-class (the alpha testers) and 4 out-of-class.** The out-of-class testers are the 4 accounts that signed up in the period (T1–T4, the per-tester "cohort" below). The in-class testers signed up at the alpha and are among the 6 earlier accounts; the "all" view (10 active non-QA accounts) contains them and may contain team accounts. A per-tester run over exactly the 8 needs their IDs (`beta_summary --users`) before the logs are purged on 2027-01-05 |
 | Use | Daily active accounts 3 / 6 / 6 / 5 / 6 / 6 / 8; 28 events created (10 by the app's `POST events`); 9 alarms rang (11 rings, 2 snoozes), 9 dismissed; 8 departures and 8 arrivals, all arrivals by GPS; 24 weekly report views; 1 alarm time change; 1 proposal rejected, 0 accepted; 0 in-app problem reports |
 | Requests | 1,647 requests, 0 server errors (5xx); 1,268 of them signed in |
 
@@ -676,13 +692,13 @@ Status: ✅ met · ❌ not met · ⏳ pending. "Cohort" is T1–T4; "all" is the
 
 | Metric | Definition source | Threshold | Result (12-06 – 12-12) | Status |
 | --- | --- | --- | --- | --- |
-| Missed alarms (N1) | BTP O1; 3.2 "Missed alarm" | 0 caused by the app | Cohort: 1 of 5 alarms in force has no ring record (T1); 5 moved and 1 cancelled before their time are not counted. All: 5 of 14, one account 4 of 4 and another 1 of 4 | ⏳ pending: `beta_summary` marks them `review`; the records can't tell an app fault from a force-stop or a phone that was off. ⏳ TBD: triage of the alarms with no ring record (team triage) |
+| Missed alarms (N1) | BTP O1; 3.2 "Missed alarm" | 0 caused by the app | Cohort: 1 of 5 alarms in force has no ring record (T1); 5 moved and 1 cancelled before their time are not counted. All: 5 of 14, one account 4 of 4 and another 1 of 4 | ⏳ open: two accounts, T1 (1 alarm) and one earlier account (4 of 4). The records can't tell an app fault from a force-stop, a phone that was off, a battery saver or a record never uploaded; telling them apart needs a per-alarm database query and the two testers' answers (Release Readiness Report 2.3) |
 | Ring delay (N2) | BTP O1; 3.2 "Ring delay" | p95 ≤ 5 s | Cohort p50 0.25 s, **p95 1.19 s** (n = 4); all p50 0.11 s, p95 1.53 s (n = 9) | ✅ met |
 | ANR rate | BTP O1 (v1.2) | < 1% | Daily active users 3–8, so one tester with an ANR on any day exceeds 1%. **0 ANRs** (Crashlytics), so 0% on every day | ✅ met |
 | Crashes | BTP O1 (v1.2) | counted with details, each triaged; no rate | **0 crashes** (Crashlytics), nothing to triage | ✅ met |
 | Alarm within 24 h of sign-up | BTP O2 | ≥ 80% of testers | 2 of 4 (50%) | ❌ not met |
 | Time from sign-up to first alarm, median | BTP O2; 3.2 | ≤ 10 min | 972.8 min: T1 4.9 min, T3 6.1 min, T2 about 32 h, T4 no alarm | ❌ not met |
-| "I could set it up without help" | BTP O2; 5.1 | ≥ 80% agree | ⏳ TBD: final survey results (Kim Sooyeon, PM) | ⏳ pending |
+| "I could set it up without help" | BTP O2; 5.1 | ≥ 80% agree | Favourable (team summary of the final survey); 0 help requests | ✅ met |
 | Active days, median | BTP O3 | ≥ 4 of 5 days, scaled to 7 days by `beta_summary` | 4.5 of 7 (cohort); 4 of 7 (all) | ❌ not met |
 | Mornings with an alarm, median | BTP O3 | ≥ 3 of 5 days, scaled likewise | 0.5 (cohort); 0 (all; 4 of 10 accounts had an alarm ring) | ❌ not met |
 | Trip completion | BTP O3; 3.2 | ≥ 70% | Cohort 2 of 3 (66.7%); all **7 of 8 (87.5%)**. Arrivals all by GPS (3 and 8), 0 by the button | ❌ cohort (n = 3); ✅ all |
@@ -694,15 +710,15 @@ Status: ✅ met · ❌ not met · ⏳ pending. "Cohort" is T1–T4; "all" is the
 | Response time, server's own time (N8, N9) | BTP 3.2 (v1.3) | `POST events`, recompute p95 ≤ 300 ms; `routes/candidates` p95 ≤ 2 s | Not measurable: `upstream_ms` was never built (limits below) | not judged |
 | Response time, total | BTP 3.2 | reported | 1,268 signed-in requests: p50 29 ms, p95 1,104 ms, 89.3% under 500 ms. `routes/candidates` (n = 44): p50 3,516 ms, p95 5,445 ms. `POST events` (n = 10): p50 1,081 ms, p95 2,188 ms. Recompute (n = 7): p95 1,678 ms. Endpoints with no external call over 500 ms at p95: `POST observations/batch` 1,150, `GET risk-options` 635, `GET events` 609, `POST alarm-logs/batch` 596 ms | reported |
 | Server error rate | BTP 3.2 | reported | 0 of 1,647 requests | reported |
-| LLM summary acceptance in the beta | BTP 4.3 | first-call acceptance ≥ 80% | 0 LLM calls (`LlmCall`) in the period; all 24 weekly report views showed the template text, probably because weeks with little data don't call the LLM (not verified) | not measurable |
-| SUS, trust, summary usefulness | BTP 5.1; 4.3 | summary usefulness: tester mean ≥ 4.0; SUS and trust reported | (final survey TBD above) | ⏳ pending |
+| LLM summary acceptance in the beta | BTP 4.3 | first-call acceptance ≥ 80% | 0 LLM calls (`LlmCall`) up to the extract (12-12 afternoon), so no new summary was written; each of the 24 views showed the template or a summary stored earlier (not recorded which). By design (`llm_allowed`), a week is summarized by the LLM only if it has an arrival and is finished or past Sunday 12:00 KST; the beta week (12-07 – 12-13) opened at 12-13 12:00, after the extract, and the week before had no tester arrivals | not measurable |
+| SUS, trust, summary usefulness | BTP 5.1; 4.3 | summary usefulness: tester mean ≥ 4.0; SUS and trust reported | Survey favourable (team summary); summary usefulness not rated because no LLM summary was shown | reported |
 
 **Limits of these figures.**
 
 - The samples are small: in the cohort 4 testers, 4 alarms rang and 2 completed trips; across all accounts 9 alarms
   and 7 trips. O4 needs 12 trips.
-- The cohort is the period's new sign-ups, not yet matched to the consented list; the server-wide counts and the
-  all-accounts view may include team accounts.
+- Per-tester figures cover the 4 out-of-class testers; the 4 in-class testers are only in the all-accounts view,
+  which may include team accounts.
 - **Response time is total time, including Kakao.** The Beta Testing Plan (v1.3) asked for an `upstream_ms` field to
   split our server's own time from external API time. It was never implemented, so N8 and N9 can't be judged as the
   plan defined them.
@@ -715,16 +731,15 @@ where to board and transfer on the route cards, and `09d2f47` (12-12) adds "현�
 a link to add calendars after the first import, shorter terms links and in-app account deletion. The deletion
 endpoint reached the shared server later on 12-13. `d32ea2e` (12-13) shows a place chosen on the map or from the current
 location with a ✓ instead of a "변경" link that cleared it. No problem report came through the app, and no GitHub issue was filed.
-Still to come:
-
-- ⏳ TBD: tester comments from the Slack testing-team18 channel (Kim Sooyeon, PM)
-- ⏳ TBD: final survey results (Kim Sooyeon, PM)
-- ⏳ TBD: beta defects by severity and status, with their issues (Kim Sooyeon, PM)
+The final survey was favourable and testers asked no setup or usage questions (team summary, 12-13). Beta defects
+by severity: the alarms with no ring record (S1 if the app caused them, open); route cards without stops (S3, fixed
+`839b2ac`); home location, calendars, terms links and the "변경" link (S3–S4, fixed `09d2f47`, `d32ea2e`). No crash,
+no ANR.
 
 The release decision based on these figures is in the
 [Release Readiness Report](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Release-Readiness-Report).
 
-### 8.3 Internal findings (unplanned, untriaged)
+### 8.3 Internal findings (unplanned, triaged 12-13)
 
 These were not part of any test plan. An AI agent found them on 12-09 while taking poster
 screenshots on an emulator: a debug build of `main` `acc2714` (app 0.19.0) against a local server
@@ -734,20 +749,20 @@ the others were not re-checked.
 
 | # | Finding | Status |
 | --- | --- | --- |
-| 1 | Home's next-alarm row shows "9:00AM Algorithms Lecture", the English AM format; everything else uses 오전/오후 | Untriaged, found 12-09 on `acc2714` |
-| 2 | Alarm times on event rows have no 오전/오후 (16:44 shows as "4:44", 12:58 as "12:58"). The app always uses a 12-hour clock, whatever the phone's setting | Untriaged, found 12-09 on `acc2714` |
-| 3 | The 가는 길 timeline ends with arrival at 8:52 and labels it "수업 시작 5분 전"; 8:52 is 8 minutes before 9:00. The label uses the buffer, not the timeline | Untriaged, found 12-09 on `acc2714` |
-| 4 | Travel time disagrees across screens: the detail screen says 25분, the route card 23분; the route card shows "8:37 - 9:00", arrival exactly at the start with no buffer | Not fixed by `839b2ac`: that commit only adds the stop list to the route-choice cards (new code in `RouteChoiceLogic.kt` and `RouteChoiceScreen.kt`, nothing removed). The card's time range (`RouteChoiceLogic.timeLine`, via `routeTimes`) and the travel minutes are unchanged. Untriaged, found 12-09 on `acc2714` |
-| 5 | During a trip, Home says "오후 5:15 도착 예정" while the live trip card says "오후 4:04 예상 도착" | Untriaged, found 12-09 on `acc2714` |
-| 6 | The ringing screen draws dark status-bar icons on its dark background, so they are nearly invisible | Untriaged, found 12-09 on `acc2714` |
-| 7 | In the block editor, the 월–일 chip row sticks out past the page's side margins | Untriaged, found 12-09 on `acc2714` |
-| 8 | The block editor says "정시 도착 확률은 이동 기록도 쌓여야 나와요", yet shows a probability (99%) with no travel records | Untriaged, found 12-09 on `acc2714` |
-| 9 | The 내 정보 row "준비 시간 · 평소 30분" conflicts with the routine-based plan (47–56 min) | Untriaged, found 12-09 on `acc2714` |
-| 10 | The weekly report uses "지난주" for two different weeks: viewing last week, the headline "지난주 5번 중 4번" is that week, while the summary's "지난주 60%" is the week before | Untriaged, found 12-09 on `acc2714` |
-| 11 | Home's + button covers the last visible event's switch | Untriaged, found 12-09 on `acc2714` |
-| 12 | The time sheet has a large empty area between the result text and its buttons | Untriaged, found 12-09 on `acc2714` |
-| 13 | The 아침 기록 screen shows decimal minutes, such as "55.5분" and "0.4분" | Untriaged, found 12-09 on `acc2714` |
-| 14 | On the 내 이동 card, the name "지수" appears twice, and the route stop list repeats "출발 / 출발" | Not fixed by `839b2ac`: the card's stop list (`CheckpointCard.kt` → `RouteTimeline.kt`) still passes "출발" as the start name and gives that row the label "출발"; neither file changed in `839b2ac`. The repeated name was not re-checked. Untriaged, found 12-09 on `acc2714` |
+| 1 | Home's next-alarm row shows "9:00AM Algorithms Lecture", the English AM format; everything else uses 오전/오후 | **S4**, open; found 12-09 on `acc2714` |
+| 2 | Alarm times on event rows have no 오전/오후 (16:44 shows as "4:44", 12:58 as "12:58"). The app always uses a 12-hour clock, whatever the phone's setting | **S4**, open; found 12-09 on `acc2714` |
+| 3 | The 가는 길 timeline ends with arrival at 8:52 and labels it "수업 시작 5분 전"; 8:52 is 8 minutes before 9:00. The label uses the buffer, not the timeline | **S3**, open; found 12-09 on `acc2714` |
+| 4 | Travel time disagrees across screens: the detail screen says 25분, the route card 23분; the route card shows "8:37 - 9:00", arrival exactly at the start with no buffer | Not fixed by `839b2ac`: that commit only adds the stop list to the route-choice cards (new code in `RouteChoiceLogic.kt` and `RouteChoiceScreen.kt`, nothing removed). The card's time range (`RouteChoiceLogic.timeLine`, via `routeTimes`) and the travel minutes are unchanged. **S3**, open; found 12-09 on `acc2714` |
+| 5 | During a trip, Home says "오후 5:15 도착 예정" while the live trip card says "오후 4:04 예상 도착" | **S3**, open; found 12-09 on `acc2714` |
+| 6 | The ringing screen draws dark status-bar icons on its dark background, so they are nearly invisible | **S4**, open; found 12-09 on `acc2714` |
+| 7 | In the block editor, the 월–일 chip row sticks out past the page's side margins | **S4**, open; found 12-09 on `acc2714` |
+| 8 | The block editor says "정시 도착 확률은 이동 기록도 쌓여야 나와요", yet shows a probability (99%) with no travel records | **S3**, open; found 12-09 on `acc2714` |
+| 9 | The 내 정보 row "준비 시간 · 평소 30분" conflicts with the routine-based plan (47–56 min) | **S3**, open; found 12-09 on `acc2714` |
+| 10 | The weekly report uses "지난주" for two different weeks: viewing last week, the headline "지난주 5번 중 4번" is that week, while the summary's "지난주 60%" is the week before | **S3**, open; found 12-09 on `acc2714` |
+| 11 | Home's + button covers the last visible event's switch | **S3**, open; found 12-09 on `acc2714` |
+| 12 | The time sheet has a large empty area between the result text and its buttons | **S4**, open; found 12-09 on `acc2714` |
+| 13 | The 아침 기록 screen shows decimal minutes, such as "55.5분" and "0.4분" | **S4**, open; found 12-09 on `acc2714` |
+| 14 | On the 내 이동 card, the name "지수" appears twice, and the route stop list repeats "출발 / 출발" | Not fixed by `839b2ac`: the card's stop list (`CheckpointCard.kt` → `RouteTimeline.kt`) still passes "출발" as the start name and gives that row the label "출발"; neither file changed in `839b2ac`. The repeated name was not re-checked. **S4**, open; found 12-09 on `acc2714` |
 
 ---
 
