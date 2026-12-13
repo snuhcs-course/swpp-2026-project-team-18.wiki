@@ -22,6 +22,8 @@
 | 5.0.1 (draft) | 2026-12-03 | Weekly summary: `PROMPT_VERSION` 6 (`fc9021e`), prompt rules 10–12 and the template changes |
 | 5.0.2 (draft) | 2026-12-03 | Section 2.2.9, "After the alpha test": app 0.19.0 (versionCode 20) and server 0.23.0 on `main` `fc9021e`. The alarm sounds from a foreground service; a second, "late" alarm at `last_depart_at`; transit candidates without a cap (`extra`); `scope` on the alarm time of repeating events; weekdays per routine block; the new fields, endpoints and migrations |
 | 5.1 (draft) | 2026-12-04 | Cross-checked the design inventory against main 8744879: no mismatches found. Added the Iteration 4.3 baseline note to 2.2.1; updated 2.2.9 to record the shared-server 0.23.0 deployment and the onboarding back-path change, with physical-phone verification still pending |
+| 6.0 (draft) | 2026-12-11 | Final: checked against `main` `839b2ac` (app 0.19.0 / versionCode 20 with no version bump since, server 0.23.0). 2.2.9 adds the four app commits after `8744879`: `26efed3` (12-06) removes the Trip tab (three tabs; the `TripTabScreen` composable is deleted, its file kept for ④'s "가는 길" card), adds the round + button on Home, drops the Trip tab from the coachmark and Home's [이 알람 확인]; `d143bd1` tidies the evidence boxes and fixes a server test; `acc2714` (12-09) removes ④'s [이 알람 확인] and slims the evidence boxes, form fields and weekday row; `839b2ac` (12-10) only adds boarding and transfer stops on route cards; the affected rows of 2.2.1 and 2.2.7 point there. Live position fixed in 2.1.1, 2.1.3, 2.2.1, 2.2.3, 2.2.5, 2.2.6, 2.2.7 and 2.3.3: since `3ad4929` (11-28) the app no longer calls `routes/live` and sends no position while moving (the 5.1 cross-check missed this). Inventory: Firebase Crashlytics and `requests` added to 2.1.2; the Iteration 5 columns added to the 2.2.4 diagram; five Iteration 5 migrations missing from 2.2.9 added; the planned `upstream_ms` noted as not implemented; deployment notes in 2.2.9 made factual, with TBDs; a leftover 5.0 sentence removed from 2.2.9. Endpoints, server version, app version and the 2.3 pattern locations match the code |
+| 6.1 (draft) | 2026-12-13 | Covers `main` up to `09d2f47` (Kim Sooyeon, 12-12; app still 0.19.0 / versionCode 20, server `APP_VERSION` still 0.23.0, no migration). 2.2.9 adds it as the fifth commit after `8744879`: in-app account deletion (Me › 설정 › 회원 탈퇴, `POST auth/me/delete`), "현재 위치 사용" on ⑭, "캘린더 변경 · 추가" on calendar import, shorter terms links and social sign-up text, larger screen headers and shorter Settings text. Its server part is not deployed (12-13: the shared server answers 404), so a build from `09d2f47` can't delete accounts until the server is redeployed. Also: rows for account deletion and the current-location home in 2.2.1; `views_delete.py` / `AccountDeleteView` in the 2.2.2 table and diagram; `POST auth/me/delete` in the 2.2.5 Auth row with its contract; the 2.2.9 version table and latest-migration line; in 2.3.4, `HomeViewModel`'s size and a note that `DeleteAccountViewModel` calls `ApiClient` without a repository |
 
 ---
 
@@ -69,7 +71,10 @@ flowchart LR
 - **The app never calls external APIs.** A key shipped in an APK can be extracted, so the
   server proxies, throttles and budgets calls (Kakao's free quota is 1,000 per day).
 - **No movement traces.** Only the fix that decided a departure or arrival is stored.
-  The server does not keep the live route or the positions sent while moving.
+  The server does not keep the live route or the positions sent while moving. Since Iteration 5
+  the phone decides departure and arrival itself and uploads no coordinates at all (time,
+  accuracy and distance only; `observations 0008` erased the stored ones), and since `3ad4929`
+  (11-28) it sends no position while moving (2.1.3).
 - **No invented numbers.** Without evidence a value stays blank and the screen says why.
 - **The LLM only words what was computed.** It receives the week's aggregate figures, and
   a sentence that states any other number is thrown away for a fixed template. Every
@@ -92,6 +97,7 @@ flowchart LR
 | Kakao SDK 2.26.0 (3.0) | Kakao sign-in; the app sends only the ID token to the server | `ui/auth/SocialSignIn.kt`, `JitApplication` |
 | Credential Manager 1.6.0 + googleid 1.1.1 (3.0) | Google sign-in for an ID token, with the server's web client ID as the audience | `ui/auth/SocialSignIn.kt` |
 | Firebase Cloud Messaging | Declared only; no messaging service yet (push is planned for group rooms). The Sunday report reminder of 4.0 is a local alarm instead (section 2.2.7) | `build.gradle.kts` |
+| Firebase Crashlytics (team request A-6, `10cbd5a`, 11-22) | Crash reports. Only the server's numeric user id and three keys (app version, server version, screen) are attached, and values shaped like emails, tokens or coordinates are filtered out. Off on the `e2e` build and while device tests run | `diagnostics/CrashReport.kt`, `JitApplication` |
 | JUnit 4, kotlinx-coroutines-test | JVM unit tests | `src/test` |
 | AndroidX Test, Compose UI Test, Room | Device integration tests with fake APIs (`integration` package) | `src/androidTest` |
 | UI Automator | Instrumented end-to-end flows on the `e2e` build (`com.swpp.wakeup.qa`) | `src/androidTest` |
@@ -103,7 +109,7 @@ calendar list (⑱, ⑯) and import. Since 3.0 the Android Keystore holds an AES
 encrypts the tokens (`TokenCipher`); `androidx.security:security-crypto` was not used because it
 is deprecated. Since 4.0 `AlarmManager.setWindow` (a 15-minute window, not an exact alarm) wakes the
 weekly report reminder, which posts on its own notification channel. Iteration 4 added no new
-library on either side.
+library on either side; Crashlytics followed on 11-22 (table above).
 
 **Server**
 
@@ -113,6 +119,7 @@ library on either side.
 | Django REST Framework 3.18 | Views and serializers, per-scope throttling, pagination (20 per page), one error format | `apps/*/views.py`, `apps/common/errors.py` |
 | SimpleJWT 5.3 | Access tokens (30 min) and refresh tokens (14 days); since 3.0 its `token_blacklist` app keeps revoked refresh tokens | `accounts/views.py` (`LoginView`, `LogoutView`, `LogoutAllView`), `accounts/tokens.py`, settings |
 | PyJWT + cryptography (3.0) | Verifies Kakao and Google ID tokens (RS256) against the providers' public keys | `accounts/social.py` |
+| requests | Fetches the providers' public keys (JWKS) for that check; also used by the team's `scripts/check_*.py` | `accounts/social.py`, `scripts/` |
 | django-cors-headers | CORS headers | settings |
 | dj-database-url + psycopg 3 | `DATABASE_URL` parsing; Postgres driver with persistent connections (600 s) and health checks | settings |
 | python-dotenv | Loads `backend/.env` in development | settings |
@@ -144,7 +151,7 @@ Distributions are our own code (`planning/distributions.py`), not numpy.
 | Native Android (Kotlin, Compose) | Flutter, React Native | Exact alarms, full-screen intents and re-registration after boot need direct platform access; a plugin layer makes them hard to debug |
 | Client–server, with every alarm computed on the server | Computing on the phone | One formula in one place. The phone would need the same estimators, route data and learned values, and two copies drift. Cost: unchecking a block needs a round trip (N10) |
 | The server proxies every external API | The app calls Kakao directly | A key in an APK can be extracted, and only the server can throttle and budget the shared free quota |
-| REST with JSON over HTTPS | GraphQL, WebSocket | Every interaction is a request and a response on a few resources. The only live data, the position while moving, is sent once a minute, so polling is enough. The free server sleeps when idle, which suits short requests rather than held connections. Push, when needed, is planned through FCM |
+| REST with JSON over HTTPS | GraphQL, WebSocket | Every interaction is a request and a response on a few resources. The only live data was the position while moving, sent once a minute to `routes/live`, so polling was enough. Since `3ad4929` (11-28) the app no longer calls `routes/live` (`EventRepository.liveRoute` returns no route without a request), and the position stays on the phone, so nothing live is sent at all. The free server sleeps when idle, which suits short requests rather than held connections. Push, when needed, is planned through FCM |
 | JWT access and refresh tokens | Server sessions with cookies | Stateless for a mobile client, and background workers can call the API with the stored token. A network failure during refresh keeps the user signed in (AT-14) |
 | One shared Neon Postgres for development and deployment | A local SQLite per developer; Render Postgres | Separate databases drifted apart. Render's free database expires after 30 days, and when declared in `render.yaml` it attached itself and broke sign-in. Tests still use in-memory SQLite |
 | Store only the chosen route's key | Store the chosen route's minutes | Minutes go stale when timetables change and could be forged; the key is resolved again on every computation |
@@ -168,7 +175,7 @@ Distributions are our own code (`planning/distributions.py`), not numpy.
 
 #### 2.2.1 App components
 
-**Baseline.** This subsection describes the Iteration 4.3 app structure. Iteration 5 changes are recorded in 2.2.9, with design patterns in 2.3.
+**Baseline.** This subsection describes the Iteration 4.3 app structure. Iteration 5 changes are recorded in 2.2.9, with design patterns in 2.3. Since 6.0, an italic note at the end of a row or bullet says where the code on `main` (`839b2ac`, and since 6.1 up to `09d2f47` of 12-12) no longer matches it.
 
 ```
 ui/              Compose screens
@@ -495,7 +502,7 @@ classDiagram
   TripTrackingService --> TripLiveState : publish
   TripTrackingService --> TripObservationQueue
   TripTrackingService --> LiveRouteStore
-  TripTrackingService --> EventRepository : live route every minute
+  TripTrackingService --> EventRepository : reroute only, no live route since 3ad4929
   JitWork --> ObservationUploadWorker
   JitWork --> PlanSyncWorker
   JitWork --> RouteRefreshWorker
@@ -552,7 +559,9 @@ classDiagram
   `routes/live`: one heads-up notification per route and `RerouteCard`, and [바꾸기] posts
   `events/{id}/reroute` for this trip only. Before leaving, `PreDepartureCheck` calls
   `routes/live` at dismissal and 10 minutes before departure, and Home and ④ show a faster
-  alternative before the alarm
+  alternative before the alarm. _Since `3ad4929` (11-28) the app no longer calls `routes/live`, so
+  the in-transit alerts and the pre-departure checks don't run (the code paths remain, with no data);
+  the plan's faster alternative still shows on ④ and the alarm confirmation sheet, no longer on Home_
 - **Accounts.** `SocialSignIn` (Kakao SDK, Credential Manager) and a terms screen for new social
   accounts; `ServerLogout` revokes the refresh token, and `AuthInterceptor` saves a rotated one;
   `TokenCipher` encrypts the tokens with a Keystore key; password reset and change screens,
@@ -574,12 +583,12 @@ section "피드백 적용")
 
 | Area | Components | What they do |
 | --- | --- | --- |
-| Tabs | `AppTab`, `AppTabBar`, `NavState.tabStacks` | Four tabs, 홈 · 이동 · 리포트 · 내 정보, rooted at Home, Trip, WeeklyReport and Me, each with its own back stack. Home's avatar and report card are gone; their screens are tabs now |
-| Home | `HomeScreen` (rewritten), `HomeLabels`, `LineIcons` | Today's date, then the next-alarm card: alarm time, an on-time chip (a grey "계산 전" chip, `PendingProbabilityChip`, when the server sends no probability), [시각 바꾸기] to the alarm-time sheet; the whole card opens ④. Then today's and tomorrow's events (start, title, place, alarm and switch) and a floating [+ 일정 추가]. Routine and calendar entries moved to the Me tab. Line icons follow Lucide |
-| Trip tab | `TripTabScreen`, `TripTabLogic`, `HomeViewModel.tripTab` | The nearest event with a route: departure time, arrive-by and probability, then the stops of the route as a vertical timeline (the same checkpoints ④ loads), plus three empty states. Its plan is loaded apart from ④. While moving, the tab still sends the user to ④'s trip card |
+| Tabs | `AppTab`, `AppTabBar`, `NavState.tabStacks` | Four tabs, 홈 · 이동 · 리포트 · 내 정보, rooted at Home, Trip, WeeklyReport and Me, each with its own back stack. Home's avatar and report card are gone; their screens are tabs now. _Three tabs since `26efed3` (12-06): the Trip tab was removed (2.2.9)_ |
+| Home | `HomeScreen` (rewritten), `HomeLabels`, `LineIcons` | Today's date, then the next-alarm card: alarm time, an on-time chip (a grey "계산 전" chip, `PendingProbabilityChip`, when the server sends no probability), [시각 바꾸기] to the alarm-time sheet; the whole card opens ④. Then today's and tomorrow's events (start, title, place, alarm and switch) and a floating [+ 일정 추가]. Routine and calendar entries moved to the Me tab. Line icons follow Lucide. _Since `26efed3` a round + button opens 아침 루틴 · 일정 추가 (2.2.9)_ |
+| Trip tab | `TripTabScreen`, `TripTabLogic`, `HomeViewModel.tripTab` | The nearest event with a route: departure time, arrive-by and probability, then the stops of the route as a vertical timeline (the same checkpoints ④ loads), plus three empty states. Its plan is loaded apart from ④. While moving, the tab still sends the user to ④'s trip card. _Removed in `26efed3` (12-06); its "가는 길" card stays on ④ (2.2.9)_ |
 | Report tab | `WeeklyReportScreen` (rewritten), `ReportTabLogic`, `ReportWeekNavigator` | Opens on the week of the phone's today (`week=<today>`), shows the server's `week_start`, and enables › only on `has_next_week`. First card "N번 중 M번 제시간" with a dot per day, then expected against actual on-time rate with that week's calibration verdict, then planned against measured prep. Every number comes from the structured fields of `reports/weekly`, never from the LLM sentence. The older cards below the fold were removed |
 | Me tab | `MeTabScreen`, `MeTabLogic`, `HomesScreen`, `PermissionsScreen`, `SettingsScreen` | Grouped rows with their current value (home and other homes, prep time, routine, calendars, notifications and permissions, settings). Permissions checks notifications, full-screen alarms and precise location each time it shows, opens the matching system screen, and holds the weekly-reminder switch. Settings keeps only the account rows |
-| First run | `IntroScreen`, `IntroPages`, `HomeCoachmark`, `CoachmarkLogic`, `GuideSeenRules`, `FirstRunGuideStore` | Three intro pages after ⑱ during sign-up (`OnboardingQueue`), then a coachmark over the next-alarm card, [+ 일정 추가] and the Trip tab, drawn outside the `Scaffold` so it covers the tab bar. "Seen" is kept on the phone and on the account (`intro_seen_at`, `coachmark_seen_at` by `PATCH profile`); either one counts, so an older server or no network still works |
+| First run | `IntroScreen`, `IntroPages`, `HomeCoachmark`, `CoachmarkLogic`, `GuideSeenRules`, `FirstRunGuideStore` | Three intro pages after ⑱ during sign-up (`OnboardingQueue`), then a coachmark over the next-alarm card, [+ 일정 추가] and the Trip tab, drawn outside the `Scaffold` so it covers the tab bar. "Seen" is kept on the phone and on the account (`intro_seen_at`, `coachmark_seen_at` by `PATCH profile`); either one counts, so an older server or no network still works. _Since `26efed3` the coachmark lights only the next-alarm card (or its empty state) and the round + button_ |
 | Help | `HelpScreen`, `HelpFaq`, `OnTimeSheet` (`OnTimeProbabilitySheet`), `ContactSheet`, `Inquiry` | Eight questions with search and one open at a time; the on-time sheet draws 10 circles, rounding the probability down; the contact sheet posts `support/inquiries` (10–1000 characters, a reply email) |
 | Pickers | `TimeWheel` (`JitTimeWheel`, `JitTimeWheelSheet`), `DurationWheel` (`JitDurationWheelSheet`) | Scroll wheels with snapping replace the Material clock dial (`JitTimePickerDialog` deleted): 1-minute steps for an event's start, 5 for the alarm time, and hours and minutes within 5–240 for prep. ⑮ prep was redrawn around them |
 | Alarm time | `AlarmTimeSheet`, `AlarmTimeChoice`, `ProbabilityRule`, `ProbabilityColors` | Replaces ⑤ (`RiskChoiceScreen` and `AppRoute.RiskChoice` deleted). Three quick choices, 여유 있게 · 보통 · 빠듯하게 (the server's safe 0.97, normal 0.90, gamble 0.65, saved as `tau_override`), and a 5-minute wheel whose probability is read from the risk-options distribution (until 4.2; see below). Until 4.1 [맞추기] was enabled only when the wheel matched one of the three, because the app didn't call the server's own-time API yet. One color rule everywhere: under 70% red first, at or above the goal green, otherwise orange |
@@ -587,6 +596,7 @@ section "피드백 적용")
 | Event types | `TagAddDialog`, `EventRepository.renameTag` / `deleteTag` | Own types can be renamed and deleted from the type list (`PATCH` `DELETE events/tags/{key}`) |
 | Sign-up | `NicknameField`, `NicknameRule`, `SignupErrorCard` | 1–20 characters counted as code points like the server; the reason under the field, and the server's 400 reason there and in a card |
 | Learning reset | `LearningResetDialog`, `LearningReset` | Me › account › 기록 초기화: what is erased and what stays, then `auth/me/learning/reset`; a 404 from a server without it says "아직 서버에서 지원하지 않아요" |
+| Account deletion (`09d2f47`) | `DeleteAccountScreen`, `DeleteAccountViewModel` (`DeleteAccountState`), `AppRoute.DeleteAccount`, `HomeViewModel.openDeleteAccount`, `AuthApi.deleteAccount` | Me › 설정 › "회원 탈퇴" (small grey text at the bottom): a screen that lists what is erased, needs a check box, and asks the password again for an account with one (`login_methods` has `password`; not for a social-only account), then posts `auth/me/delete`. The phone is cleaned (`HomeViewModel.logout()`) only after the server's 204; any failure deletes nothing on the phone, and a 404 or 405 says "아직 지원하지 않는 기능이에요…". _Added after 4.3, in `09d2f47` (12-12); its server part isn't deployed yet (2.2.9)_ |
 | Weekly reminder | `reminder/` (`WeeklyReportReminder`, `…Receiver`, `…Worker`, `…Logic`) | A heads-up notification on Sundays at 12:00 that opens the Report tab on that week; details in section 2.2.7 |
 
 Not in the app at `d296ce4`, although the server had it since 0.21.0: ringing at
@@ -607,8 +617,9 @@ route history. All of these are in the app since 4.1 (below), except the most-us
 | Route choice | `RouteChoiceScreen` (rewritten), `RouteChoiceLogic`, `RoutePrefill` | ⑬ redrawn to a draft of 11-18: "어떻게 갈까요?" with "origin → destination · by 9:00", mode tabs and, in transit, 전체 · 버스 · 지하철 · 버스+지하철 tabs; each row has the badges, minutes with transfers, leave–arrive times for the arrive-by time and the fare only when the server's summary line has one, a walking-total / rides / waiting-total bar and the rides by line name. `RoutePrefill` fetches candidates in the background once both ends are set and fills the add sheet's route field only when the server's default is based on the same destination (`preferred_basis == same_destination`), within 10 s and only if the user hasn't picked a route meanwhile |
 | Recent destinations | `RouteHistoryApi`, `RecentDestinations`, `ApiClient.routeHistory` | Opening the add sheet calls `GET routes/history?sort=recent&limit=10` and keeps the first two destinations that are places, not home, one per place (same Kakao id or within 50 m). A non-2xx answer (404 before 0.21.0), an error or no usable row keeps the two chips picked from Home's event list |
 | Trip resume | `ActiveTripStore`, `TripResume`, `TripWatchdog` (`TripWatchdogReceiver`), `TripTrackingService.resume`, `LocationPermissions.backgroundGranted` | `TripTrackingService` saves the schedule it tracks and clears it on every normal stop (arrival, deadline, user stop and logout all pass `onDestroy`); a killed process leaves it behind. `TripWatchdog.resumeIfCut` restarts tracking from that copy when the app opens, from an exact alarm every 10 minutes while tracking, and after a reboot or app update, unless tracking already runs, has arrived or is past its deadline. In the background the service needs location "항상 허용"; without it the service stops quietly instead of crashing, and tracking resumes when the app opens. Home shows the rung, unfinished morning as a "진행 중" card with [기록 다시 시작] |
-| Trip tab and map | `RouteSegmentsStore`, `TripTabLogic.savedRouteLabel`, `TripProgressCard` (redrawn), `RouteMapCard` | The way there's segments are kept per event and route key (without real-time arrivals, dropped after 3 days) and shown offline as "오프라인 · N분 전 정보". The Trip tab gets the faster-route card. The map joins the route's ends to the origin and destination with gray dotted walking lines |
+| Trip tab and map | `RouteSegmentsStore`, `TripTabLogic.savedRouteLabel`, `TripProgressCard` (redrawn), `RouteMapCard` | The way there's segments are kept per event and route key (without real-time arrivals, dropped after 3 days) and shown offline as "오프라인 · N분 전 정보". The Trip tab gets the faster-route card. The map joins the route's ends to the origin and destination with gray dotted walking lines. _The Trip tab is gone since `26efed3`; the stored segments now serve ④'s "가는 길" card_ |
 | Sign-in and homes | `LoginLock`, `AuthViewModel` (lock state kept in `jit_login_lock` preferences), `SavedHomeLabel`, `HomeSetupErrors` | 401 `remaining_attempts` → "N번 더 틀리면 15분 동안 잠겨요"; 423 `locked_until` (or `retry_after_seconds`) → a countdown card and [로그인] off for that email, kept across restarts and cleared by a finished reset. Saved-home names are checked with the server's key (NFKC, no format characters, spaces collapsed, case ignored) before sending, and a 409 `saved_place_label_duplicate` or a 400 on `label` goes under the name field; `bulk`'s `renamed` is announced once |
+| Home from current location (`09d2f47`) | `HomeSetupScreen` ("현재 위치 사용"), `HomeViewModel.useCurrentLocationForHome`, `HomeLocationFill` (`HomeLocateFailure`, `HomeLocationMessages`) | On ⑭ (also used to change the home or add another one), a button above the address search takes a fresh fix, turns it into an address with `places/reverse` and selects it as the home. Without precise location, a fix or an address, the selection is left as it was and a line under the button says why and to search instead. _Added after 4.3, in `09d2f47` (12-12; 2.2.9)_ |
 | Smaller changes | `Inquiry.isReplyEmailValid`, `LearningReset` and the queues' `dropBefore`, `MeTabLogic` / `PermissionsScreen`, `WeeklyReportScreen`, `ClockText`, `ProbabilityRule.displayPercent`, `JitRetryButton`, `SheetScroll` | The inquiry email is checked like the server (254 code points, no control, format or space characters, no quoted local part). After a learning reset the trip, alarm-log and block queues drop records older than `reset_at`. Me › 알림·권한 adds background location and the battery-optimization exemption. The Report tab shows the server's summary sentence again. One clock format, "오전 8:13", everywhere. Probabilities are shown as sent (the 90% display cap of `fffab60` was lifted in `4ecf9bc`); an unknown one leaves its place empty. Retry is a gray button; a sheet's inner scroll no longer passes a leftover fling to the sheet. Most "~함 / ~음" lines moved to the 해요 style |
 
 `HomeViewModel` grew to about 6,200 lines, and it calls `ApiClient` directly for the learning reset,
@@ -636,7 +647,7 @@ with `0a15bc5` of 11-18 merged in as `8595842`; app still 0.15.1, no server chan
 
 | Django app | Responsibility |
 | --- | --- |
-| `accounts` | User (email login, terms consent), Profile (home, prep time, default τ), sign-up, live password check, JWT; since 3.0 Kakao and Google sign-in (`SocialAccount`, `social.py`), logout with refresh-token revocation (`tokens.py`), password reset and change and optional email verification (`views_password.py`, `codes.py`, `EmailCode`), and saved homes (`saved_places.py`, `SavedPlace`); since 4.0 (back-iter4) the login lock (`login_lock.py`, `LoginAttempt`, also on the admin login form), the guide-seen fields on the profile, the learning-reset endpoint (`views_learning.py`) and the saved-home name rule (`label_key`) |
+| `accounts` | User (email login, terms consent), Profile (home, prep time, default τ), sign-up, live password check, JWT; since 3.0 Kakao and Google sign-in (`SocialAccount`, `social.py`), logout with refresh-token revocation (`tokens.py`), password reset and change and optional email verification (`views_password.py`, `codes.py`, `EmailCode`), and saved homes (`saved_places.py`, `SavedPlace`); since 4.0 (back-iter4) the login lock (`login_lock.py`, `LoginAttempt`, also on the admin login form), the guide-seen fields on the profile, the learning-reset endpoint (`views_learning.py`) and the saved-home name rule (`label_key`); on `main` since `09d2f47` (12-12; not deployed, 2.2.9) account deletion (`views_delete.py`, `AccountDeleteView`) |
 | `events` | Event, Place, EventTag, weekly recurrence (`EventRecurrence`, `recurrence.py`), calendar import, alarm switch, the first-alarm-of-the-day rule and its same-day reset; home as destination; place search (addresses first, then place names), static maps, route candidates grouped by mode, live route, risk options; since 3.0 edits recomputed by what changed (`edits.py`), "not attended" (`EventSkipView`), the default route from past choices (`route_preference.py`), user event types (`tags.py`), reroutes (`EventRerouteView`) and retry-safe creation; since 4.0 (back-iter4) "this / following" edits and deletes of a weekly series (`recurrence.split_following`, `delete_following`, with row locks over the whole series), and the route history (`route_history.py`, `RouteHistoryView`); on `back-iter4` (0.22.0, not deployed) the default route from the last trip from the same origin (`route_preference.last_trip_route`) and `arrive_by` on route candidates (`RouteCandidateView`) |
 | `planning` | AlarmPlan and the alarm computation (`compute_and_store`), distributions, estimators, risk options, plan history (PlanRevision); since 3.0 the safety buffer from lateness (`buffers.py`, BufferAdjustment), prep samples from GPS departures (`prep_observations.py`), recomputes without a route lookup (`refresh.py`), the in-transit lateness check (`live_switch.py`) and `manage.py exclude_prep_mornings`; since 4.0 (back-iter4) alarm control — the user's own time, confirmation and change proposals (`alarm_control.py`, its views and URLs under `events/{id}/alarm/`) — and the learning reset (`learning_reset.py`); since 4.1 (`82e044e`) the quick-pick options carry a probability when only one of prep and travel has a spread (`risk_options.py`); on `back-iter4` (0.22.0, not deployed) one on-time probability formula for the plan, the options, the wheel table, an own time and proposals (`on_time.py`), and the prep minutes of the time that rings (`alarm_control.present`) |
 | `routing` | Kakao client, Seoul real-time arrivals, RouteCorrection; since 3.0 time-of-day factors, walking speed (`UserTravelProfile`) and the bike-road share of cycling routes; on `back-iter4` (0.22.0, not deployed) times for an arrival target (`timing.py`) and the "지하철만 이용" (subway only) badge (`clients.py`) |
@@ -660,6 +671,7 @@ classDiagram
     MeView
     ProfileView
     LearningResetView
+    AccountDeleteView
   }
   class events_views {
     <<views>>
@@ -857,6 +869,7 @@ classDiagram
   accounts_views --> planning_learning_reset : POST auth/me/learning/reset
   planning_learning_reset --> planning_services : remix without Kakao, through refresh.py
   train_models --> planning_learning_reset : users who reset during the run
+  accounts_views --> accounts_login_lock : POST auth/me/delete drops the login failures
   support_views --> support_notify : mail after commit
   planning_estimators --> planning_on_time : plan probability
   planning_risk_options --> planning_on_time : options, wheel table
@@ -868,6 +881,9 @@ The boxes added in 4.0 (`planning_views`, `support_views` and the five modules a
 server 0.21.0 (built on `back-iter4`, deployed on 11-16). `planning_on_time` and `routing_timing`
 (4.3) are server 0.22.0 on `back-iter4` (`0a66637`), not merged into `main` or deployed; the
 merge and deployment are planned after UAT cycle 2 (11-23).
+`AccountDeleteView` (`accounts/views_delete.py`) is on `main` since `09d2f47` (12-12) but not
+deployed on the shared server (2.2.9). It revokes the user's refresh tokens (`tokens.revoke_all`),
+deletes the user and clears the email's login failures (`login_lock.clear`) in one transaction.
 
 `ApiRequestLogMiddleware` wraps every `/api/` request rather than any one view, so it has
 no edge above. It writes one `ApiRequestLog` row after the view returns, and a failure to
@@ -896,10 +912,11 @@ write never changes the response.
    phone as they happen, then uploaded.
 6. Dismissing the alarm starts the morning session (one tap per block) and trip tracking:
    30 s low-power fixes while at home, 10 s high-accuracy fixes in transit.
-7. While moving, the app posts its position every minute and draws the fastest route for
-   the chosen mode from there. The server answers without storing either. The first
-   valid fix within 100 m of the destination is the arrival; it stays on screen after
-   tracking ends.
+7. While moving, the position stays on the phone. Until `3ad4929` (11-28) the app posted it
+   to `routes/live` every minute and drew the fastest route for the chosen mode from there
+   (the server answered without storing either); since then it calls `routes/live` no more,
+   and ④ shows the stored route and its stops. The first valid fix within 100 m of the
+   destination is the arrival, decided on the phone; it stays on screen after tracking ends.
 8. Departure, arrival (with `entered_at`), block durations and alarm logs are queued on
    disk and uploaded in batches.
 9. Block observations feed the next computation directly. Route corrections update when
@@ -916,7 +933,9 @@ Added in 4.0 (server 0.21.0; the app calls step 13 but not 12):
     whether a move of the recommended time is applied at once or asked about (section 2.2.6).
     Event responses carry the recommended time (`alarm_at`), the time that rings
     (`effective_alarm_at`), the confirmation state and any open proposal. The app is meant to
-    register `effective_alarm_at`; the app on `main` still registers `alarm_at`.
+    register `effective_alarm_at`; the app on `main` still registers `alarm_at`. _Since 4.1 the
+    app registers `effective_alarm_at` (else `alarm_at`, `AlarmPlanDto.ringAt`) and calls step 12
+    (2.2.1, 2.2.5)_
 12. The user's answers go to `events/{id}/alarm/…` (own time, back to recommended, confirm,
     accept, reject). None of them calls Kakao.
 13. A learning reset deletes the user's records and learned values in one transaction and
@@ -965,6 +984,7 @@ erDiagram
     string nickname
     datetime terms_agreed_at
     datetime email_verified_at "optional (3.0)"
+    string registration_app_version "telemetry (Iteration 5)"
     bool is_active
     datetime date_joined
   }
@@ -1023,6 +1043,8 @@ erDiagram
     datetime skipped_at "not attended (3.0)"
     datetime prep_learning_excluded_at "(3.0)"
     string client_request_id "retry-safe create (3.0)"
+    string creation_app_version "telemetry (Iteration 5)"
+    datetime trip_closed_at "closed without arrival (Iteration 5)"
     datetime created_at
     datetime updated_at
   }
@@ -1033,6 +1055,7 @@ erDiagram
     string status "ok no_home no_place route_failed"
     datetime alarm_at
     datetime depart_by
+    datetime last_depart_at "late alarm (Iteration 5)"
     datetime arrive_at
     int prep_minutes
     int travel_minutes
@@ -1086,6 +1109,7 @@ erDiagram
     string drop_cost
     bool parallelizable
     bool included_by_default
+    json weekdays "0 = Monday (Iteration 5)"
     int order
     datetime created_at
     datetime updated_at
@@ -1117,13 +1141,14 @@ erDiagram
     string kind "depart or arrive"
     string detector "gps or manual"
     datetime observed_at
-    float lat "may be null for manual (3.0)"
+    float lat "always null since Iteration 5"
     float lng
     float accuracy_m
     float distance_m
     int dwell_seconds "0 since 2.0"
     datetime entered_at "radius entered"
     string client_uuid
+    string app_version "uploading app (Iteration 5)"
     datetime created_at
   }
   PlanRevision {
@@ -1153,12 +1178,13 @@ erDiagram
     bigint id PK
     bigint user_id FK
     bigint event_id FK "null once deleted"
-    string kind "scheduled fired snoozed dismissed silenced enabled disabled auto"
+    string kind "scheduled fired snoozed dismissed silenced late_fired enabled disabled auto"
     datetime occurred_at
     datetime alarm_at
     int snooze_minutes
     string source "app or server"
     string client_uuid
+    string app_version "uploading app (Iteration 5)"
     datetime created_at
   }
   WeeklySummary {
@@ -1209,6 +1235,8 @@ erDiagram
     json excluded_dates "deleted occurrences"
     date until "last day, null = no end (4.0)"
     bigint split_from_id "rule it was split from, no DB constraint (4.0)"
+    int alarm_lead_minutes "own alarm lead for following occurrences (Iteration 5)"
+    date alarm_lead_from "(Iteration 5)"
   }
   RouteCorrection {
     bigint id PK
@@ -1344,6 +1372,11 @@ next recompute. A decimal is used only when it rounds to the integer column besi
 (`on_time.stored`), because a 0.21.0 server on the same database rewrites only the integers;
 otherwise the integer is used, a stored 100 read as 99.9 / 99.
 
+Iteration 5 (server 0.23.0) adds no table. Its columns, marked
+"(Iteration 5)" in the diagram, are all nullable or have a database default. `observations 0008`
+also erases every stored observation coordinate and has no reverse operation. The migrations are
+listed in 2.2.9.
+
 **Rules beyond the columns**
 
 | Table | Constraints and rules |
@@ -1419,7 +1452,7 @@ _4.0 changes to existing tables (server 0.21.0):_
 | `BlockObservationQueue` | SharedPreferences | Block records waiting for upload, at most 200 |
 | `AlarmLogQueue` | SharedPreferences `jit_alarm_log_queue` | Alarm events (set, fired, snoozed, dismissed, silenced) waiting for upload, at most 100 |
 | `MorningSessionStore` | SharedPreferences | The morning session in progress; stale after 6 h |
-| `LiveRouteStore` | SharedPreferences | The latest live route while moving; ignored once older than 5 min, excluded from backups |
+| `LiveRouteStore` | SharedPreferences | The latest live route while moving; ignored once older than 5 min, excluded from backups. Since `3ad4929` nothing writes it: tracking clears it when it starts, and logout wipes it |
 | `CalendarLinkStore` | SharedPreferences `jit_calendar_link` | The linked calendar ids and whether ⑱ was shown. Calendar ids mean something only on this phone, so they stay off the server and out of backups (2.1) |
 | `ArrivalStore` | SharedPreferences `jit_arrivals` | Arrivals already confirmed, so a restart doesn't lose them; dropped after 3 days or when more than 10 minutes in the future (3.0) |
 | `TripProgressStore` | SharedPreferences `jit_trip_progress` | The trip in progress (moving since, reroutes already offered, missed departure), so a restarted tracking service resumes; dropped for another event or after 6 h (3.0) |
@@ -1435,12 +1468,12 @@ password check, sign-up, token, social sign-in, logout and password-reset endpoi
 
 | Area | Endpoints |
 | --- | --- |
-| Auth | `POST auth/password/check` · `POST auth/register` · `POST auth/token` · `POST auth/token/refresh` · `GET auth/me` · `POST auth/logout` · `POST auth/me/logout-all` · `POST auth/social/{kakao,google}` · `POST` `DELETE auth/me/social/{provider}` · `POST auth/password/reset` · `POST auth/password/reset/confirm` · `POST auth/me/password` · `POST auth/me/email/verify` · `POST auth/me/email/verify/confirm` · `POST auth/me/learning/reset` (4.0) |
+| Auth | `POST auth/password/check` · `POST auth/register` · `POST auth/token` · `POST auth/token/refresh` · `GET auth/me` · `POST auth/logout` · `POST auth/me/logout-all` · `POST auth/social/{kakao,google}` · `POST` `DELETE auth/me/social/{provider}` · `POST auth/password/reset` · `POST auth/password/reset/confirm` · `POST auth/me/password` · `POST auth/me/email/verify` · `POST auth/me/email/verify/confirm` · `POST auth/me/learning/reset` (4.0) · `POST auth/me/delete` (`09d2f47`, not deployed) |
 | Profile | `GET` `PATCH` `PUT profile` · `GET` `POST saved-places` · `POST saved-places/bulk` · `PATCH` `DELETE saved-places/{id}` · `POST saved-places/{id}/make-default` |
 | Events | `GET` `POST events` · `GET` `PATCH` `DELETE events/{id}` · `POST events/{id}/recompute` · `GET events/{id}/risk-options` · `POST` `DELETE events/{id}/skip` · `POST events/{id}/reroute` · `POST events/import` · `GET` `POST events/tags` · `PATCH` `DELETE events/tags/{key}` · `GET` `PUT events/{id}/blocks` |
 | Alarm control (4.0) | `PUT` `DELETE events/{id}/alarm/time` · `POST events/{id}/alarm/confirm` · `POST events/{id}/alarm/proposal/accept` · `POST events/{id}/alarm/proposal/reject` |
 | Places | `GET places/search` · `GET places/staticmap` · `GET places/reverse` |
-| Routes | `GET routes/candidates` · `POST routes/live` (current position, while moving) · `GET routes/history` (4.0) |
+| Routes | `GET routes/candidates` · `POST routes/live` (current position, while moving; still served, but the app hasn't called it since `3ad4929`) · `GET routes/history` (4.0) |
 | Support (4.0) | `POST support/inquiries` |
 | Observations | `POST observations/batch` · `GET observations` · `POST alarm-logs/batch` |
 | Routines | `GET` `POST routines/blocks` · `GET` `PATCH` `DELETE routines/blocks/{id}` · `POST routines/observations/batch` |
@@ -1672,6 +1705,23 @@ On `back-iter4`, not deployed (server 0.22.0, 4.3). `back-iter4` `0a66637` answe
   scored records in total instead of one τ bucket with 3, in `reports/calibration` too, and
   `target_met` needs 3 judged arrivals (`reports/services.py:540–555`, `684`). Which weeks get an
   LLM summary is in 2.2.6
+
+On `main` since `09d2f47` (12-12), **not deployed**: on 12-13 the shared server answered 404 (2.2.9).
+`APP_VERSION` stays 0.23.0, so `GET health` doesn't tell whether a server has it. Contract:
+[`docs/iter5/account-delete-api.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/docs/iter5/account-delete-api.md) (Korean):
+
+- **Account deletion** (`accounts/views_delete.py`). `POST auth/me/delete`, Bearer required. An
+  account with a usable password (`login_methods` has `password`) sends `{password}`; a social-only
+  account sends `{}` (a password is not read). 204 with no body; 400 `invalid_current_password`
+  (wrong password, the same code as password change; nothing is deleted) or `invalid` (empty
+  password); 401 without a valid token; 10 per hour per user (`account_delete`, 429). In one
+  transaction it revokes every live refresh token of the user (sign-out on every device), deletes
+  the user row and deletes the email's `LoginAttempt` rows. Every foreign key to the user in our
+  apps is `CASCADE`, so the user's events, alarm plans, saved homes and places, learning records,
+  routines, social links, inquiries and request logs go with it; SimpleJWT's issued-token records
+  (`SET_NULL`) stay on the blacklist. An access token still held gets 401 because the user no longer
+  exists, and the same email can register again. The app calls it from Me › 설정 › 회원 탈퇴 in the
+  same commit (2.2.9)
 
 #### 2.2.6 Alarm computation and learning
 
@@ -1951,7 +2001,8 @@ Added or changed in 3.0:
   whether the current route would arrive after the event start; only then does it look up
   real-time arrivals and offer an alternative that arrives earlier. Nothing switches by itself,
   and an alternative that is only a few minutes faster without the user being late stays a map
-  line
+  line. The server still has this check, but since `3ad4929` (11-28) the app sends no
+  `routes/live` request, so it doesn't run for the current app
 - **Recompute after training** (`planning/refresh.py`). Right after `train_models`, the next
   7 days of alarms are recomputed from each plan's stored raw route minutes, without calling
   Kakao (`PlanRevision.trigger = learning`); edits that only change the time or τ reuse the
@@ -1971,7 +2022,7 @@ Added or changed in 3.0:
   comes after the real arrival), and a tap more than 1 hour after the event start or more than
   5 minutes ahead of the server's clock is ignored
 - Not built yet: a server job that closes trips left open (N51; the app drops stale trip state
-  instead), and syncing the app's other homes with `saved-places` (US-35; done in `e024b4d` on
+  instead; built in Iteration 5 as `close_open_trips`, 2.2.9), and syncing the app's other homes with `saved-places` (US-35; done in `e024b4d` on
   11-06, after the 3.0 snapshot)
 
 Added in 4.0 (server 0.21.0):
@@ -1997,7 +2048,7 @@ Added in 4.0 (server 0.21.0):
 | Where | What | Rule |
 | --- | --- | --- |
 | App, Room | Events, profile, routine blocks | Only successful responses are cached, per account (email trimmed and lowercased); failures never are. The cache is never the source of truth: a deleted event leaves it, logout wipes it. Home and ④ fall back to it with its age ("12분 전 정보", saved 12 min ago) |
-| App, disk | Latest live route | Lets ④ show the route at once when it comes back while the service keeps tracking; ignored after 5 min |
+| App, disk | Latest live route | Lets ④ show the route at once when it comes back while the service keeps tracking; ignored after 5 min. Empty since `3ad4929`: no live route is fetched (`LiveRouteStore`, 2.2.4) |
 | Server, cache | Static map images | 1 h |
 | Server, cache | Seoul real-time arrivals | Subway 20 s, bus 15 s, station lookups 24 h, failed lookups 60 s |
 | Server, cache | Static-map daily budget | Counts upstream calls, at most 900 a day (N12) |
@@ -2062,6 +2113,10 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
   only the count of point lists (`[coords:12]`), and keeps no `routes/live` response, so
   it can't rebuild a movement trace (N19).
 - A failure to write any of these logs never changes the response or stops the alarm.
+- `duration_ms` is the total time of the request, including the wait on Kakao and the Seoul
+  APIs. The Beta Testing Plan (1.3, 12-01) asked for an `upstream_ms` field to split external
+  API time from the server's own time; it was planned but not implemented, so request times can't
+  be split.
 - Retention: request logs 30 days, LLM calls 90 days. With no cron, each server process
   purges once a day on its first request; `manage.py purge_logs` does the same by hand.
 
@@ -2069,7 +2124,7 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 
 | Side | Situation | Handling |
 | --- | --- | --- |
-| App | Service and screens both need the trip | The foreground service owns location fixes and the once-a-minute live-route call; screens only observe `TripLiveState` (in memory) and read `LiveRouteStore` |
+| App | Service and screens both need the trip | The foreground service owns location fixes (and, until `3ad4929`, the once-a-minute live-route call); screens only observe `TripLiveState` (in memory) and read `LiveRouteStore` |
 | App | Several requests get 401 at once | `TokenRefreshAuthenticator` is synchronized, so one refresh serves them all. 400/401/403 on refresh signs out; 5xx, 404, 429 or a network error keeps the tokens. Since 4.2 (`0a15bc5`) the refresh call runs on a client with its own `Dispatcher` and no authenticator (`forTokenRefresh`): on the shared dispatcher, five 401s at once took every per-host slot while waiting for the lock, the refresh never started, and all later requests hung (`TokenRefreshDeadlockTest`) |
 | App | The server is waking up | `ServerWarmup` holds a mutex so concurrent callers share one wake-up (waits up to 70 s; skipped if a request succeeded in the last 60 s). `ColdStartRetryInterceptor` retries GET only, on 502/503/504 or a network error, up to 3 tries 1 s then 2 s apart; writes are never retried |
 | Server | Two computations for one event | `compute_and_store` runs in a transaction and writes the single `AlarmPlan` with `update_or_create` |
@@ -2092,10 +2147,10 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 | Maps | Server-rendered Kakao static map images with our own pan and zoom | Kakao Map SDK | No app key or signing-key hash in the APK; the server caches images and budgets calls |
 | Distributions | `planning/distributions.py` (Normal, Empirical, Mixture) | numpy | A small amount of code; no extra dependency or image size |
 | Learned parameters | JSON artifact | A TensorFlow Lite model | Only a few parameters per route and block; the same formulas can run anywhere and stay unit-testable |
-| Navigation | Own stack (`AppRoute`); since 4.0 one stack per tab (`NavState.tabStacks`) | Navigation Compose | Few screens with a near-linear stack; no routes, argument serialization or deep links needed yet. When the tabs arrived in 4.0 the own stack was kept and extended to a map of four stacks in `NavState`, tested in `NavStateTest`; screens and their routes didn't have to change |
+| Navigation | Own stack (`AppRoute`); since 4.0 one stack per tab (`NavState.tabStacks`) | Navigation Compose | Few screens with a near-linear stack; no routes, argument serialization or deep links needed yet. When the tabs arrived in 4.0 the own stack was kept and extended to a map of four stacks in `NavState` (three since `26efed3`), tested in `NavStateTest`; screens and their routes didn't have to change |
 | Weekly reminder | Local `AlarmManager` alarm and a worker (4.0) | FCM push from the server | The server has neither a scheduler nor FCM token registration; the app only declares the dependency. A local alarm needs no server change, and the phone's own time zone decides "Sunday noon" |
 | Rules shown before saving (4.0) | The app repeats a few simple server rules to explain a disabled button at the field (nickname 1–20 code points in `NicknameRule`, inquiry 10–1000 in `Inquiry`) | Only the server's check | The heuristic evaluation found that a failed nickname change didn't say why. The server stays the judge: its 400 reason is shown under the same field |
-| Dependency injection | Manual (`ApiClient` object, constructor defaults) | Hilt | Kept small for Iteration 1; Hilt or an app container is to be decided with the design-pattern refactoring |
+| Dependency injection | Manual (`ApiClient` object, constructor defaults) | Hilt | Kept small for Iteration 1; Hilt or an app container is to be decided with the design-pattern refactoring. Decided in Iteration 5: a hand-written `AppContainer`, no Hilt (2.3.4) |
 | Password rules | Server validators, checked while typing | Rules in the app | One set of rules; the app's copy had drifted |
 
 #### 2.2.8 What we tried
@@ -2137,27 +2192,38 @@ gunicorn workers of one instance and reset on redeploy (N42). There is no route 
 
 #### 2.2.9 Changed in Iteration 5
 
-Sections 2.1–2.2.8 describe the system through the Iteration 4.3 baseline. Iteration 5 changes are listed here; the design-pattern details are in 2.3. The Iteration 5 changes were first merged on main 38b3a69 (11-30), with the later app/server work on main 8744879 (checked 12-04). App 0.19.0 (versionCode 20) is built, and server 0.23.0 is deployed to the shared server (health check 12-04). Server-first deployment was required because the app no longer sends coordinates.
-Iteration 5 are listed here; they are merged on `main` `38b3a69` (11-30). App 0.18.0 is built;
-the server changes are **not yet deployed** to the shared server. Deploy order: server first,
-because the app no longer sends coordinates.
+Sections 2.1–2.2.8 describe the system through the Iteration 4.3 baseline. Where the Iteration 5
+code makes them wrong, 6.0 corrects them in place (the live position, the data model, the Trip tab)
+and points here. Iteration 5 changes are listed here; the design-pattern details are in 2.3. The
+Iteration 5 changes were first merged on `main` `38b3a69` (11-30), with the later app and server work
+on `main` `8744879` (checked 12-04), four app commits after it (`839b2ac`, checked 12-11) and
+`09d2f47` (12-12, app and server, checked 12-13; below).
+Server-first deployment was required because the app no longer sends coordinates.
+
+| Build | Version | Status |
+| --- | --- | --- |
+| Server, `main` `839b2ac` | 0.23.0 (`APP_VERSION`) | Runs on the shared server, deployed 12-02; `/api/health` reported 0.23.0 on 12-04. No server code changed after `8744879` (`d143bd1` changes one test file only). ⏳ TBD: whether the shared server runs `fc9021e` (`PROMPT_VERSION` 6, 12-03) or only `c96f481`; both report 0.23.0 (Render deploy log, Park Junha) |
+| Server, `main` `09d2f47` | 0.23.0 (not bumped) | Adds `POST auth/me/delete` (`accounts/views_delete.py`), no migration. **Not deployed**: on 12-13 `/api/health` on the shared server still reported 0.23.0, and `POST auth/me/delete` answered 404 while an existing endpoint answered 401 |
+| App, beta APK | 0.19.0, versionCode 20 | The version was set in `19bd1ba` (12-02); the beta from 12-07 uses an APK with this version |
+| App, `main` `839b2ac` | 0.19.0, versionCode 20 (not bumped) | Four app commits after `8744879` change screens without a version bump, so the beta APK and `main` share a version but not their code. ⏳ TBD: final evaluated build commit (team decision) |
+| App, `main` `09d2f47` | 0.19.0, versionCode 20 (not bumped) | A fifth commit, again without a version bump (below). A build from `09d2f47` can't delete accounts until the shared server is redeployed: the 404 shows "아직 지원하지 않는 기능이에요…" and nothing is deleted. Its other changes need nothing new from the server |
 
 | Area | Change | Commits |
 | --- | --- | --- |
-| Location privacy (on-device location) | The app decides departure and arrival on the phone and uploads observations without coordinates. The server accepts coordinate-free observations, and a migration deletes the stored observation coordinates while keeping home, chosen destinations, origins and alarm records | `3ad4929`, `0f8f2ef` |
+| Location privacy (on-device location) | The app decides departure and arrival on the phone and uploads observations without coordinates. The server accepts coordinate-free observations, and a migration deletes the stored observation coordinates while keeping home, chosen destinations, origins and alarm records. The app also stopped calling `routes/live`, so no position is sent while moving (`EventRepository.liveRoute` returns no route) | `3ad4929`, `0f8f2ef` |
 | Event completion | An event counts as completed after a GPS arrival or a confirmed manual arrival, even one before the start, and never just because the start passed. A manual arrival more than 100 m from the destination is stored as `arrival_position=far`: it appears in the report but is left out of buffer learning | `96285ae`, `43369bf`, `cf66d96`, `0f8f2ef` |
-| Open trips | `close_open_trips` closes trips with no arrival by start + 1 h as "arrival not confirmed", just before the nightly training | `6b0ea77`, `b2908cb` |
+| Open trips | `close_open_trips` closes trips with no arrival by start + 1 h as "arrival not confirmed" (`Event.trip_closed_at`), just before the nightly training | `6b0ea77`, `b2908cb` |
 | Quick picks | The three risk options are spread at least 5 minutes apart, and the app keeps their names | `b71ee84`, `cb33731` |
 | Restore the recommendation | Also clears the stored risk level, so the profile's default comes back | `4840430` |
 | Fare-aware route | A transit route up to 5 min slower and at least ₩500 cheaper is recommended (`recommended_key`, `fare_saving`) | `ad1328b`, `ba66da3` |
 | Car routes | Two car routes: `car` (recommended) and `car:distance` (shortest) | `b37ff4e` |
 | Late causes | `wake_late` ("늦게 일어남") added | `c86077a` |
 | Morning late warning (AT-20, US-17) | When the morning prep runs late, the phone recomputes the on-time probability and notifies if it drops by 10 points or more | `7df5fd7` |
-| App structure | `AppContainer`, repository interfaces, feature ViewModels (2.3.4); `HomeNavigation` owns the screen stack and back paths; confirm, save and edit actions pinned outside the scroll area; trip progress moved into the alarm screen; morning-routine entry on Home | `3ad4929`, `0f8f2ef` |
+| App structure | `AppContainer`, repository interfaces, feature ViewModels (2.3.4); `HomeNavigation` owns the screen stack and back paths; confirm, save and edit actions pinned outside the scroll area; trip progress moved into the alarm screen; morning-routine entry on Home (Home's pinned buttons became one + button in `26efed3`, below) | `3ad4929`, `0f8f2ef` |
 | Onboarding back navigation | ✅ Fixed: Back in setup and the first-run guide now returns to the previous step instead of marking a step as skipped or closing the guide; not yet checked on a physical phone | Source change recorded; device check pending |
 | Server structure | Strategy, Chain of Responsibility, Factory (2.3.1–2.3.3) | `43bb75d`, `061d6c3`, `70ee14d`, `8e424be` |
 | Errors and tokens | Django REST framework default messages in 해요체; refresh-token rotation recorded; 0.21/0.22 API contract checks | `f81ed81`, `4925cfa`, `284a209`, `27e7b13`, `35eb67c` |
-| Telemetry and evaluation | `telemetry_daily` (QA accounts excluded from learning and counts), `beta_summary`, `eval_learning_baseline`, `eval_weekly_summary` (Testing, Iteration 5, sections 5 and 9) | `bda0e72`, `6a559dc`, `b658276`, `815f340`, `c3ea88f` |
+| Telemetry and evaluation | `telemetry_daily` (QA accounts excluded from learning and counts), `beta_summary`, `eval_learning_baseline`, `eval_weekly_summary` (Testing, Iteration 5, sections 5 and 9); the app version on users, events, trip observations and alarm logs (`registration_app_version`, `creation_app_version`, `app_version`). Request time stays total time: the external-API time (`upstream_ms`) asked for in the Beta Testing Plan 1.3 was planned but not implemented (2.2.7) | `bda0e72`, `6a559dc`, `b658276`, `815f340`, `c3ea88f` |
 | Groups (rooms) | Dropped from the schedule; the entry in Me is removed. The earlier code and contract are kept as a record and not shipped as a feature | `0f8f2ef` |
 | Text size | The remaining 51 places under 12 sp raised to 12 sp (N31) | `894785f` |
 
@@ -2177,7 +2243,7 @@ As of 2026-12-04, `main` `8744879` and `/api/health` on the shared server report
 | Transit candidates | No cap (`CANDIDATE_LIMITS["transit"] = None`): every merged route of the one Kakao response. A new field `extra` is true beyond the 7 main ones (`TRANSIT_MAIN_COUNT`) and for routes much slower than the fastest; the `extra: false` list equals the former 7-cap list. `extra` routes never become `recommended_key` or `fastest_key`, take a comparison badge only on a tie, and get no live arrivals. The app shows them under "더 보기 (N개)" | `d154711`, `a23eeed`, `06c24ef`, `0afdea0` |
 | Alarm time of a repeating event | `PUT …/alarm/time` and `DELETE …/alarm/time?scope=following` apply to this and later occurrences, keeping the same lead before the start; the lead is stored on the rule (`EventRecurrence.alarm_lead_minutes`, `alarm_lead_from`) and applied to occurrences created later. No `scope` or `this` = this occurrence only | `e343f67`, `7404f53` |
 | Routine weekdays | `RoutineBlock.weekdays` (Mon = 0 … Sun = 6, default every day). A block is in an event by its explicit per-event choice, otherwise if it is included by default and the event's weekday is listed (`RoutineBlock.included_on`, used by the alarm computation and `GET events/{id}/blocks`) | `e4aab61`, `3c0aced` |
-| Alarm detail and controls | Four tiles (일정 수정 · 준비 항목 · 안 가요 · 일정 삭제) instead of pinned bottom buttons; fixed-size evidence boxes, content no wider than 600 dp; the hour wheel flips AM/PM across 11↔12; check marks drawn, not the "✓" glyph | `b1a4641`, `3c25f6a`, `b9f3a2f` |
+| Alarm detail and controls | Four tiles (일정 수정 · 준비 항목 · 안 가요 · 일정 삭제) instead of pinned bottom buttons; fixed-size evidence boxes (their source line was dropped in `acc2714`, below), content no wider than 600 dp; the hour wheel flips AM/PM across 11↔12; check marks drawn, not the "✓" glyph | `b1a4641`, `3c25f6a`, `b9f3a2f` |
 | Weekly summary | `PROMPT_VERSION` 6 after the human rating of 12-02 (section 2.2.6) | `fc9021e` |
 
 | Migration | Content |
@@ -2186,6 +2252,50 @@ As of 2026-12-04, `main` `8744879` and `/api/health` on the shared server report
 | `observations.0009` | `late_fired` added to the alarm-log kinds (no database change) |
 | `events.0019` | `EventRecurrence.alarm_lead_minutes`, `alarm_lead_from`, null |
 | `routines.0002` | `RoutineBlock.weekdays`, database default `[0..6]` |
+
+Iteration 5 migrations from before the alpha test, missing from this table until 6.0:
+
+| Migration | Content | Commit |
+| --- | --- | --- |
+| `accounts.0010` | `User.registration_app_version`, database default `''` | `bda0e72` |
+| `events.0017` | `Event.creation_app_version`, database default `''` | `bda0e72` |
+| `events.0018` | `Event.trip_closed_at`, null (set by `close_open_trips`) | `6b0ea77` |
+| `observations.0007` | `AlarmLog.app_version`, `TripObservation.app_version`, database default `''` | `bda0e72` |
+| `observations.0008` | Erases every stored `TripObservation` coordinate (no reverse operation) and replaces the check "GPS has a location" with "GPS has accuracy and distance" | `0f8f2ef` |
+
+The latest migration per app on `main` `839b2ac`, unchanged on `09d2f47` (no migration): `accounts.0010`, `common.0001`, `events.0019`,
+`observations.0009`, `planning.0016`, `prediction.0001`, `reports.0002`, `routines.0002`,
+`routing.0002`, `support.0001`.
+
+**After `8744879` (12-06 – 12-12).** Four app commits by Kim Sooyeon, on `main` `839b2ac`. There is
+no server change (one server test file) and no version bump. The code comments trace them to user
+requests of 12-05 and 12-09 and to beta feedback of 12-10. A fifth commit by Kim Sooyeon followed,
+`09d2f47` (12-12, "beta testing feedback on setup, settings and headers"), now the head of `main`.
+It changes the app and adds one server endpoint, again without a version bump or migration; its
+comments cite user feedback of 12-12, the alpha test and Google Play's account-deletion requirement.
+Its server part is **not deployed**: on 12-13 the shared server still answered 404 to
+`POST auth/me/delete` (version table above), so a build from `09d2f47` can't delete accounts until
+the server is redeployed.
+
+| Area | Change | Components | Commits |
+| --- | --- | --- | --- |
+| Tabs | The Trip tab (이동) is removed: three tabs, 홈 · 리포트 · 내 정보, each with its own stack as before. `AppRoute.Trip`, `AppTab.TRIP` and the `TripTabScreen` composable are deleted, and the trip is followed on ④. The file `ui/trip/TripTabScreen.kt` stays for the "가는 길" card (`TripItineraryCard`), which ④ shows before leaving. `TripViewModel` still loads that card's stops; `HomeViewModel.loadTripPlan` has no caller left | `AppRoute`, `AppTabBar`, `MainActivity`, `TripTabScreen.kt` | `26efed3` |
+| Home actions | The buttons pinned under the list ([이 알람 확인] while the next alarm was unconfirmed, [아침 루틴] and [+ 일정 추가]) become one round + button at the bottom right (56 dp). Tapping it opens 아침 루틴 and 일정 추가 above it over a dark scrim; a choice, the scrim or back closes it. The list gets extra bottom padding so the button doesn't cover the last row | `HomeScreen` (`HomeSpeedDial`, `SpeedDialItem`) | `26efed3` |
+| Coachmark | Lights the next-alarm card (or its empty state) and the + button. The Trip-tab ring and bubble are removed, and the + bubble now names both events and the morning routine | `CoachmarkLogic`, `HomeCoachmark`, `AppTabBar` | `26efed3` |
+| Alarm confirmation | [이 알람 확인] is gone from Home (`26efed3`) and from ④'s alarm card (`acc2714`; the 12-09 note says its purpose was hard to understand). An alarm is now confirmed only through the alarm confirmation sheet after creating, by setting an own time, or by answering a proposal. Per the code comment, an unconfirmed alarm still rings and quietly follows a changed recommendation. `POST events/{id}/alarm/confirm` is still called from the confirmation sheet | `HomeScreen`, `AlarmDecisionScreen` (`AlarmCard`), `MainActivity` | `26efed3`, `acc2714` |
+| ④ evidence and map | The prep · travel · buffer boxes hold only the name and the minutes, with 8 dp padding and 2 dp between lines. The source line under the minutes (for example "고정 예상 · 기록 20회로 보정") is dropped because it folded to three lines in a narrow box; the card's i explains the method. The purple line's caption under the map is dropped, because the faster-route card above says the same | `AlarmDecisionScreen` (`EvidenceMetric`), `RouteMapCard` | `26efed3`, `d143bd1`, `acc2714` |
+| Event form | Form fields are shorter: line heights fitted to the text (label 16 sp, value 20 sp) and 10 dp vertical padding. The repeat weekdays always fit one row: the label moves above, and seven equal cells (48 dp high, a 36 dp chip) replace the 48 dp-wide wrapping row of 11-28, which had folded to two lines | `JitForm` (`JitFieldCard`), `AddEventScreen` (`RepeatDaysRow`) | `acc2714` |
+| Route choice (⑬) | Each card says where to board and where to transfer (beta feedback, 12-10). The selected card draws a vertical stop timeline: origin → boarding stop with the line chip and stop count and minutes → alighting stop → "환승 · " transfer stop … → destination. Rides are solid lines in the line's color, walks are gray dotted lines with their minutes. Other cards show one line, "X에서 승차 · Y 환승". Stop names come from the `stops` the server already sends on each ride segment (first = boarding, last = alighting); subway names get "역". A bus stop count is shown only when an intermediate stop is listed. If any ride has no stop names, the older step list is drawn. No real-time arrivals on this screen (decided 12-10). No server change | `RouteChoiceLogic` (`stopTimeline`, `boardingSummary`, `stopName`, `stopCount`), `RouteChoiceScreen` (`StopTimeline`, `BoardingSummary`); JVM `RouteStopTimelineTest` | `839b2ac` |
+| Tests | The wheel sheets expose their test tags as resource ids for UI Automator, and the device and JVM tests follow the new Home, tabs and ④. A server report test now counts days in UTC like its fixture; it failed in CI on 12-06 when run between 0 and 9 KST | `TimeWheel` (`WheelSheetFrame`), `backend/apps/reports/tests/test_reports.py` | `26efed3`, `d143bd1` |
+| Account deletion | Me › 설정 ends with a small grey "회원 탈퇴" (at least 48 dp tall). Its screen lists what is erased (events and alarms, saved homes and places, routine, prep and trip records, sign-in and the Kakao and Google links), asks the password again for an account with one (not for a social-only account), needs the check "위 내용을 확인했고, 탈퇴할게요", and posts `POST auth/me/delete` (2.2.5). Only after the server's 204 does the app run `HomeViewModel.logout()` (cancel the phone's alarms, stop tracking, erase local data and tokens, sign out of the social SDKs, cancel background work) and return to sign-in. A wrong password, no network or a server error deletes nothing and stays on the screen; 404 or 405 says "아직 지원하지 않는 기능이에요. 도움말 > 문의하기로 요청해 주세요". The in-app terms (제7조) and privacy notice (3) now point to this screen instead of an inquiry. Server: `AccountDeleteView` (2.2.2), throttle scope `account_delete` (10 per hour) | `DeleteAccountScreen`, `DeleteAccountViewModel`, `AppRoute.DeleteAccount`, `HomeViewModel.openDeleteAccount`, `SettingsScreen` (`onDeleteAccount`), `MainActivity`, `AuthApi.deleteAccount` (`AccountDeleteRequest`), `TermsDocuments`; `accounts/views_delete.py`, `urls.py`, `config/settings/base.py`; `docs/iter5/account-delete-api.md` | `09d2f47` |
+| Home address (⑭) | "현재 위치 사용" above the address search (user feedback 12-12: people set the home at home). The screen asks for location permission first if needed and calls the ViewModel whatever the answer. The ViewModel takes a fresh fix (`CurrentLocation.getFresh`, not the 2-minute cache), turns it into an address with `GET places/reverse` (`EventRepository.reversePlace`, which nothing in the app called at `839b2ac`; the request log masks `lat` and `lng`) and selects that address; it never selects bare coordinates. Otherwise the selection is untouched and one line under the button says why, each ending "주소를 검색해 주세요": no permission, approximate location only, no fix, no address for the spot, or a failed lookup. A place the user picks meanwhile wins, and saving waits while locating | `HomeSetupScreen` (`AddEventScreen.kt`), `HomeViewModel.useCurrentLocationForHome` (`HomeSetupState.locating`, `locationError`), `HomeLocationFill` (`HomeLocateFailure`, `HomeLocationMessages`) | `09d2f47` |
+| Calendar import | When at least one calendar is linked, "캘린더 변경 · 추가" under the title opens the same calendar switches that were shown only with none linked, so calendars can be added or turned off after the first import ("캘린더 목록 접기" closes them; off while importing). Alpha-test feedback | `CalendarImportScreen` (`pickerOpen`, `LinkPicker`) | `09d2f47` |
+| Sign-up and terms | On sign-up and social sign-up, the links under the consent row read "이용약관 · 개인정보 처리" (`TermsDocument.linkLabel`) instead of "… 보기". The social sign-up screen reads "닉네임을 확인하고 약관에 동의해 주세요", its field label is just "닉네임", and the note about returning and same-email accounts is removed | `TermsAgreementRow` (`SignupScreen.kt`), `TermsDocument`, `SocialTermsScreen` | `09d2f47` |
+| Headers and Settings text | The shared `ScreenHeader` grows its ‹ from 22 to 30 sp and its title from 14 to 18 sp on every screen that uses it (Settings and its sub-screens, ④, ⑭, calendar, routine, help and others). The sign-up, social sign-up and password-reset headers go from 18 to 26 sp (‹) and 14 to 18 sp (title); the map pick's ‹ from 22 to 30 sp. Settings shortens the unverified-email value to "아직 인증하지 않았어요" and a linked provider to "연결했어요", and drops the notes under the login connections and under "모든 기기에서 로그아웃" | `ScreenHeader` (`AddEventScreen.kt`), `SignupScreen`, `SocialTermsScreen`, `ResetHeader` (`PasswordResetScreens.kt`), `MapTopBar` (`MapPickScreen.kt`), `SettingsScreen` | `09d2f47` |
+| Tests | Server: a wrong or empty password keeps the account; deletion leaves no row with a `CASCADE` key to the user; every device's refresh is refused and a held access token gets 401; login failures are cleared and the email can register again; other users are untouched; a social-only account needs no password; 401 without sign-in. JVM: the deletion screen's states and outcomes, including 404 as "not supported", and the current-location results. CI run 48983821869 on `09d2f47` passed all four jobs (backend 3,095 passed, coverage 96.1%; 134 device tests, 1 skipped, 0 failed) | `backend/apps/accounts/tests/test_account_delete.py`, `DeleteAccountViewModelTest`, `HomeLocationFillTest`, `FakeAuthApi.deleteAccount` | `09d2f47` |
+
+`09d2f47` also adds the endpoint to the README's Auth row and a stray `cleanup-helper-copy.patch` at
+the repository root, a patch of `SettingsScreen.kt` with the same Settings text changes; nothing uses it.
 
 ---
 
@@ -2365,6 +2475,9 @@ It builds one alternative in four shapes:
 | `live_candidate` | A candidate for switching routes on the way | `planning.live_switch.assess` |
 | `live_route` | `POST /api/routes/live` `route` | `events.views.RouteLiveView` |
 
+The last two products serve `routes/live`, which the server still answers but the app hasn't called
+since `3ad4929` (11-28).
+
 **Why.** The alternative is produced in one place (the fastest transit candidate in the same Kakao
 response), but four callers each built their own dict. The field names, and the rule for "there
 is an alternative", drifted between files. One subtle rule matters a great deal: the difference in
@@ -2413,7 +2526,10 @@ returned.
   `TripPlanRepository`, `EventEditorRepository`, `MeRepository`, `AccountActions`. Each has a
   production implementation (`EventAlarmDecisionRepository`, `EventTripPlanRepository`, …).
 - The feature ViewModels are `AlarmDecisionViewModel`, `TripViewModel`, `EventEditorViewModel`
-  and `MeViewModel`, each with a JVM test of the same name.
+  and `MeViewModel`, each with a JVM test of the same name. _`DeleteAccountViewModel` (`09d2f47`)
+  is outside this pattern: `MainActivity` makes it with `viewModel()`, and its one call is a
+  constructor function whose default is `ApiClient.auth.deleteAccount`, not a repository from
+  `AppContainer` (its JVM test passes a fake function)_
 
 **Why.** This is the refactoring planned in 4.0.2. `HomeViewModel` held about 30 `StateFlow`s for
 nearly every screen, and it called `ApiClient` directly for sign-out, learning reset, inquiries
@@ -2470,11 +2586,12 @@ interface TripPlanRepository {
   (`TripViewModelTest`, `AlarmDecisionViewModelTest`, `EventEditorViewModelTest`,
   `MeViewModelTest`). ViewModel coverage is 32.6%.
 - Screens no longer copy each other's state: a route change reaches the trip screen through the
-  repository's flow.
+  repository's flow. Since `26efed3` (12-06) that is ④'s "가는 길" card, as the Trip tab was removed.
 
 **Still open.** The split is partial. The alarm detail and proposals, the event form with route
 choice, and parts of Me and settings are still in `HomeViewModel` (5,768 lines on `main`
-`38b3a69`). Its public methods are kept, so the screens did not change.
+`38b3a69`; 5,806 on `8744879` and unchanged on `839b2ac`; 5,853 on `09d2f47`, which adds the
+current-location home and the account-deletion entry). Its public methods are kept, so the screens did not change.
 
 #### 2.3.5 Other patterns in the code
 
