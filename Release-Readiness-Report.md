@@ -8,18 +8,18 @@ Team 18 · SWPP 2026 · Final
 | --- | --- | --- |
 | 0.1 (draft) | 2026-12-11 | First draft from interim beta data (12-07–12-09) |
 | 0.2 (draft) | 2026-12-13 | Final beta figures (12-06 – 12-12) from the PM's read-only extract replace the interim ones; `main` checked at `09d2f47` (12-12), whose account deletion needs a server endpoint that is not deployed; nightly training times through 12-11 |
-| 1.0 | 2026-12-13 | Evaluated build `09d2f47` (full hash in 1.1). Release decision: Conditional Go with three conditions (1.3) |
+| 1.0 | 2026-12-13 | Evaluated build `09d2f47` (full hash in 1.1). Release decision: Conditional Go with three conditions (1.3). Crashlytics read by the team: 0 crashes and 0 ANRs in the beta period, so C2 is met; C1 and C3 remain |
 
 This report evaluates the JustInTime beta (app 0.19.0, shared server 0.23.0) against the
 [Beta Testing Plan](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan)
-(v1.3) and the earlier test evidence, and proposes a release decision.
+(v1.3) and the earlier test evidence, and states a release decision.
 
 **Evaluated build: `main` `09d2f47` — final commit hash `09d2f479379671a5ec911d9315820dcb338660d8`** (12-12).
 
 > The beta figures are the final extract for KST 12-06 00:00 – 12-12 afternoon, taken read-only from the shared
 > server's database with `telemetry_daily` (S-4), `beta_summary` (S-6) and read-only queries, and delivered by the
-> PM on 12-12. Information still missing at submission is marked `⏳ TBD`: crashes and ANR, the survey and tester
-> comments, the consented cohort list and the triage of the alarms with no ring record.
+> PM on 12-12. Crash and ANR counts come from the Firebase Crashlytics console, read by the team on 12-13.
+> Information still missing at submission is marked `⏳ TBD`: the survey and tester comments, the consented cohort list and the triage of the alarms with no ring record.
 
 Status: ✅ met · ⚠️ partly met · ❌ not met · ⏳ pending · "insufficient data" = below the plan's minimum sample
 
@@ -47,11 +47,11 @@ Planned measurements against the plan's objectives (12-06 – 12-12; full table 
 
 | Objective | Result | Status |
 | --- | --- | --- |
-| O1 Alarm rings reliably | Ring delay p95 1.19 s (n = 4) ✅; **1 of 5 alarms in force has no ring record** (5 of 14 across all 10 active accounts), untriaged; crashes and ANR unknown | ⏳ review |
+| O1 Alarm rings reliably | Ring delay p95 1.19 s (n = 4) ✅; **1 of 5 alarms in force has no ring record** (5 of 14 across all 10 active accounts), untriaged; 0 crashes and 0 ANRs (Crashlytics) ✅ | ⏳ review |
 | O2 First alarm without help | 2 of 4 new testers scheduled an alarm within 24 h (target ≥ 80%); median time to first alarm 972.8 min (target ≤ 10) | ❌ |
 | O3 Real use | Retention 4 of 4 ✅; active days median 4.5 of 7 ❌; alarm mornings median 0.5 ❌; trip completion 2 of 3 ❌ (7 of 8 across all accounts) | ❌ |
 | O4 Learning beats a fixed plan | 2 completed trips in the cohort, 7 across all accounts (12 needed). Travel error 12.9% (cohort) and 2.7% (all accounts) below raw Kakao | insufficient data |
-| Course telemetry | Usage per feature reported; 0 server errors in 1,647 requests; response time median 29 ms, 89.3% under 500 ms, p95 1,104 ms; route lookup p95 5.4 s; crashes and ANR ⏳ | ⚠️ |
+| Course telemetry | Usage per feature reported; 0 server errors in 1,647 requests; response time median 29 ms, 89.3% under 500 ms, p95 1,104 ms; route lookup p95 5.4 s; 0 crashes and 0 ANRs (Crashlytics) | ⚠️ |
 | AI, controlled | N13 and N14 met; AT-21 sign test failed (p = 0.791); weekly summary `PROMPT_VERSION` 6 meets every threshold, one of two raters AI-assisted. In the beta: 0 LLM calls | ⚠️ |
 
 1. **When the alarm rang, it rang on time**, on testers' own phones: cohort p50 0.25 s, p95 1.19 s (n = 4); all
@@ -65,7 +65,8 @@ Planned measurements against the plan's objectives (12-06 – 12-12; full table 
    accounts had an alarm ring.
 5. **After the alarm, the chain works.** Across all accounts 7 of 8 dismissed alarms were followed by a departure
    and an arrival, every arrival detected by GPS (cohort: 2 of 3).
-6. **The server was stable.** 0 server errors in 1,647 requests. The slow tail is Kakao routing and the writes that
+6. **The server and the app were stable.** 0 server errors in 1,647 requests; Crashlytics shows 0 crashes and 0
+   ANRs over the beta period. The slow tail is Kakao routing and the writes that
    recompute a route; our server's own time can't be separated because `upstream_ms` was never built.
 7. **The field shows no clear learning gain yet.** Across 7 trips the corrected travel estimate was 2.7% better than
    raw Kakao (48.7% on the controlled set). Too few trips to judge.
@@ -89,14 +90,15 @@ Unplanned findings:
 
 ### 1.3 Release decision
 
-**Conditional Go** for a public release of `09d2f47`, once the three conditions below are met. If any of them
-fails, the decision is No-Go.
+**Conditional Go** for a public release of `09d2f47`, once the conditions below are met. C2 is met (0 crashes and
+0 ANRs); C1 and C3 are open. If C1 or C3 fails, the decision is No-Go.
 
 Why Go:
 
 - **When the alarm rang, it rang on time** on testers' phones: p95 1.19 s in the cohort and 1.53 s across all
   accounts, against ≤ 5 s, in line with UAT cycle 2 (16 of 16 ringing steps) and the five-morning device run (AT-24).
-- **The server and the build are stable:** 0 server errors in 1,647 requests; CI green on `09d2f47` (backend 3,095
+- **The app, the server and the build are stable:** 0 crashes and 0 ANRs on testers' phones over the beta period
+  (Crashlytics); 0 server errors in 1,647 requests; CI green on `09d2f47` (backend 3,095
   tests, coverage 96.1%; 134 device tests, 0 failed).
 - **The chain after the alarm works:** across all accounts 7 of 8 dismissed alarms were followed by a departure and
   an arrival, every arrival by GPS; retention 4 of 4 in the cohort (90% across all accounts).
@@ -108,8 +110,8 @@ Why conditional:
 - **O1 is not yet shown.** 1 of 5 alarms in the cohort and 5 of 14 across all accounts have no ring record, and the
   plan allows 0 missed alarms caused by the app
   ([plan O1](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#o1-does-the-alarm-ring-reliably-on-real-phones-in-real-mornings)).
-- **Crash and ANR counts have not been read.** With 3–8 daily active users, a single tester with an ANR puts the rate
-  above 1% (1 of 8 is 12.5%), so only 0 ANRs meets the target. A crash on the alarm screen is S1 by the plan.
+  With 0 crashes in Crashlytics an app crash is an unlikely cause, but the records can't separate a force-stop, a
+  phone that was off, a battery saver or a scheduling fault.
 - **The build is not pinned.** Five commits share 0.19.0 with the beta build, and the account deletion of `09d2f47`
   needs a server that is not deployed.
 - O2 and O3 were not met (2 of 4 testers had a first alarm within 24 h; median alarm mornings 0.5), and O4 is below
@@ -118,13 +120,13 @@ Why conditional:
 
 Conditions, all required before release:
 
-| # | Condition | Verified by |
-| --- | --- | --- |
-| C1 | Each alarm with no ring record is traced to a cause outside the app (phone off, force-stop, battery saver, late upload), or the app cause is fixed with a test that fails before and passes after, and checked on a phone | Triage of each alarm in the testing page; the fix's test in CI; the phone check |
-| C2 | Crashlytics for 12-06 – 12-12 shows no crash on the alarm path and 0 ANRs | Crash and ANR counts in section 2.3 |
-| C3 | The release build is pinned: a version bump on top of `09d2f47`, a git tag, the server of the same commit deployed, and the alpha scenarios S1–S5 and account deletion re-run on a phone | The tag; `/api/health` showing the new server version; S1–S5 and deletion results |
+| # | Condition | Verified by | Status (12-13) |
+| --- | --- | --- | --- |
+| C1 | Each alarm with no ring record is traced to a cause outside the app (phone off, force-stop, battery saver, late upload), or the app cause is fixed with a test that fails before and passes after, and checked on a phone | Triage of each alarm in the testing page; the fix's test in CI; the phone check | Open |
+| C2 | Crashlytics for 12-06 – 12-12 shows no crash on the alarm path and 0 ANRs | Crash and ANR counts in section 2.3 | ✅ Met: 0 crashes, 0 ANRs |
+| C3 | The release build is pinned: a version bump on top of `09d2f47`, a git tag, the server of the same commit deployed, and the alpha scenarios S1–S5 and account deletion re-run on a phone | The tag; `/api/health` showing the new server version; S1–S5 and deletion results | Open |
 
-If C1 finds a miss caused by the app that is not fixed, or C2 finds a crash on the alarm path, the decision is No-Go.
+If C1 finds a miss caused by the app that is not fixed, the decision is No-Go.
 
 ### 1.4 Plan vs actual
 
@@ -135,7 +137,7 @@ If C1 finds a miss caused by the app that is not fixed, or C2 finds a crash on t
 | Response-time split (v1.3; [3.2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#32-metrics)) | `upstream_ms`, `upstream_calls` on each request log; N8 / N9 judged on server's own time | Not implemented (in no branch, 12-13) | N8 / N9 not judged; total time reported (2.4) |
 | Measured cohort (2.3, 3.3) | Consented in-class and invited testers; team and QA accounts excluded | The 4 accounts that signed up in the period, not yet matched to the consented list; server-wide counts include team accounts | All beta figures provisional |
 | Bug tracking ([5.3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#53-severity-priority-and-tracking)) | Each defect a GitHub issue with `bug`, `beta`, severity and component labels | 0 issues in the repository; only GitHub's default labels exist (`gh`, 12-13) | Beta defects not traceable on GitHub |
-| Crashlytics (3.3) | Console checked before day 0; crash counts and ANR rate | Not read by 12-13 | ⏳ |
+| Crashlytics (3.3) | Console checked before day 0; crash counts and ANR rate | Read by the team on 12-13: 0 crashes, 0 ANRs over the beta period; a check before day 0 is not recorded | C2 met (1.3); counts in 2.3 |
 | Tester chat (5.2) | KakaoTalk open chat | Slack channel `testing-team18` | Comments not collected yet ⏳ |
 | LLM summary in the beta ([4.3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#43-how-beta-usage-informs-the-evaluation)) | First-call acceptance on real weeks ≥ 80% | 0 LLM calls; every weekly report view showed the template | Not measurable |
 
@@ -150,7 +152,7 @@ If C1 finds a miss caused by the app that is not fixed, or C2 finds a crash on t
 | Final extract (PM, 12-12): `telemetry_daily` (S-4), `beta_summary` (S-6) and read-only aggregate queries | Per day: active users, records per feature, requests per route, p50 / p95 per route. Per tester: O1–O4 with thresholds and status. A second view over all 10 active non-QA accounts | KST 12-06 00:00 – 12-12 afternoon, shared server database, read-only. No names, emails, places or coordinates. Definitions: [`telemetry-daily.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/09d2f47/docs/iter5/telemetry-daily.md), [`beta-summary.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/09d2f47/docs/iter5/beta-summary.md) |
 | Interim extract (12-09) | The same commands for 12-07 – 12-09 | Superseded. The poster's beta figures come from it and are labelled "data as of 2026-12-09" |
 | GitHub Actions | Nightly training start times; CI results | `gh run list`, 12-13 |
-| Firebase Crashlytics | Crashes and ANRs | ⏳ TBD: Crashlytics crash count and ANR count for 12-06 – 12-12, versions 0.19.0 and 0.18.0 (Kim Jinho) |
+| Firebase Crashlytics | Crashes and ANRs | Firebase Crashlytics console, read by the team on 12-13 for the beta period: 0 crashes, 0 ANRs. Collection is on in the release and debug builds and off only in the QA (`e2e`) build (`crashlyticsEnabled`, [`APP/app/build.gradle.kts`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/09d2f47/APP/app/build.gradle.kts)) |
 | Final survey, tester channel | O2 setup question, ratings, comments | ⏳ TBD: final survey results (Kim Sooyeon, PM) |
 
 The extract is kept in the team's project files, not in the repository.
@@ -214,8 +216,8 @@ time change, one rejected proposal), no problem report came through the app, and
 | Ring delay | first `fired` − `alarm_at`, p50 / p95 | `AlarmLog` | p95 ≤ 5 s (N2) | Cohort p50 0.25 s, p95 1.19 s (n = 4); all accounts p50 0.11 s, p95 1.53 s (n = 9) | ✅ |
 | Auto-silenced | alarms that stopped by themselves | `AlarmLog` | reported | 0 | — |
 | Server error rate | 5xx ÷ requests | `ApiRequestLog` | reported | 0 of 1,647 | — |
-| Crashes | count and testers affected per version, each with screen, stack trace, device | Crashlytics | counted and triaged; alarm-screen crash = S1 | ⏳ TBD: Crashlytics crash count and details (Kim Jinho) | ⏳ |
-| ANR rate | testers with ≥ 1 ANR ÷ daily active testers | Crashlytics, `ApiRequestLog` | < 1% | Denominator: 3, 6, 6, 5, 6, 6, 8 daily active users (12-06 – 12-12), so one tester with an ANR on any day exceeds 1%. ⏳ TBD: Crashlytics ANR count (Kim Jinho) | ⏳ |
+| Crashes | count and testers affected per version, each with screen, stack trace, device | Crashlytics | counted and triaged; alarm-screen crash = S1 | 0 crashes in the beta period, so nothing to triage | ✅ |
+| ANR rate | testers with ≥ 1 ANR ÷ daily active testers | Crashlytics, `ApiRequestLog` | < 1% | Denominator: 3, 6, 6, 5, 6, 6, 8 daily active users (12-06 – 12-12), so one tester with an ANR on any day exceeds 1%. 0 ANRs, so 0% on every day | ✅ |
 
 **Reading.** The ring delay agrees with the classroom results (UAT cycle 2: 16 of 16 ringing steps) and with the
 team's five-morning device run (AT-24), whose per-alarm log
@@ -224,7 +226,8 @@ still has only its header. `beta_summary` counts an alarm with no signal as miss
 app fault, a force-stop, a phone that was off, a battery saver or logs uploaded late
 ([`beta-summary.md`, section 8](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/09d2f47/docs/iter5/beta-summary.md)).
 One account holds four of the five; a single cause on that phone could explain all four, but the records don't show
-which. Until each is triaged, O1 is not met. ⏳ TBD: triage of the alarms with no ring record (T1's one and the
+which. Crashlytics shows no crash and no ANR, so an app crash is an unlikely cause; the other causes remain. Until
+each is triaged, O1 is not met. ⏳ TBD: triage of the alarms with no ring record (T1's one and the
 4-of-4 account), from the alarm logs and by asking the testers (Kim Sooyeon, PM, with Junha Park).
 
 ### 2.4 Performance (response time)
@@ -335,7 +338,9 @@ cause ([4.4](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Bet
 - **Build identity.** Several builds report 0.19.0, and one account used 0.18.0.
 - **Cause of missed alarms** can't be read from server records.
 - **Events without a version.** 19 of 28 events carry no app version; not checked.
-- **Crashes, ANR and survey** data are missing.
+- **Survey** data are missing.
+- **Crash and ANR counts** are totals read in the console, not an export. Crashlytics sends a crash or ANR when the
+  app next starts, so one on a phone where the app was never opened again would be missing.
 
 ---
 
@@ -487,7 +492,7 @@ and [6.5](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18
 | Item | Severity by [plan 5.3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#53-severity-priority-and-tracking) | Status |
 | --- | --- | --- |
 | Alarms in force with no ring record: 1 of 5 in the cohort, 5 of 14 across all accounts | S1 if caused by the app ("alarm didn't ring") | Untriaged |
-| Crashes and ANRs | S1 on the alarm screen, S2 elsewhere | ⏳ TBD: Crashlytics crash count and details (Kim Jinho) |
+| Crashes and ANRs | S1 on the alarm screen, S2 elsewhere | None: 0 crashes and 0 ANRs in Crashlytics (12-13) |
 | Route cards don't show where to board or transfer (tester feedback) | S3, provisional (a core task works, but is confusing) | Built in `839b2ac` (12-10), not in the beta build |
 | Setup and settings feedback: no "use current location" for the home address, no way to add calendars after the first import, long terms links on sign-up | S3–S4, provisional | Built in `09d2f47` (12-12), not in the beta build |
 | In-app problem reports | — | 0 received through `support/inquiries` (12-06 – 12-12) |
@@ -498,11 +503,13 @@ and [6.5](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18
 
 ### 4.3 Release blockers
 
-These are the conditions of the release decision (1.3): blocker 1 is C1, blocker 2 is C2, blockers 3 and 4 are C3.
+These are the conditions of the release decision (1.3): blocker 1 is C1, blocker 2 was C2 (now resolved), blockers
+3 and 4 are C3.
 
 1. **The alarms with no ring record (O1):** 1 of 5 in the cohort, 5 of 14 across all accounts. Blocks until each is
    triaged, and fixed if the app caused it.
-2. **Crash and ANR data unknown.** Blocks until Crashlytics is read; any crash on the alarm path is S1.
+2. **Crash and ANR data (resolved 12-13).** Crashlytics shows 0 crashes and 0 ANRs over the beta period, so no
+   crash on the alarm path; no longer blocks.
 3. **The release build is not pinned.** Five commits share 0.19.0 with the beta build. Blocks until the commit is
    tagged with a new version and the alpha scenarios S1–S5 are re-run on it (plan 5.4).
 4. **`main` needs a server that is not deployed.** The account deletion of `09d2f47` calls `POST auth/me/delete`;
@@ -567,7 +574,7 @@ on `09d2f47`, all four jobs passed. No phone check is recorded for the five comm
 | --- | --- | --- |
 | Core functionality | **High** | Alarms with no ring record: 1 of 5 in the cohort, 5 of 14 across all accounts, untriaged; the AT-24 per-alarm log is empty. Ring delay and trip completion are good, but n ≤ 9 |
 | Usability | **Medium–High** | Alpha in class: SUS 88.75, 20 of 20 tasks done. In the field 2 of 4 new testers had no alarm within a day and alarm mornings were rare; 14 untriaged UI inconsistencies, several about numbers; 4 heuristic themes still open; onboarding back path not checked on a phone; survey ⏳ |
-| Stability | Medium (largely unknown) | 0 server errors in 1,647 requests; CI green on `839b2ac` and `09d2f47` after two red runs; crash and ANR data missing |
+| Stability | Low–Medium | 0 crashes and 0 ANRs in Crashlytics over the beta period; 0 server errors in 1,647 requests; CI green on `839b2ac` and `09d2f47` after two red runs. The base is small (3–8 daily active users) |
 | Performance | Medium | Route lookup p95 5.4 s (Kakao, total time); four internal endpoints over 500 ms at p95; no server / external split |
 | AI quality | Medium | N13 / N14 met on constructed data, AT-21 ❌; in the field 7 trips and only 2.7% lower travel error; probability over-promises (0.993 vs 0.933 offline; 0.80 in the τ 0.90–0.95 beta bucket); learning applied 7.6–16.9 h late; no LLM summary generated in the beta; summary rating rests on one human rater |
 | Privacy / security | Low–Medium | No coordinates are stored with trip records since 0.17.0, and since `3ad4929` (11-28) the app sends no position during a trip and no longer calls `routes/live` (the endpoint still exists on the server). Request logs are allow-listed and purged after 30 days; sign-in lock and rate limits (N54, N55) are live on 0.23.0; [Privacy Policy](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Privacy-Policy) published. Open: the accounts are not yet matched to consent forms; in-app account deletion is on `main` but its endpoint is not deployed |
@@ -579,7 +586,7 @@ on `09d2f47`, all four jobs passed. No phone check is recorded for the five comm
 | --- | --- | --- | --- |
 | P0-1 | Triage the alarms with no ring record (cohort T1's one; the account with 4 of 4) from the records and with the testers. If the app caused one, fix it with a test that fails before and passes after (plan 5.4) | The only possible S1; an alarm app that misses a morning loses the user | Each alarm has a cause and its evidence in the testing page; any fix is merged with its test, CI is green, and the case passes on a phone |
 | P0-2 | Make misses explainable: upload alarm cancellations and device events (reboot, force-stop, battery saver) with the alarm log | `beta_summary` can't separate causes, so the same question comes back after every test | Constructed cases give distinct causes in pytest and device tests, and `beta_summary` reports them |
-| P0-3 | Read Crashlytics for 12-06 – 12-12; file each crash as an issue; compute the ANR rate | Required by the course and the plan; a crash on the alarm screen is S1 | Counts and ANR rate in this report; 0 open S1; 0 ANRs |
+| P0-3 | Keep the Crashlytics check on every build: the beta showed 0 crashes and 0 ANRs (12-13); repeat it on the pinned release build and in the longer field run (P1-5), filing each crash as an issue | Required by the course and the plan; a crash on the alarm screen is S1, and with 3–8 daily active users one ANR already exceeds 1% | Crash and ANR counts reported per build; 0 open S1; ANR rate < 1% |
 | P0-4 | Pin the release build and its server: new versionName and versionCode, a server version bump and deploy (`main`'s account deletion needs `auth/me/delete`), a git tag, APK SHA-256 and signature recorded, S1–S5 and account deletion re-run on a phone | Five commits share 0.19.0; the logs can't tell them apart; the app on `main` calls an endpoint the shared server lacks | Tag on GitHub with green CI; `/api/health` and the request log show the new versions; S1–S5 and deletion results recorded |
 | P1-5 | Longer field test with the consented cohort on several phone makers, until at least 12 completed trips and N1's 30 days | O4 needs 12 trips; N1 asks for 30 days; battery savers differ by maker | `beta_summary`: 0 app-caused misses, O4 judged rather than "insufficient"; per-alarm log filled |
 | P1-6 | Build `upstream_ms` / `upstream_calls`; take the plan refresh out of the trip-upload request; speed up Home's event list and the alarm-time options; cache route candidates | N8 / N9 can't be judged; four internal endpoints exceed 500 ms at p95 | `telemetry_daily` shows server time: N8 p95 ≤ 300 ms, N9 p95 ≤ 2 s, internal endpoints p95 < 500 ms |

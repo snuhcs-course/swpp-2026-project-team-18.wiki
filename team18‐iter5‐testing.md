@@ -16,7 +16,7 @@ This page is also the team's final Testing Documentation. Test status is checked
 | 5.7 (draft) | 2026-12-04 | 6.5: documented the onboarding back-path fix and that it is not yet checked on a physical phone; updated server deployment notes to shared 0.23.0. 9.2–9.3: five consecutive alarm mornings confirmed by the team (AT-24, N1, N2), with per-alarm CSV not yet attached; updated LLM-summary evidence to PROMPT_VERSION 6 results (acceptance 0.892, human rating 4.1) |
 | 5.8 (draft) | 2026-12-04 | Expanded 8.2 with a concise pre-beta protocol from the linked Beta Testing Plan; actual results remain pending because the beta has not started. Checked alpha-fix commit associations; no related GitHub issues or pull requests were found, and this is noted in 8.1 |
 | 6.0 (draft) | 2026-12-11 | Final: page marked as the final Testing Documentation. Section 4: test status checked against `main` `839b2ac` from CI run 48462208134 (backend 3,086 passed, 96.1%; 134 device tests, 0 failed), the CI failures after 12-04 with their failing lines (4.5), the tests added or changed since 12-04. Section 5: AI-module tests at `839b2ac` (288 passed) and no evaluation re-run. 8.2: beta plan marked as run; new 8.2.1 with interim beta results (12-07–12-09) against the Beta Testing Plan thresholds, its limits and the open items. New 8.3: unplanned internal UI findings of 12-09, untriaged, with items 4 and 14 checked against `839b2ac`. Section 9: evidence rows point to 8.2.1; final marks left pending; `upstream_ms` recorded as never built. 5.1 reading: the slack comparison corrected to the eval's figure (786 vs 544 min, 30.8% less with learning) and the 1.83 vs 1.75 travel figure attributed to u1 |
-| 6.1 (draft) | 2026-12-13 | 8.2.1: final beta figures (KST 12-06 – 12-12, the PM's read-only extract of 12-12) replace the interim ones: cohort of the 4 new sign-ups plus a view of all 10 active accounts, O1–O4 results, response time and LLM use (0 calls). Feedback commits `839b2ac` and `09d2f47` (12-12), and that the account-deletion endpoint of `09d2f47` is not deployed. 9.3: final-evidence column and the collection note updated to match. Section 4 still reports `main` at `839b2ac` |
+| 6.1 (draft) | 2026-12-13 | 8.2.1: final beta figures (KST 12-06 – 12-12, the PM's read-only extract of 12-12) replace the interim ones: cohort of the 4 new sign-ups plus a view of all 10 active accounts, O1–O4 results, response time and LLM use (0 calls). Feedback commits `839b2ac` and `09d2f47` (12-12), and that the account-deletion endpoint of `09d2f47` is not deployed. 9.3: final-evidence column and the collection note updated to match. Crashlytics, read by the team on 12-13: 0 crashes and 0 ANRs in the beta period (8.2.1, 9.3). Section 4 still reports `main` at `839b2ac` |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -653,7 +653,8 @@ screens (03); the breakdown into prep, travel and buffer made the time understan
 
 **Results.** The beta ran from 12-07. The figures below are the **final extract for KST 12-06 00:00 – 12-12
 afternoon**: `telemetry_daily` (S-4), `beta_summary` (S-6) and read-only queries on the shared server's database,
-delivered by the PM on 12-12. They replace the interim figures of 12-09. Crash, ANR and survey data are still missing.
+delivered by the PM on 12-12. They replace the interim figures of 12-09. Crash and ANR counts come from the
+Firebase Crashlytics console, read by the team on 12-13 for the beta period. Survey data are still missing.
 
 #### 8.2.1 Beta results
 
@@ -675,8 +676,8 @@ Status: ✅ met · ❌ not met · ⏳ pending. "Cohort" is T1–T4; "all" is the
 | --- | --- | --- | --- | --- |
 | Missed alarms (N1) | BTP O1; 3.2 "Missed alarm" | 0 caused by the app | Cohort: 1 of 5 alarms in force has no ring record (T1); 5 moved and 1 cancelled before their time are not counted. All: 5 of 14, one account 4 of 4 and another 1 of 4 | ⏳ pending: `beta_summary` marks them `review`; the records can't tell an app fault from a force-stop or a phone that was off. ⏳ TBD: triage of the alarms with no ring record (team triage) |
 | Ring delay (N2) | BTP O1; 3.2 "Ring delay" | p95 ≤ 5 s | Cohort p50 0.25 s, **p95 1.19 s** (n = 4); all p50 0.11 s, p95 1.53 s (n = 9) | ✅ met |
-| ANR rate | BTP O1 (v1.2) | < 1% | Daily active users 3–8, so one tester with an ANR on any day exceeds 1%. ⏳ TBD: Crashlytics crash count and ANR rate (Kim Jinho) | ⏳ pending |
-| Crashes | BTP O1 (v1.2) | counted with details, each triaged; no rate | (same TBD as above) | ⏳ pending |
+| ANR rate | BTP O1 (v1.2) | < 1% | Daily active users 3–8, so one tester with an ANR on any day exceeds 1%. **0 ANRs** (Crashlytics), so 0% on every day | ✅ met |
+| Crashes | BTP O1 (v1.2) | counted with details, each triaged; no rate | **0 crashes** (Crashlytics), nothing to triage | ✅ met |
 | Alarm within 24 h of sign-up | BTP O2 | ≥ 80% of testers | 2 of 4 (50%) | ❌ not met |
 | Time from sign-up to first alarm, median | BTP O2; 3.2 | ≤ 10 min | 972.8 min: T1 4.9 min, T3 6.1 min, T2 about 32 h, T4 no alarm | ❌ not met |
 | "I could set it up without help" | BTP O2; 5.1 | ≥ 80% agree | ⏳ TBD: final survey results (Kim Sooyeon, PM) | ⏳ pending |
@@ -704,7 +705,8 @@ Status: ✅ met · ❌ not met · ⏳ pending. "Cohort" is T1–T4; "all" is the
   split our server's own time from external API time. It was never implemented, so N8 and N9 can't be judged as the
   plan defined them.
 - 19 of the 28 events carry no app version (they look server-created; not checked).
-- Crash and ANR data are in Crashlytics, which had not been read for this page.
+- Crash and ANR counts are totals read in the Crashlytics console, not an export. Crashlytics sends a crash or ANR
+  when the app next starts, so one on a phone where the app was never opened again would be missing.
 
 **Feedback and defects.** Two changes came from beta feedback, both after the beta build: `839b2ac` (12-10) shows
 where to board and transfer on the route cards, and `09d2f47` (12-12) adds "현재 위치 사용" to the home-address step,
@@ -768,7 +770,7 @@ already stores as part of normal use, plus Firebase Crashlytics. QA and team acc
 | `Event`, `PlanRevision` | Events added and edited; the plan at decision time: prep, travel, buffer, raw Kakao minutes, promised on-time probability τ | — |
 | `User` | Sign-up time (`date_joined`) | — |
 | `LlmCall` | Weekly-summary LLM calls and whether `check_text` accepted the answer | — |
-| Firebase Crashlytics | Crashes and ANRs with stack trace, app version and device (release build only) | Crashlytics |
+| Firebase Crashlytics | Crashes and ANRs with stack trace, app version and device (release and debug builds; off in the QA build) | Crashlytics |
 
 Two commands read these records; neither writes to the database or calls an external API, and
 their output has tester numbers (T1…Tn) only, no ids, names, places or coordinates.
@@ -813,8 +815,8 @@ version recording, 34 QA exclusion), whole backend 2,500 passed on 11-28. `beta_
 `apps/common/tests/test_beta_summary.py` covers the KST day boundaries, tester numbering and QA
 exclusion, every missed-alarm rule, the ring-delay percentile at the 5,000 ms boundary, the minimum
 sample rule and that no personal data is printed. Both were checked on constructed records in an
-in-memory SQLite database, not on the production database. Crashlytics is on in the release build
-(`crashlyticsEnabled = true`). The figures in 8.2.1 come from the PM's read-only extract of 12-12
+in-memory SQLite database, not on the production database. Crashlytics is on in the release and debug builds
+and off in the QA (`e2e`) build (`crashlyticsEnabled`). The figures in 8.2.1 come from the PM's read-only extract of 12-12
 (KST 12-06 00:00 – 12-12 afternoon), made with these two commands and read-only queries. The
 `upstream_ms` field that 9.2 needs for "server's own time" was never built, so response time is
 reported as total time only.
@@ -825,7 +827,7 @@ reported as total time only.
 | --- | --- | --- | --- |
 | Alarm rings on the lock screen, in silent mode, offline | UAT cycle 2 steps 27, 29–35: 16 / 16 accepted; alpha S3 completed 4 / 4 (2 with difficulty, A-1) | ✅ in class | Beta O1, [8.2.1](#821-beta-results): 4 of 5 alarms in force rang in the cohort, 9 of 14 across all accounts; the rest untriaged ⏳ |
 | No missed alarms, ring delay p95 ≤ 5 s (N1, N2) | Team-confirmed five-morning physical-device run (AT-24): no missed alarms and every ring within 5 s; detailed per-alarm log is not yet attached (alarms.csv is empty) | ✅ team-confirmed (AT-24); beta final ⏳ | AT-24; beta O1 in [8.2.1](#821-beta-results): ring delay p95 1.19 s (cohort) and 1.53 s (all) ✅; 1 of 5 (cohort) and 5 of 14 (all) alarms with no ring record, untriaged ⏳ |
-| ANR rate < 1%; crashes counted and triaged | App 0.19.0 was in testers' hands from 12-07 (8.2.1); Crashlytics had not been read for this page | ⏳ | Crashlytics, [8.2.1](#821-beta-results) ⏳ |
+| ANR rate < 1%; crashes counted and triaged | App 0.19.0 was in testers' hands from 12-07 (8.2.1) | ✅ | Crashlytics, read 12-13, [8.2.1](#821-beta-results): 0 crashes, 0 ANRs over the beta period ✅ |
 | A new user reaches a first alarm alone | Alpha S1 (set an alarm, target 6 min): 4 / 4 unaided; UAT steps 1–15: 30 / 30 accepted | ✅ in class | Beta O2 in [8.2.1](#821-beta-results): ❌ 2 of 4 within 24 h, median 972.8 min |
 | Usability | Alpha SUS 88.75 (n = 4); UAT satisfaction 4.89 (n = 81) | ✅ | Beta final survey, [8.2.1](#821-beta-results) ⏳ |
 | Prep MAE ≤ 12 min (N13) | Offline set: 4.31 global, 4.01 personal (5.1) | ✅ offline | Beta O4 in [8.2.1](#821-beta-results): 4.54 min (cohort, n = 2), 11.91 min (all, n = 7); insufficient data |
