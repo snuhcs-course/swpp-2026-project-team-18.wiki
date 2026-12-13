@@ -1,6 +1,6 @@
 # JustInTime — Testing Documentation (Iteration 5)
 
-This page is also the team's final Testing Documentation. Test status is checked against `main` `839b2ac` (2026-12-10), with the CI run of `09d2f47` (12-12) added in 4.5; the beta results in 8.2.1 are the final extract of 12-12.
+This page is also the team's final Testing Documentation. Test status is checked against `main` `839b2ac` (2026-12-10), with the CI runs of `09d2f47` (12-12) and `d32ea2e` (12-13, the evaluated build) added in 4.5; the beta results in 8.2.1 are the final extract of 12-12.
 
 ## 1. Revision History
 
@@ -16,7 +16,7 @@ This page is also the team's final Testing Documentation. Test status is checked
 | 5.7 (draft) | 2026-12-04 | 6.5: documented the onboarding back-path fix and that it is not yet checked on a physical phone; updated server deployment notes to shared 0.23.0. 9.2–9.3: five consecutive alarm mornings confirmed by the team (AT-24, N1, N2), with per-alarm CSV not yet attached; updated LLM-summary evidence to PROMPT_VERSION 6 results (acceptance 0.892, human rating 4.1) |
 | 5.8 (draft) | 2026-12-04 | Expanded 8.2 with a concise pre-beta protocol from the linked Beta Testing Plan; actual results remain pending because the beta has not started. Checked alpha-fix commit associations; no related GitHub issues or pull requests were found, and this is noted in 8.1 |
 | 6.0 (draft) | 2026-12-11 | Final: page marked as the final Testing Documentation. Section 4: test status checked against `main` `839b2ac` from CI run 48462208134 (backend 3,086 passed, 96.1%; 134 device tests, 0 failed), the CI failures after 12-04 with their failing lines (4.5), the tests added or changed since 12-04. Section 5: AI-module tests at `839b2ac` (288 passed) and no evaluation re-run. 8.2: beta plan marked as run; new 8.2.1 with interim beta results (12-07–12-09) against the Beta Testing Plan thresholds, its limits and the open items. New 8.3: unplanned internal UI findings of 12-09, untriaged, with items 4 and 14 checked against `839b2ac`. Section 9: evidence rows point to 8.2.1; final marks left pending; `upstream_ms` recorded as never built. 5.1 reading: the slack comparison corrected to the eval's figure (786 vs 544 min, 30.8% less with learning) and the 1.83 vs 1.75 travel figure attributed to u1 |
-| 6.1 (draft) | 2026-12-13 | 8.2.1: final beta figures (KST 12-06 – 12-12, the PM's read-only extract of 12-12) replace the interim ones: cohort of the 4 new sign-ups plus a view of all 10 active accounts, O1–O4 results, response time and LLM use (0 calls). Feedback commits `839b2ac` and `09d2f47` (12-12), and that the account-deletion endpoint of `09d2f47` is not deployed. 9.3: final-evidence column and the collection note updated to match. Crashlytics, read by the team on 12-13: 0 crashes and 0 ANRs in the beta period (8.2.1, 9.3). Section 4 still reports `main` at `839b2ac` |
+| 6.1 (draft) | 2026-12-13 | 8.2.1: final beta figures (KST 12-06 – 12-12, the PM's read-only extract of 12-12) replace the interim ones: cohort of the 4 new sign-ups plus a view of all 10 active accounts, O1–O4 results, response time and LLM use (0 calls). Feedback commits `839b2ac`, `09d2f47` (12-12) and `d32ea2e` (12-13, app 0.19.2, the evaluated build and the submitted APK). The account-deletion endpoint of `09d2f47` was missing on the shared server earlier on 12-13 and is there later that day. 9.3: final-evidence column and the collection note updated to match. Crashlytics, read by the team on 12-13: 0 crashes and 0 ANRs in the beta period (8.2.1, 9.3). Section 4 still reports `main` at `839b2ac` |
 
 Status: ✅ met · ⚠️ below target · ❌ failed · ⏳ pending
 
@@ -184,7 +184,7 @@ The Requirements page (4.4) moves the items whose only gap was this run to ✅. 
 
 ### 4.5 CI on `main` after the 12-04 docs
 
-Read with `gh run list --branch main` and the job logs on 2026-12-11; the `09d2f47` row on 12-13. Times are KST.
+Read with `gh run list --branch main` and the job logs on 2026-12-11; the `09d2f47` and `d32ea2e` rows on 12-13. Times are KST.
 
 | CI run | Commit | When | Result | Failing job and line |
 | --- | --- | --- | --- | --- |
@@ -193,14 +193,16 @@ Read with `gh run list --branch main` and the job logs on 2026-12-11; the `09d2f
 | 48216012684 | `acc2714` alarm detail and event form layout | 12-09 11:48 | ❌ | Device integration tests (`앱 통합 테스트 (에뮬레이터)`): `AlarmDecisionScreenTest > 계산된 알람은 시각과 함께 준비 이동 여유 근거를 보여준다 FAILED`, `java.lang.AssertionError: Failed to assert the following: (Text + InputText + EditableText contains '고정 · 설정한 준비 시간' (ignoreCase: false))`. The layout change removed that line from the box; the test still expected it. 1 of 134 failed, 1 skipped. The other three jobs passed |
 | 48462208134 | `839b2ac` boarding and transfer stops on route cards | 12-10 12:09 | ✅ all four jobs | — (the test now checks that the line is gone) |
 | 48983821869 | `09d2f47` beta testing feedback on setup, settings and headers | 12-12 23:10 | ✅ all four jobs | — (backend 3,095 passed, 96.1%; 134 device tests, 1 skipped, 0 failed). Adds `test_account_delete.py`, `HomeLocationFillTest`, `DeleteAccountViewModelTest` |
+| 49084030516 | `d32ea2e` home setting ui fixed (place picker ✓; app 0.19.2, versionCode 22) | 12-13 16:51 | ✅ all four jobs | — (backend 3,095 passed, 96.1%; 134 device tests, 1 skipped, 0 failed). No test added |
 
-**Status.** `main` is green at `839b2ac` and at `09d2f47` (12-12), which came after this page's
-check: it adds in-app account deletion with a new server endpoint (`POST auth/me/delete`), not yet
-on the shared server (404 on 12-13). Both failures were in the tests, not
+**Status.** `main` is green at `839b2ac`, at `09d2f47` (12-12) and at `d32ea2e` (12-13), which came after this
+page's check. `09d2f47` adds in-app account deletion with a new server endpoint (`POST auth/me/delete`); the shared
+server returned 404 for it earlier on 12-13 and 401 (present, sign-in needed) later that day, still reporting
+0.23.0. `d32ea2e` changes the place picker and raises the app to 0.19.2 (versionCode 22). Both failures were in the tests, not
 in the app or server code: a date bug in a backend test, and a device test that still expected a
 removed line. Each was fixed by the next commit.
 The daily training workflow also passed on `839b2ac` (run 48476665724, 12-10). Which commit is the
-final evaluated build is `09d2f47` (`09d2f479379671a5ec911d9315820dcb338660d8`, 12-12), the latest `main`; its CI row is above.
+final evaluated build is `d32ea2e` (`d32ea2e0a6f940f45f5c91ca34f2c39abe93d61d`, 12-13), the latest `main` and the commit of the submitted APK (0.19.2, versionCode 22); its CI row is above.
 
 ---
 
@@ -662,8 +664,8 @@ Firebase Crashlytics console, read by the team on 12-13 for the beta period. Sur
 
 | Item | Final extract (12-06 – 12-12) |
 | --- | --- |
-| Build | Beta APK versionName 0.19.0, versionCode 20. Requests by app version: 0.19.0 1,226, 0.18.0 42. `main` moved on after the beta build without a version bump (4.2, 4.5). Evaluated build: `main` `09d2f47` (12-12) |
-| Server | Shared server 0.23.0, on `/api/health` on 12-04 and 12-13; no server code changed on `main` from 12-03 to 12-12, so the beta ran on 0.23.0. The server part of `09d2f47` (12-12, account deletion) is not deployed |
+| Build | Beta APK versionName 0.19.0, versionCode 20. Requests by app version: 0.19.0 1,226, 0.18.0 42. `main` moved on after the beta build without a version bump until `d32ea2e` (12-13, 0.19.2, versionCode 22) (4.2, 4.5). Evaluated build: `main` `d32ea2e` |
+| Server | Shared server 0.23.0, on `/api/health` on 12-04 and 12-13; no server code changed on `main` from 12-03 to 12-12, so the beta ran on 0.23.0. The server part of `09d2f47` (12-12, account deletion) was missing earlier on 12-13 and is on the shared server later that day (401 without sign-in), still under 0.23.0 |
 | Period | 7 days, one more on each side than the planned 12-07 – 12-11; the last day is partial |
 | Cohort | The 4 non-QA accounts that signed up in the period (T1–T4, the PM's numbering). Server-wide usage and latency cover every non-QA account, team accounts included; a second view covers all 10 active non-QA accounts (6 existing, 4 new). ⏳ TBD: T1–T4 checked against the consented tester list (Kim Sooyeon, PM) |
 | Use | Daily active accounts 3 / 6 / 6 / 5 / 6 / 6 / 8; 28 events created (10 by the app's `POST events`); 9 alarms rang (11 rings, 2 snoozes), 9 dismissed; 8 departures and 8 arrivals, all arrivals by GPS; 24 weekly report views; 1 alarm time change; 1 proposal rejected, 0 accepted; 0 in-app problem reports |
@@ -711,7 +713,8 @@ Status: ✅ met · ❌ not met · ⏳ pending. "Cohort" is T1–T4; "all" is the
 **Feedback and defects.** Two changes came from beta feedback, both after the beta build: `839b2ac` (12-10) shows
 where to board and transfer on the route cards, and `09d2f47` (12-12) adds "현재 위치 사용" to the home-address step,
 a link to add calendars after the first import, shorter terms links and in-app account deletion. The deletion
-endpoint is not on the shared server yet. No problem report came through the app, and no GitHub issue was filed.
+endpoint reached the shared server later on 12-13. `d32ea2e` (12-13) shows a place chosen on the map or from the current
+location with a ✓ instead of a "변경" link that cleared it. No problem report came through the app, and no GitHub issue was filed.
 Still to come:
 
 - ⏳ TBD: tester comments from the Slack testing-team18 channel (Kim Sooyeon, PM)

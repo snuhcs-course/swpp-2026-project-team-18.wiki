@@ -8,13 +8,13 @@ Team 18 · SWPP 2026 · Final
 | --- | --- | --- |
 | 0.1 (draft) | 2026-12-11 | First draft from interim beta data (12-07–12-09) |
 | 0.2 (draft) | 2026-12-13 | Final beta figures (12-06 – 12-12) from the PM's read-only extract replace the interim ones; `main` checked at `09d2f47` (12-12), whose account deletion needs a server endpoint that is not deployed; nightly training times through 12-11 |
-| 1.0 | 2026-12-13 | Evaluated build `09d2f47` (full hash in 1.1). Release decision: Conditional Go with three conditions (1.3). Crashlytics read by the team: 0 crashes and 0 ANRs in the beta period, so C2 is met; C1 and C3 remain |
+| 1.0 | 2026-12-13 | Evaluated build `d32ea2e` (app 0.19.2, versionCode 22), the commit of the submitted APK (full hash in 1.1); the account-deletion endpoint is now on the shared server. Release decision: Conditional Go with three conditions (1.3). Crashlytics read by the team: 0 crashes and 0 ANRs in the beta period, so C2 is met; C1 and C3 remain |
 
 This report evaluates the JustInTime beta (app 0.19.0, shared server 0.23.0) against the
 [Beta Testing Plan](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan)
 (v1.3) and the earlier test evidence, and states a release decision.
 
-**Evaluated build: `main` `09d2f47` — final commit hash `09d2f479379671a5ec911d9315820dcb338660d8`** (12-12).
+**Evaluated build: `main` `d32ea2e` (app 0.19.2, versionCode 22) — final commit hash `d32ea2e0a6f940f45f5c91ca34f2c39abe93d61d`** (12-13).
 
 > The beta figures are the final extract for KST 12-06 00:00 – 12-12 afternoon, taken read-only from the shared
 > server's database with `telemetry_daily` (S-4), `beta_summary` (S-6) and read-only queries, and delivered by the
@@ -31,10 +31,11 @@ Status: ✅ met · ⚠️ partly met · ❌ not met · ⏳ pending · "insuffici
 
 | Item | Value |
 | --- | --- |
-| Evaluated build | **`09d2f47`** (`09d2f479379671a5ec911d9315820dcb338660d8`), the latest `main` on 12-12: app 0.19.0 / versionCode 20, server code 0.23.0. CI passed all four jobs on it (4.6). The submitted `team18-final.apk` must be built from this commit. Its account deletion needs the server of the same commit, which is not deployed (4.3) |
+| Evaluated build | **`d32ea2e`** (`d32ea2e0a6f940f45f5c91ca34f2c39abe93d61d`), the latest `main` on 12-13: app **0.19.2 / versionCode 22**, server code unchanged from `09d2f47` (reports 0.23.0). CI passed all four jobs on it (4.6) |
+| Submitted APK | `team18-final.apk`: release build, versionName 0.19.2, versionCode 22, signed with the team's release key (certificate SHA-256 `09cdd39643f2e1d5c28ab6c2440863e024591bb524bbb735d59b32651f6097fe`); file SHA-256 `5e589e082298f08c525a3705bfcb9acdadd19934038cdbb4c1f270076b455de4`. Built by Kim Sooyeon on 12-13 after `d32ea2e`, the only commit with versionCode 22 (`aapt2 dump badging`, `apksigner verify`) |
 | Beta app | Signed release build, versionName **0.19.0**, versionCode **20** (version set in [`19bd1ba`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/19bd1ba), 12-02). ⏳ TBD: commit the distributed beta APK was built from (Kim Jinho). Requests over the period by app version: 0.19.0 (20) 1,226, 0.18.0 (19) 42, so at least one account stayed on the older build |
-| Server | Shared server on Render, **0.23.0** ([`c96f481`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/c96f481), 12-01), seen on `/api/health` on 12-04 and again on 12-13. No server code changed on `main` from 12-03 to 12-12 (`d143bd1` changed one backend test file), so the beta ran on 0.23.0. The server part of `09d2f47` is **not deployed**: on 12-13 `POST auth/me/delete` returned 404, while an existing endpoint (`POST auth/me/logout-all`) returned 401 |
-| Latest `main` | **`09d2f47`** (12-12). Five app commits after the 12-04 docs, none with a version bump: `26efed3` (12-06, new add button; the Trip tab composable removed, `TripTabScreen.kt` now keeps only the alarm screen's "가는 길" card), `d143bd1` (12-06, test fixes), `acc2714` (12-09, alarm detail and event form layout), `839b2ac` (12-10, boarding and transfer stops on route cards, from beta feedback) and `09d2f47` (12-12, beta feedback: "현재 위치 사용" on the home-address step, a link to add calendars after the first import, shorter terms links on sign-up and the social sign-up screen, and in-app account deletion with a new server endpoint `POST auth/me/delete` and its tests). `09d2f47` also adds a stray `cleanup-helper-copy.patch` at the repository root. `main` still reports app 0.19.0 and server 0.23.0 |
+| Server | Shared server on Render, **0.23.0** ([`c96f481`](https://github.com/snuhcs-course/swpp-2026-project-team-18/commit/c96f481), 12-01), seen on `/api/health` on 12-04 and again on 12-13. No server code changed on `main` from 12-03 to 12-12 (`d143bd1` changed one backend test file), so the beta ran on 0.23.0. The server part of `09d2f47` (account deletion) was missing earlier on 12-13 (`POST auth/me/delete` 404, while `POST auth/me/logout-all` returned 401); later on 12-13 it returned 401 while an unknown path returned 404, so the shared server was redeployed with it. `/api/health` still reads 0.23.0 because the server version was not raised. `d32ea2e` changes no server code |
+| Latest `main` | **`d32ea2e`** (12-13). Six app commits after the 12-04 docs; only the last raises the version: `26efed3` (12-06, new add button; the Trip tab composable removed, `TripTabScreen.kt` now keeps only the alarm screen's "가는 길" card), `d143bd1` (12-06, test fixes), `acc2714` (12-09, alarm detail and event form layout), `839b2ac` (12-10, boarding and transfer stops on route cards, from beta feedback) and `09d2f47` (12-12, beta feedback: "현재 위치 사용" on the home-address step, a link to add calendars after the first import, shorter terms links on sign-up and the social sign-up screen, and in-app account deletion with a new server endpoint `POST auth/me/delete` and its tests). `09d2f47` also adds a stray `cleanup-helper-copy.patch` at the repository root. `d32ea2e` (12-13) shows a place chosen outside the search list (current location, map) with a ✓ instead of a "변경" link that cleared it, keeps the 집 button while another place is chosen, and raises the app to 0.19.2 (versionCode 22). The server still reports 0.23.0 |
 | Plan | [Beta Testing Plan](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan) v1.3 (12-01) |
 | Beta period | Planned 5 days, Mon 12-07 – Fri 12-11; final survey 12-11 – 12-12 ([plan 2.2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#22-when)). Measured: KST 12-06 00:00 – 12-12 afternoon (7 days, the last one partial) |
 | Testers | Planned: about 3 in-class (assigned by the course) and about 4 out-of-class (invited) ([plan 2.1](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#21-who)). Measured cohort: the **4 non-QA accounts that signed up in the period** (T1–T4, the PM's numbering). Server-wide usage and response times cover every non-QA account, team accounts included. A second view covers all **10 active non-QA accounts** (6 existing, 4 new). ⏳ TBD: T1–T4 checked against the PM's consented tester list; if they differ, `beta_summary --users` is run again before the request logs are purged on 2027-01-05 (Kim Sooyeon, PM) |
@@ -75,22 +76,25 @@ Planned measurements against the plan's objectives (12-06 – 12-12; full table 
 Unplanned findings:
 
 - **App version.** The plan (section 0) names the beta app 0.22.0; the request logs show 0.19.0 (1,226 requests) and
-  0.18.0 (42). Five later commits on `main` share 0.19.0 with the beta build.
-- **Account deletion on `main` has no server yet.** `09d2f47` (12-12) adds deletion to the app and the endpoint to
-  the server code, but the shared server was not redeployed (404 on 12-13). Until it is, a build from `main` answers
-  "아직 지원하지 않는 기능이에요" (not supported yet) to a deletion request and deletes nothing.
+  0.18.0 (42). Five later commits on `main` share 0.19.0 with the beta build; `d32ea2e` (12-13) is the first to raise
+  it (0.19.2, versionCode 22).
+- **Account deletion reached the server late.** `09d2f47` (12-12) adds deletion to the app and the endpoint to the
+  server code. Earlier on 12-13 the shared server returned 404, and a build from `main` answered "아직 지원하지 않는
+  기능이에요" (not supported yet) and deleted nothing; later on 12-13 the endpoint was there (401 without sign-in). No
+  deletion has been run against it yet.
 - **No GitHub issue was filed** during the beta; the plan's `beta` and severity labels don't exist (section 4.2).
 - **0 in-app problem reports** (`support/inquiries`) in the period.
 - **14 UI inconsistencies** found internally on 12-09, untriaged
   ([Testing, Iteration 5, 8.3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing#83-internal-findings-unplanned-untriaged)).
 - **The nightly learning job ran 7.6–16.9 h late** on every night of the period (section 3.3).
 - **Tester feedback reached `main` after the beta build:** boarding and transfer stops on the route cards
-  (`839b2ac`, 12-10) and the setup and settings changes of `09d2f47` (12-12). Neither was in the testers' build.
-- `main` CI was red on 12-06 and 12-09 (tests behind UI changes) and is green on `839b2ac` and `09d2f47` (section 4.5).
+  (`839b2ac`, 12-10), the setup and settings changes of `09d2f47` (12-12) and the place-picker change of `d32ea2e`
+  (12-13). None was in the testers' build.
+- `main` CI was red on 12-06 and 12-09 (tests behind UI changes) and is green on `839b2ac`, `09d2f47` and `d32ea2e` (section 4.5).
 
 ### 1.3 Release decision
 
-**Conditional Go** for a public release of `09d2f47`, once the conditions below are met. C2 is met (0 crashes and
+**Conditional Go** for a public release of `d32ea2e` (app 0.19.2, the submitted APK), once the conditions below are met. C2 is met (0 crashes and
 0 ANRs); C1 and C3 are open. If C1 or C3 fails, the decision is No-Go.
 
 Why Go:
@@ -98,7 +102,7 @@ Why Go:
 - **When the alarm rang, it rang on time** on testers' phones: p95 1.19 s in the cohort and 1.53 s across all
   accounts, against ≤ 5 s, in line with UAT cycle 2 (16 of 16 ringing steps) and the five-morning device run (AT-24).
 - **The app, the server and the build are stable:** 0 crashes and 0 ANRs on testers' phones over the beta period
-  (Crashlytics); 0 server errors in 1,647 requests; CI green on `09d2f47` (backend 3,095
+  (Crashlytics); 0 server errors in 1,647 requests; CI green on `d32ea2e` (backend 3,095
   tests, coverage 96.1%; 134 device tests, 0 failed).
 - **The chain after the alarm works:** across all accounts 7 of 8 dismissed alarms were followed by a departure and
   an arrival, every arrival by GPS; retention 4 of 4 in the cohort (90% across all accounts).
@@ -112,8 +116,9 @@ Why conditional:
   ([plan O1](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#o1-does-the-alarm-ring-reliably-on-real-phones-in-real-mornings)).
   With 0 crashes in Crashlytics an app crash is an unlikely cause, but the records can't separate a force-stop, a
   phone that was off, a battery saver or a scheduling fault.
-- **The build is not pinned.** Five commits share 0.19.0 with the beta build, and the account deletion of `09d2f47`
-  needs a server that is not deployed.
+- **The build is not fully pinned.** `d32ea2e` raises the app to 0.19.2, but it has no git tag, the server's version
+  was not raised (so `/api/health` can't tell which server code runs), and S1–S5 and account deletion have not been
+  re-run on a phone with the submitted APK.
 - O2 and O3 were not met (2 of 4 testers had a first alarm within 24 h; median alarm mornings 0.5), and O4 is below
   the minimum sample. These limit how useful the app is, not whether it is safe to rely on, so they are P1 work
   after release (5.2), not conditions.
@@ -124,7 +129,7 @@ Conditions, all required before release:
 | --- | --- | --- | --- |
 | C1 | Each alarm with no ring record is traced to a cause outside the app (phone off, force-stop, battery saver, late upload), or the app cause is fixed with a test that fails before and passes after, and checked on a phone | Triage of each alarm in the testing page; the fix's test in CI; the phone check | Open |
 | C2 | Crashlytics for 12-06 – 12-12 shows no crash on the alarm path and 0 ANRs | Crash and ANR counts in section 2.3 | ✅ Met: 0 crashes, 0 ANRs |
-| C3 | The release build is pinned: a version bump on top of `09d2f47`, a git tag, the server of the same commit deployed, and the alpha scenarios S1–S5 and account deletion re-run on a phone | The tag; `/api/health` showing the new server version; S1–S5 and deletion results | Open |
+| C3 | The release build is pinned: a new app version (0.19.2 in `d32ea2e`), a git tag on that commit, the server of the same commit deployed under a new server version, and the alpha scenarios S1–S5 and account deletion re-run on a phone with the submitted APK | The tag; `/api/health` showing the new server version; S1–S5 and deletion results | Open: app version raised and deletion endpoint deployed (12-13); tag, server version and phone runs pending |
 
 If C1 finds a miss caused by the app that is not fixed, the decision is No-Go.
 
@@ -132,7 +137,7 @@ If C1 finds a miss caused by the app that is not fixed, the decision is No-Go.
 
 | Plan item | Plan | Actual (12-13) | Effect on this report |
 | --- | --- | --- | --- |
-| Beta app version ([section 0](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#0-what-is-being-tested)) | 0.22.0; each fix raises `versionCode` | 0.19.0 (20) and 0.18.0 in the logs; five later commits without a version bump | `app_version` can't tell builds apart; evaluated build fixed by commit (`09d2f47`), not by version |
+| Beta app version ([section 0](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#0-what-is-being-tested)) | 0.22.0; each fix raises `versionCode` | 0.19.0 (20) and 0.18.0 in the logs; five later commits without a version bump, then 0.19.2 (22) in `d32ea2e` (12-13) | `app_version` can't tell the beta's builds apart; evaluated build fixed by commit (`d32ea2e`) |
 | Beta period ([2.2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#22-when)) | 5 days, 12-07 – 12-11 | Extract covers 12-06 00:00 – 12-12 afternoon, 7 days | Counts include one day before and one after the planned window; O3 statuses are `beta_summary`'s for the 7-day window |
 | Response-time split (v1.3; [3.2](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#32-metrics)) | `upstream_ms`, `upstream_calls` on each request log; N8 / N9 judged on server's own time | Not implemented (in no branch, 12-13) | N8 / N9 not judged; total time reported (2.4) |
 | Measured cohort (2.3, 3.3) | Consented in-class and invited testers; team and QA accounts excluded | The 4 accounts that signed up in the period, not yet matched to the consented list; server-wide counts include team accounts | All beta figures provisional |
@@ -510,11 +515,13 @@ These are the conditions of the release decision (1.3): blocker 1 is C1, blocker
    triaged, and fixed if the app caused it.
 2. **Crash and ANR data (resolved 12-13).** Crashlytics shows 0 crashes and 0 ANRs over the beta period, so no
    crash on the alarm path; no longer blocks.
-3. **The release build is not pinned.** Five commits share 0.19.0 with the beta build. Blocks until the commit is
-   tagged with a new version and the alpha scenarios S1–S5 are re-run on it (plan 5.4).
-4. **`main` needs a server that is not deployed.** The account deletion of `09d2f47` calls `POST auth/me/delete`;
-   the shared server (0.23.0) returns 404, so the app answers "아직 지원하지 않는 기능이에요" and deletes nothing. Blocks a release from `main` until the server is deployed with a new
-   version and deletion is checked on a phone against it, or the deletion screen is held back.
+3. **The release build is not fully pinned.** `d32ea2e` raises the app to 0.19.2 (versionCode 22), but the commit
+   has no tag and the alpha scenarios S1–S5 have not been re-run on the submitted APK (plan 5.4). Blocks until both
+   are done.
+4. **Account deletion is unchecked against the server.** The endpoint `POST auth/me/delete` is on the shared server
+   since later on 12-13 (401 without sign-in), but the server version was not raised and no deletion has been run
+   against it. Blocks until the server version is raised and deletion is checked on a phone with the submitted APK,
+   or the deletion screen is held back.
 
 Not blockers: the Kakao latency tail, the AT-21 sign test, the open heuristic-evaluation themes and the internal UI
 findings (section 4.4), unless triage rates one of them S1 or S2.
@@ -544,8 +551,9 @@ triaged. Items 4 and 14 are not fixed by `839b2ac`; the others were not re-check
 | A-2 every transit route listed | Main-route order identical to `38b3a69` on 9,000 random inputs |
 | A-3 repeating alarm time | `test_recurrence_alarm_time.py` |
 | UAT cycle-2 fixes, onboarding back path | Automated tests only; the phone check is still pending |
-| Account deletion (`09d2f47`) | `test_account_delete.py` (pytest) and `DeleteAccountViewModelTest` (JVM) pass in CI. Not run against the shared server, which doesn't have the endpoint; no phone check recorded |
-| CI breaks on `main` during the beta ([Testing 4.5](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing#45-ci-on-main-after-the-12-04-docs)) | `26efed3` (12-06): a backend test with a KST/UTC date bug failed (`assert 2 == 3`); fixed in `d143bd1`, which passed all four jobs. `acc2714` (12-09): `AlarmDecisionScreenTest` still expected a removed line; `839b2ac` passed all four jobs. Both failures were in tests, not in app or server code. `09d2f47` (12-12) passed all four jobs |
+| Account deletion (`09d2f47`) | `test_account_delete.py` (pytest) and `DeleteAccountViewModelTest` (JVM) pass in CI. The endpoint is on the shared server since later on 12-13; no deletion run against it and no phone check recorded |
+| Place picker ✓ (`d32ea2e`) | No test added (two test tags only); CI passed all four jobs on it; no phone check recorded |
+| CI breaks on `main` during the beta ([Testing 4.5](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing#45-ci-on-main-after-the-12-04-docs)) | `26efed3` (12-06): a backend test with a KST/UTC date bug failed (`assert 2 == 3`); fixed in `d143bd1`, which passed all four jobs. `acc2714` (12-09): `AlarmDecisionScreenTest` still expected a removed line; `839b2ac` passed all four jobs. Both failures were in tests, not in app or server code. `09d2f47` (12-12) and `d32ea2e` (12-13) passed all four jobs |
 
 The plan also asks that S1–S5 be re-run once on the final build (5.4). ⏳ TBD: S1–S5 regression run on the final build (team).
 
@@ -553,16 +561,17 @@ The plan also asks that S1–S5 be re-run once on the final build (5.4). ⏳ TBD
 
 | Suite | Latest status | Report |
 | --- | --- | --- |
-| Backend pytest | 3,095 passed in CI on `09d2f47` (12-12); coverage 96.1%. (3,086 on `839b2ac` in the Testing page) | [Testing 4.1–4.3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing#41-summary) |
-| App JVM tests, lint, debug build | Passed in CI on `09d2f47`. ⏳ TBD: JVM test count and app coverage at the final build (Kim Jinho) | Testing 4.2 |
-| App device integration tests (emulator) | 134 in CI on `09d2f47`: 133 passed, 1 skipped, 0 failed | Testing 4.2, 4.5 |
-| App–server contract check | Passed in CI on `09d2f47` | Testing 4.5 |
+| Backend pytest | 3,095 passed in CI on `d32ea2e` (12-13); coverage 96.1%. (3,086 on `839b2ac` in the Testing page) | [Testing 4.1–4.3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing#41-summary) |
+| App JVM tests, lint, debug build | Passed in CI on `d32ea2e`. ⏳ TBD: JVM test count and app coverage at the final build (Kim Jinho) | Testing 4.2 |
+| App device integration tests (emulator) | 134 in CI on `d32ea2e`: 133 passed, 1 skipped, 0 failed | Testing 4.2, 4.5 |
+| App–server contract check | Passed in CI on `d32ea2e` | Testing 4.5 |
 | AI modules | 288 learning tests passed (training run on `839b2ac`); AT-21 ❌ by the sign test, N13 / N14 ✅; weekly summary v6 ✅ | [Testing 5](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing#5-ai-module-testing) |
 | End-to-end on the shared server | Last run 11-22, before 0.23.0 | [Testing 4.4](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing#44-end-to-end-check-against-the-shared-server-2026-11-22) |
 | Physical phone | Five-morning run team-confirmed (AT-24), per-alarm log empty; alpha fixes checked 12-04 | [Testing 9.3](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/team18%E2%80%90iter5%E2%80%90testing#93-evidence-so-far) |
 
-Latest CI: [run 48983821869](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/48983821869)
-on `09d2f47`, all four jobs passed. No phone check is recorded for the five commits after 12-04.
+Latest CI: [run 49084030516](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/49084030516)
+on `d32ea2e`, all four jobs passed (also [run 48983821869](https://github.com/snuhcs-course/swpp-2026-project-team-18/actions/runs/48983821869)
+on `09d2f47`). No phone check is recorded for the six commits after 12-04.
 
 ---
 
@@ -574,11 +583,11 @@ on `09d2f47`, all four jobs passed. No phone check is recorded for the five comm
 | --- | --- | --- |
 | Core functionality | **High** | Alarms with no ring record: 1 of 5 in the cohort, 5 of 14 across all accounts, untriaged; the AT-24 per-alarm log is empty. Ring delay and trip completion are good, but n ≤ 9 |
 | Usability | **Medium–High** | Alpha in class: SUS 88.75, 20 of 20 tasks done. In the field 2 of 4 new testers had no alarm within a day and alarm mornings were rare; 14 untriaged UI inconsistencies, several about numbers; 4 heuristic themes still open; onboarding back path not checked on a phone; survey ⏳ |
-| Stability | Low–Medium | 0 crashes and 0 ANRs in Crashlytics over the beta period; 0 server errors in 1,647 requests; CI green on `839b2ac` and `09d2f47` after two red runs. The base is small (3–8 daily active users) |
+| Stability | Low–Medium | 0 crashes and 0 ANRs in Crashlytics over the beta period; 0 server errors in 1,647 requests; CI green on `839b2ac`, `09d2f47` and `d32ea2e` after two red runs. The base is small (3–8 daily active users) |
 | Performance | Medium | Route lookup p95 5.4 s (Kakao, total time); four internal endpoints over 500 ms at p95; no server / external split |
 | AI quality | Medium | N13 / N14 met on constructed data, AT-21 ❌; in the field 7 trips and only 2.7% lower travel error; probability over-promises (0.993 vs 0.933 offline; 0.80 in the τ 0.90–0.95 beta bucket); learning applied 7.6–16.9 h late; no LLM summary generated in the beta; summary rating rests on one human rater |
-| Privacy / security | Low–Medium | No coordinates are stored with trip records since 0.17.0, and since `3ad4929` (11-28) the app sends no position during a trip and no longer calls `routes/live` (the endpoint still exists on the server). Request logs are allow-listed and purged after 30 days; sign-in lock and rate limits (N54, N55) are live on 0.23.0; [Privacy Policy](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Privacy-Policy) published. Open: the accounts are not yet matched to consent forms; in-app account deletion is on `main` but its endpoint is not deployed |
-| Deployment / operations | **High** | Release build `09d2f47` carries the beta's version (0.19.0, versionCode 20); APK source commit unknown; an account still on 0.18.0; `main`'s server changes not deployed; Render free plan; nightly learning on a GitHub cron that ran 7.6–16.9 h late; Kakao daily cap enforced only for static maps (N12) |
+| Privacy / security | Low–Medium | No coordinates are stored with trip records since 0.17.0, and since `3ad4929` (11-28) the app sends no position during a trip and no longer calls `routes/live` (the endpoint still exists on the server). Request logs are allow-listed and purged after 30 days; sign-in lock and rate limits (N54, N55) are live on 0.23.0; [Privacy Policy](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Privacy-Policy) published. Open: the accounts are not yet matched to consent forms; in-app account deletion is in the release build and its endpoint on the shared server since 12-13, not yet checked on a phone |
+| Deployment / operations | **High** | Release build `d32ea2e` (0.19.2, versionCode 22) has no git tag; the server runs `main`'s code under the old version 0.23.0, so `/api/health` can't tell server builds apart; the beta APK's source commit unknown; an account still on 0.18.0; Render free plan; nightly learning on a GitHub cron that ran 7.6–16.9 h late; Kakao daily cap enforced only for static maps (N12) |
 
 ### 5.2 Prioritized action plan (hypothetical, toward a public release)
 
@@ -587,7 +596,7 @@ on `09d2f47`, all four jobs passed. No phone check is recorded for the five comm
 | P0-1 | Triage the alarms with no ring record (cohort T1's one; the account with 4 of 4) from the records and with the testers. If the app caused one, fix it with a test that fails before and passes after (plan 5.4) | The only possible S1; an alarm app that misses a morning loses the user | Each alarm has a cause and its evidence in the testing page; any fix is merged with its test, CI is green, and the case passes on a phone |
 | P0-2 | Make misses explainable: upload alarm cancellations and device events (reboot, force-stop, battery saver) with the alarm log | `beta_summary` can't separate causes, so the same question comes back after every test | Constructed cases give distinct causes in pytest and device tests, and `beta_summary` reports them |
 | P0-3 | Keep the Crashlytics check on every build: the beta showed 0 crashes and 0 ANRs (12-13); repeat it on the pinned release build and in the longer field run (P1-5), filing each crash as an issue | Required by the course and the plan; a crash on the alarm screen is S1, and with 3–8 daily active users one ANR already exceeds 1% | Crash and ANR counts reported per build; 0 open S1; ANR rate < 1% |
-| P0-4 | Pin the release build and its server: new versionName and versionCode, a server version bump and deploy (`main`'s account deletion needs `auth/me/delete`), a git tag, APK SHA-256 and signature recorded, S1–S5 and account deletion re-run on a phone | Five commits share 0.19.0; the logs can't tell them apart; the app on `main` calls an endpoint the shared server lacks | Tag on GitHub with green CI; `/api/health` and the request log show the new versions; S1–S5 and deletion results recorded |
+| P0-4 | Pin the release build and its server: a git tag on `d32ea2e` (app 0.19.2 / 22, APK SHA-256 and signature recorded in 1.1), a server version bump for the deployed code, S1–S5 and account deletion re-run on a phone with that APK | Five beta-period commits share 0.19.0 and the logs can't tell them apart; the server's version did not change when account deletion was deployed | Tag on GitHub with green CI; `/api/health` and the request log show the new versions; S1–S5 and deletion results recorded |
 | P1-5 | Longer field test with the consented cohort on several phone makers, until at least 12 completed trips and N1's 30 days | O4 needs 12 trips; N1 asks for 30 days; battery savers differ by maker | `beta_summary`: 0 app-caused misses, O4 judged rather than "insufficient"; per-alarm log filled |
 | P1-6 | Build `upstream_ms` / `upstream_calls`; take the plan refresh out of the trip-upload request; speed up Home's event list and the alarm-time options; cache route candidates | N8 / N9 can't be judged; four internal endpoints exceed 500 ms at p95 | `telemetry_daily` shows server time: N8 p95 ≤ 300 ms, N9 p95 ≤ 2 s, internal endpoints p95 < 500 ms |
 | P1-7 | Find where new testers stop before their first alarm (survey, setup steps), and triage and fix the 14 UI findings and the survey themes; one source for each shown number (travel, arrival, prep); 오전/오후 everywhere | O2 failed (2 of 4 within 24 h); conflicting numbers undercut the trust the app depends on | O2 met in the next field run; each item is an issue closed with a test or a before/after screenshot |

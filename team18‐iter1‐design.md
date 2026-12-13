@@ -23,7 +23,7 @@
 | 5.0.2 (draft) | 2026-12-03 | Section 2.2.9, "After the alpha test": app 0.19.0 (versionCode 20) and server 0.23.0 on `main` `fc9021e`. The alarm sounds from a foreground service; a second, "late" alarm at `last_depart_at`; transit candidates without a cap (`extra`); `scope` on the alarm time of repeating events; weekdays per routine block; the new fields, endpoints and migrations |
 | 5.1 (draft) | 2026-12-04 | Cross-checked the design inventory against main 8744879: no mismatches found. Added the Iteration 4.3 baseline note to 2.2.1; updated 2.2.9 to record the shared-server 0.23.0 deployment and the onboarding back-path change, with physical-phone verification still pending |
 | 6.0 (draft) | 2026-12-11 | Final: checked against `main` `839b2ac` (app 0.19.0 / versionCode 20 with no version bump since, server 0.23.0). 2.2.9 adds the four app commits after `8744879`: `26efed3` (12-06) removes the Trip tab (three tabs; the `TripTabScreen` composable is deleted, its file kept for ④'s "가는 길" card), adds the round + button on Home, drops the Trip tab from the coachmark and Home's [이 알람 확인]; `d143bd1` tidies the evidence boxes and fixes a server test; `acc2714` (12-09) removes ④'s [이 알람 확인] and slims the evidence boxes, form fields and weekday row; `839b2ac` (12-10) only adds boarding and transfer stops on route cards; the affected rows of 2.2.1 and 2.2.7 point there. Live position fixed in 2.1.1, 2.1.3, 2.2.1, 2.2.3, 2.2.5, 2.2.6, 2.2.7 and 2.3.3: since `3ad4929` (11-28) the app no longer calls `routes/live` and sends no position while moving (the 5.1 cross-check missed this). Inventory: Firebase Crashlytics and `requests` added to 2.1.2; the Iteration 5 columns added to the 2.2.4 diagram; five Iteration 5 migrations missing from 2.2.9 added; the planned `upstream_ms` noted as not implemented; deployment notes in 2.2.9 made factual, with TBDs; a leftover 5.0 sentence removed from 2.2.9. Endpoints, server version, app version and the 2.3 pattern locations match the code |
-| 6.1 (draft) | 2026-12-13 | Covers `main` up to `09d2f47` (Kim Sooyeon, 12-12; app still 0.19.0 / versionCode 20, server `APP_VERSION` still 0.23.0, no migration). 2.2.9 adds it as the fifth commit after `8744879`: in-app account deletion (Me › 설정 › 회원 탈퇴, `POST auth/me/delete`), "현재 위치 사용" on ⑭, "캘린더 변경 · 추가" on calendar import, shorter terms links and social sign-up text, larger screen headers and shorter Settings text. Its server part is not deployed (12-13: the shared server answers 404), so a build from `09d2f47` can't delete accounts until the server is redeployed. Also: rows for account deletion and the current-location home in 2.2.1; `views_delete.py` / `AccountDeleteView` in the 2.2.2 table and diagram; `POST auth/me/delete` in the 2.2.5 Auth row with its contract; the 2.2.9 version table and latest-migration line; in 2.3.4, `HomeViewModel`'s size and a note that `DeleteAccountViewModel` calls `ApiClient` without a repository |
+| 6.1 (draft) | 2026-12-13 | Covers `main` up to `09d2f47` (Kim Sooyeon, 12-12; app still 0.19.0 / versionCode 20, server `APP_VERSION` still 0.23.0, no migration). 2.2.9 adds it as the fifth commit after `8744879`: in-app account deletion (Me › 설정 › 회원 탈퇴, `POST auth/me/delete`), "현재 위치 사용" on ⑭, "캘린더 변경 · 추가" on calendar import, shorter terms links and social sign-up text, larger screen headers and shorter Settings text. Its server part was missing on the shared server earlier on 12-13 (404) and is there later that day (401 without sign-in), still under 0.23.0. Later on 12-13, `d32ea2e` (app 0.19.2, versionCode 22; the evaluated build and the submitted APK) changes the place picker (2.2.9). Also: rows for account deletion and the current-location home in 2.2.1; `views_delete.py` / `AccountDeleteView` in the 2.2.2 table and diagram; `POST auth/me/delete` in the 2.2.5 Auth row with its contract; the 2.2.9 version table and latest-migration line; in 2.3.4, `HomeViewModel`'s size and a note that `DeleteAccountViewModel` calls `ApiClient` without a repository |
 
 ---
 
@@ -881,8 +881,8 @@ The boxes added in 4.0 (`planning_views`, `support_views` and the five modules a
 server 0.21.0 (built on `back-iter4`, deployed on 11-16). `planning_on_time` and `routing_timing`
 (4.3) are server 0.22.0 on `back-iter4` (`0a66637`), not merged into `main` or deployed; the
 merge and deployment are planned after UAT cycle 2 (11-23).
-`AccountDeleteView` (`accounts/views_delete.py`) is on `main` since `09d2f47` (12-12) but not
-deployed on the shared server (2.2.9). It revokes the user's refresh tokens (`tokens.revoke_all`),
+`AccountDeleteView` (`accounts/views_delete.py`) is on `main` since `09d2f47` (12-12) and on
+the shared server since later on 12-13 (2.2.9). It revokes the user's refresh tokens (`tokens.revoke_all`),
 deletes the user and clears the email's login failures (`login_lock.clear`) in one transaction.
 
 `ApiRequestLogMiddleware` wraps every `/api/` request rather than any one view, so it has
@@ -1706,7 +1706,7 @@ On `back-iter4`, not deployed (server 0.22.0, 4.3). `back-iter4` `0a66637` answe
   `target_met` needs 3 judged arrivals (`reports/services.py:540–555`, `684`). Which weeks get an
   LLM summary is in 2.2.6
 
-On `main` since `09d2f47` (12-12), **not deployed**: on 12-13 the shared server answered 404 (2.2.9).
+On `main` since `09d2f47` (12-12). The shared server answered 404 earlier on 12-13 and has it later that day (401 without sign-in) (2.2.9).
 `APP_VERSION` stays 0.23.0, so `GET health` doesn't tell whether a server has it. Contract:
 [`docs/iter5/account-delete-api.md`](https://github.com/snuhcs-course/swpp-2026-project-team-18/blob/main/docs/iter5/account-delete-api.md) (Korean):
 
@@ -2197,16 +2197,17 @@ code makes them wrong, 6.0 corrects them in place (the live position, the data m
 and points here. Iteration 5 changes are listed here; the design-pattern details are in 2.3. The
 Iteration 5 changes were first merged on `main` `38b3a69` (11-30), with the later app and server work
 on `main` `8744879` (checked 12-04), four app commits after it (`839b2ac`, checked 12-11) and
-`09d2f47` (12-12, app and server, checked 12-13; below).
+`09d2f47` (12-12, app and server, checked 12-13; below) and `d32ea2e` (12-13, app only, the evaluated build).
 Server-first deployment was required because the app no longer sends coordinates.
 
 | Build | Version | Status |
 | --- | --- | --- |
 | Server, `main` `839b2ac` | 0.23.0 (`APP_VERSION`) | Runs on the shared server, deployed 12-02; `/api/health` reported 0.23.0 on 12-04. No server code changed after `8744879` (`d143bd1` changes one test file only). ⏳ TBD: whether the shared server runs `fc9021e` (`PROMPT_VERSION` 6, 12-03) or only `c96f481`; both report 0.23.0 (Render deploy log, Park Junha) |
-| Server, `main` `09d2f47` | 0.23.0 (not bumped) | Adds `POST auth/me/delete` (`accounts/views_delete.py`), no migration. **Not deployed**: on 12-13 `/api/health` on the shared server still reported 0.23.0, and `POST auth/me/delete` answered 404 while an existing endpoint answered 401 |
+| Server, `main` `09d2f47` | 0.23.0 (not bumped) | Adds `POST auth/me/delete` (`accounts/views_delete.py`), no migration. Earlier on 12-13 the shared server answered 404 to `POST auth/me/delete` while an existing endpoint answered 401; later on 12-13 it answered 401 while an unknown path answered 404, so it was redeployed with it. `/api/health` still reports 0.23.0, so it can't tell the two server builds apart |
 | App, beta APK | 0.19.0, versionCode 20 | The version was set in `19bd1ba` (12-02); the beta from 12-07 uses an APK with this version |
 | App, `main` `839b2ac` | 0.19.0, versionCode 20 (not bumped) | Four app commits after `8744879` change screens without a version bump, so the beta APK and `main` share a version but not their code. ⏳ TBD: final evaluated build commit (team decision) |
-| App, `main` `09d2f47` | 0.19.0, versionCode 20 (not bumped) | A fifth commit, again without a version bump (below). A build from `09d2f47` can't delete accounts until the shared server is redeployed: the 404 shows "아직 지원하지 않는 기능이에요…" and nothing is deleted. Its other changes need nothing new from the server |
+| App, `main` `09d2f47` | 0.19.0, versionCode 20 (not bumped) | A fifth commit, again without a version bump (below). Until the shared server had the endpoint (later on 12-13), a build from `09d2f47` couldn't delete accounts: the 404 shows "아직 지원하지 않는 기능이에요…" and nothing is deleted. Its other changes need nothing new from the server |
+| App, `main` `d32ea2e` | **0.19.2, versionCode 22** | The evaluated build and the submitted APK (12-13): the place picker change (below) and the first version bump since `19bd1ba`. Its build comment lists 0.19.1 (versionCode 21) for builds of `09d2f47`, which no commit sets |
 
 | Area | Change | Commits |
 | --- | --- | --- |
@@ -2270,12 +2271,13 @@ The latest migration per app on `main` `839b2ac`, unchanged on `09d2f47` (no mig
 **After `8744879` (12-06 – 12-12).** Four app commits by Kim Sooyeon, on `main` `839b2ac`. There is
 no server change (one server test file) and no version bump. The code comments trace them to user
 requests of 12-05 and 12-09 and to beta feedback of 12-10. A fifth commit by Kim Sooyeon followed,
-`09d2f47` (12-12, "beta testing feedback on setup, settings and headers"), now the head of `main`.
+`09d2f47` (12-12, "beta testing feedback on setup, settings and headers").
 It changes the app and adds one server endpoint, again without a version bump or migration; its
 comments cite user feedback of 12-12, the alpha test and Google Play's account-deletion requirement.
-Its server part is **not deployed**: on 12-13 the shared server still answered 404 to
-`POST auth/me/delete` (version table above), so a build from `09d2f47` can't delete accounts until
-the server is redeployed.
+Its server part was missing on the shared server earlier on 12-13 (404 to `POST auth/me/delete`) and is there
+later that day (version table above). A sixth commit by Kim Sooyeon, `d32ea2e` (12-13, "home setting ui fixed"),
+now the head of `main` and the evaluated build, changes only the place picker and raises the app to 0.19.2
+(versionCode 22); CI run 49084030516 passed all four jobs on it.
 
 | Area | Change | Components | Commits |
 | --- | --- | --- | --- |
@@ -2293,6 +2295,7 @@ the server is redeployed.
 | Sign-up and terms | On sign-up and social sign-up, the links under the consent row read "이용약관 · 개인정보 처리" (`TermsDocument.linkLabel`) instead of "… 보기". The social sign-up screen reads "닉네임을 확인하고 약관에 동의해 주세요", its field label is just "닉네임", and the note about returning and same-email accounts is removed | `TermsAgreementRow` (`SignupScreen.kt`), `TermsDocument`, `SocialTermsScreen` | `09d2f47` |
 | Headers and Settings text | The shared `ScreenHeader` grows its ‹ from 22 to 30 sp and its title from 14 to 18 sp on every screen that uses it (Settings and its sub-screens, ④, ⑭, calendar, routine, help and others). The sign-up, social sign-up and password-reset headers go from 18 to 26 sp (‹) and 14 to 18 sp (title); the map pick's ‹ from 22 to 30 sp. Settings shortens the unverified-email value to "아직 인증하지 않았어요" and a linked provider to "연결했어요", and drops the notes under the login connections and under "모든 기기에서 로그아웃" | `ScreenHeader` (`AddEventScreen.kt`), `SignupScreen`, `SocialTermsScreen`, `ResetHeader` (`PasswordResetScreens.kt`), `MapTopBar` (`MapPickScreen.kt`), `SettingsScreen` | `09d2f47` |
 | Tests | Server: a wrong or empty password keeps the account; deletion leaves no row with a `CASCADE` key to the user; every device's refresh is refused and a held access token gets 401; login failures are cleared and the email can register again; other users are untouched; a social-only account needs no password; 401 without sign-in. JVM: the deletion screen's states and outcomes, including 404 as "not supported", and the current-location results. CI run 48983821869 on `09d2f47` passed all four jobs (backend 3,095 passed, coverage 96.1%; 134 device tests, 1 skipped, 0 failed) | `backend/apps/accounts/tests/test_account_delete.py`, `DeleteAccountViewModelTest`, `HomeLocationFillTest`, `FakeAuthApi.deleteAccount` | `09d2f47` |
+| Place picker | A place chosen outside the search list (current location or the map) was shown with a green dot and a "변경" link that cleared the choice; per the code comment it was read as "use this" and tapped instead of save (feedback 12-13). It now looks like a selected search row: the name bold in the accent color with a ✓ on the right; to pick another place, search and tap a result. The 집 button, hidden before while any place was chosen, now stays unless the chosen place is the home (`isSameSpot`). Used by the event form's place fields and the origin sheet. No test added (two test tags, `place_selected_row` and `place_selected`) | `PlacePicker` (`SelectedPlaceRow`), used by `AddEventScreen` and `OriginSheet` | `d32ea2e` |
 
 `09d2f47` also adds the endpoint to the README's Auth row and a stray `cleanup-helper-copy.patch` at
 the repository root, a patch of `SettingsScreen.kt` with the same Settings text changes; nothing uses it.
