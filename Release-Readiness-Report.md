@@ -116,9 +116,9 @@ Why conditional:
   ([plan O1](https://github.com/snuhcs-course/swpp-2026-project-team-18/wiki/Beta-Testing-Plan#o1-does-the-alarm-ring-reliably-on-real-phones-in-real-mornings)).
   With 0 crashes in Crashlytics an app crash is an unlikely cause, but the records can't separate a force-stop, a
   phone that was off, a battery saver or a scheduling fault.
-- **The build is not fully pinned.** `d32ea2e` raises the app to 0.19.2, but it has no git tag, the server's version
-  was not raised (so `/api/health` can't tell which server code runs), and S1–S5 and account deletion have not been
-  re-run on a phone with the submitted APK.
+- **The build is not fully pinned.** `d32ea2e` raises the app to 0.19.2, but it has no git tag, the shared server's
+  commit is not confirmed (`/api/health` reads 0.23.0 for several server builds), and S1–S5 and account deletion have
+  not been re-run on a phone with the submitted APK.
 - O2 and O3 were not met (2 of 4 testers had a first alarm within 24 h; median alarm mornings 0.5), and O4 is below
   the minimum sample. These limit how useful the app is, not whether it is safe to rely on, so they are P1 work
   after release (5.2), not conditions.
@@ -129,7 +129,7 @@ Conditions, all required before release:
 | --- | --- | --- | --- |
 | C1 | Each alarm with no ring record is traced to a cause outside the app (phone off, force-stop, battery saver, late upload), or the app cause is fixed with a test that fails before and passes after, and checked on a phone | Triage of each alarm in the testing page; the fix's test in CI; the phone check | Open |
 | C2 | Crashlytics for 12-06 – 12-12 shows no crash on the alarm path and 0 ANRs | Crash and ANR counts in section 2.3 | ✅ Met: 0 crashes, 0 ANRs |
-| C3 | The release build is pinned: a new app version (0.19.2 in `d32ea2e`), a git tag on that commit, the server of the same commit deployed under a new server version, and the alpha scenarios S1–S5 and account deletion re-run on a phone with the submitted APK | The tag; `/api/health` showing the new server version; S1–S5 and deletion results | Open: app version raised and deletion endpoint deployed (12-13); tag, server version and phone runs pending |
+| C3 | The release build is pinned: a new app version (0.19.2 in `d32ea2e`), a git tag on that commit, the shared server confirmed to run that commit's server code (the same as `09d2f47`'s), and the alpha scenarios S1–S5 and account deletion re-run on a phone with the submitted APK | The tag; the commit named in the Render deploy log; S1–S5 and deletion results | Open: app version raised and deletion endpoint deployed (12-13); tag, deploy-log check and phone runs pending |
 
 If C1 finds a miss caused by the app that is not fixed, the decision is No-Go.
 
@@ -519,9 +519,9 @@ These are the conditions of the release decision (1.3): blocker 1 is C1, blocker
    has no tag and the alpha scenarios S1–S5 have not been re-run on the submitted APK (plan 5.4). Blocks until both
    are done.
 4. **Account deletion is unchecked against the server.** The endpoint `POST auth/me/delete` is on the shared server
-   since later on 12-13 (401 without sign-in), but the server version was not raised and no deletion has been run
-   against it. Blocks until the server version is raised and deletion is checked on a phone with the submitted APK,
-   or the deletion screen is held back.
+   since later on 12-13 (401 without sign-in), but which commit the server runs is not confirmed and no deletion has
+   been run against it. Blocks until the Render deploy log shows the server code of `d32ea2e` and deletion is checked
+   on a phone with the submitted APK, or the deletion screen is held back.
 
 Not blockers: the Kakao latency tail, the AT-21 sign test, the open heuristic-evaluation themes and the internal UI
 findings (section 4.4), unless triage rates one of them S1 or S2.
@@ -596,7 +596,7 @@ on `09d2f47`). No phone check is recorded for the six commits after 12-04.
 | P0-1 | Triage the alarms with no ring record (cohort T1's one; the account with 4 of 4) from the records and with the testers. If the app caused one, fix it with a test that fails before and passes after (plan 5.4) | The only possible S1; an alarm app that misses a morning loses the user | Each alarm has a cause and its evidence in the testing page; any fix is merged with its test, CI is green, and the case passes on a phone |
 | P0-2 | Make misses explainable: upload alarm cancellations and device events (reboot, force-stop, battery saver) with the alarm log | `beta_summary` can't separate causes, so the same question comes back after every test | Constructed cases give distinct causes in pytest and device tests, and `beta_summary` reports them |
 | P0-3 | Keep the Crashlytics check on every build: the beta showed 0 crashes and 0 ANRs (12-13); repeat it on the pinned release build and in the longer field run (P1-5), filing each crash as an issue | Required by the course and the plan; a crash on the alarm screen is S1, and with 3–8 daily active users one ANR already exceeds 1% | Crash and ANR counts reported per build; 0 open S1; ANR rate < 1% |
-| P0-4 | Pin the release build and its server: a git tag on `d32ea2e` (app 0.19.2 / 22, APK SHA-256 and signature recorded in 1.1), a server version bump for the deployed code, S1–S5 and account deletion re-run on a phone with that APK | Five beta-period commits share 0.19.0 and the logs can't tell them apart; the server's version did not change when account deletion was deployed | Tag on GitHub with green CI; `/api/health` and the request log show the new versions; S1–S5 and deletion results recorded |
+| P0-4 | Pin the release build and its server: a git tag on `d32ea2e` (app 0.19.2 / 22, APK SHA-256 and signature recorded in 1.1), the shared server's commit confirmed from the Render deploy log, S1–S5 and account deletion re-run on a phone with that APK | Five beta-period commits share 0.19.0 and the logs can't tell them apart; the server reports 0.23.0 for several builds | Tag on GitHub with green CI; the deploy log names the commit; S1–S5 and deletion results recorded |
 | P1-5 | Longer field test with the consented cohort on several phone makers, until at least 12 completed trips and N1's 30 days | O4 needs 12 trips; N1 asks for 30 days; battery savers differ by maker | `beta_summary`: 0 app-caused misses, O4 judged rather than "insufficient"; per-alarm log filled |
 | P1-6 | Build `upstream_ms` / `upstream_calls`; take the plan refresh out of the trip-upload request; speed up Home's event list and the alarm-time options; cache route candidates | N8 / N9 can't be judged; four internal endpoints exceed 500 ms at p95 | `telemetry_daily` shows server time: N8 p95 ≤ 300 ms, N9 p95 ≤ 2 s, internal endpoints p95 < 500 ms |
 | P1-7 | Find where new testers stop before their first alarm (survey, setup steps), and triage and fix the 14 UI findings and the survey themes; one source for each shown number (travel, arrival, prep); 오전/오후 everywhere | O2 failed (2 of 4 within 24 h); conflicting numbers undercut the trust the app depends on | O2 met in the next field run; each item is an issue closed with a test or a before/after screenshot |
@@ -604,3 +604,4 @@ on `09d2f47`). No phone check is recorded for the six commits after 12-04.
 | P2-9 | AI: summary prompt v7 from rater 2's points, rated by two human raters; summary acceptance on real weeks (none in the beta: 0 LLM calls); a new, declared AT-21 set version (a test of size, or per-user buffers) | The rating rests on one human; no real-week summary was generated; AT-21's sign test failed; changing v1's criteria after the result is not allowed | v7 ≥ 0.8 acceptance and ≥ 4.0 from two humans; real-week acceptance ≥ 0.8; the new AT-21 run against thresholds committed first |
 | P2-10 | Process: create the plan's labels; every defect an issue, every fix a pull request that closes it; require green CI on `main`; no stray files on `main` (`cleanup-helper-copy.patch`) | No beta issue was filed; alpha fixes have no issue or PR links | Labels exist; each later fix links an issue and a PR; branch protection on |
 | P2-11 | Operations: a hosting plan without sleep, the Kakao daily cap on every call, the consent list final, beta accounts deleted on request | An open listing on free tiers can exhaust the call budget (plan 2.3, N12) | A load check within the budget; deletion requests processed and recorded |
+| P2-12 | Raise the server version (`APP_VERSION`) with every deployed server change, starting with the next server release | `/api/health` reported 0.23.0 for `c96f481`, `fc9021e` and the account-deletion code, so a running server can't be identified without the deploy log | Each deploy changes the version on `/api/health`, and the request log shows it |
